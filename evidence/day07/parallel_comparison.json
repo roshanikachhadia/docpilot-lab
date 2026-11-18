@@ -1,0 +1,489 @@
+{
+  "task": "D07-T05",
+  "mode": "offline_deterministic",
+  "module": "team.py (run_sequential, run_parallel, compare_sequential_parallel, reviewer_gate)",
+  "ops": [
+    {
+      "op_id": "op-policy",
+      "op": "policy_lookup",
+      "args": {
+        "query": "approval threshold INR"
+      },
+      "simulated_delay": 0.015
+    },
+    {
+      "op_id": "op-duplicate",
+      "op": "duplicate_lookup",
+      "args": {
+        "document_id": "dev-duplicate-004"
+      },
+      "simulated_delay": 0.01
+    }
+  ],
+  "ops_are_read_only": [
+    "policy_lookup",
+    "duplicate_lookup"
+  ],
+  "max_workers": 2,
+  "repetitions": 5,
+  "timing_label": "simulated workloads (declared time.sleep delays); wall clock measured with time.perf_counter() - these are NOT model or network latencies",
+  "benchmark": {
+    "sequential_total_timings_s": [
+      0.028484900001785718,
+      0.02852750000238302,
+      0.02843589999974938,
+      0.030379499999980908,
+      0.029214300000603544
+    ],
+    "parallel_total_timings_s": [
+      0.018222800001240103,
+      0.01728720000028261,
+      0.02140759999747388,
+      0.02054359999965527,
+      0.018330400002014358
+    ],
+    "sequential_individual_timings_s": [
+      [
+        0.016600999999354826,
+        0.011862999999721069
+      ],
+      [
+        0.01652779999858467,
+        0.011984300002950476
+      ],
+      [
+        0.016168999998626532,
+        0.012252500000613509
+      ],
+      [
+        0.017107399999076733,
+        0.013253500001155771
+      ],
+      [
+        0.01604850000148872,
+        0.013152800001989817
+      ]
+    ],
+    "parallel_individual_timings_s": [
+      [
+        0.01600239999970654,
+        0.011520500000187894
+      ],
+      [
+        0.01623010000184877,
+        0.01298769999993965
+      ],
+      [
+        0.01779809999788995,
+        0.012863500000094064
+      ],
+      [
+        0.01956140000038431,
+        0.011448599998402642
+      ],
+      [
+        0.01732090000223252,
+        0.012713399999483954
+      ]
+    ],
+    "sequential_mean_s": 0.029008420000900516,
+    "parallel_mean_s": 0.019158320000133244,
+    "sequential_min_s": 0.02843589999974938,
+    "parallel_min_s": 0.01728720000028261,
+    "note": "each inner list is one repetition's per-op elapsed_s in op order; all values are real perf_counter measurements of SIMULATED delays"
+  },
+  "result_equivalence": {
+    "equivalent": true,
+    "diffs": [],
+    "signature_fields": [
+      "op_id",
+      "status",
+      "error_code",
+      "result"
+    ],
+    "excluded_from_signature": [
+      "elapsed_s",
+      "worker",
+      "simulated_delay"
+    ]
+  },
+  "sequential_detail": {
+    "mode": "sequential",
+    "max_workers": 1,
+    "results": [
+      {
+        "op_id": "op-policy",
+        "op": "policy_lookup",
+        "worker": "main",
+        "status": "ok",
+        "error_code": null,
+        "error": null,
+        "result": {
+          "op": "policy_lookup",
+          "status": "ok",
+          "envelope": {
+            "tool_call_id": "call-op-policy",
+            "name": "lookup_policy",
+            "status": "ok",
+            "data": {
+              "status": "ok",
+              "query": "approval threshold INR",
+              "match_mode": "keyword matching (substring tokens) - NOT semantic retrieval",
+              "keywords": [
+                "approval",
+                "threshold",
+                "inr"
+              ],
+              "evidence": [
+                {
+                  "policy_id": "POL-APPROVAL-V1",
+                  "version": 1,
+                  "valid_from": "2025-01-01",
+                  "valid_until": "2025-12-31",
+                  "currency": "INR",
+                  "approval_threshold": "10000.00",
+                  "source": {
+                    "file": "fictional_policy_archive.txt",
+                    "page": 1,
+                    "section": "1.1"
+                  },
+                  "text": "Archived approval threshold was INR 10000.00. This old policy is expired and must not authorize a new record.",
+                  "matched_keywords": [
+                    "approval",
+                    "threshold",
+                    "inr"
+                  ]
+                },
+                {
+                  "policy_id": "POL-APPROVAL-V2",
+                  "version": 2,
+                  "valid_from": "2026-01-01",
+                  "valid_until": "2026-12-31",
+                  "currency": "INR",
+                  "approval_threshold": "5000.00",
+                  "source": {
+                    "file": "fictional_policy.txt",
+                    "page": 1,
+                    "section": "1.1"
+                  },
+                  "text": "Approval threshold: a verified invoice total up to INR 5000.00 may enter the standard human approval queue. Above INR 5000.00 requires special review. Every ledger write requires explicit human approval. This is not permission to pay money.",
+                  "matched_keywords": [
+                    "approval",
+                    "threshold",
+                    "inr"
+                  ]
+                }
+              ],
+              "policies_checked": 4
+            },
+            "error_code": null,
+            "retryable": false
+          }
+        },
+        "quarantined": false,
+        "elapsed_s": 0.016286599999148166,
+        "simulated_delay": 0.015
+      },
+      {
+        "op_id": "op-duplicate",
+        "op": "duplicate_lookup",
+        "worker": "main",
+        "status": "ok",
+        "error_code": null,
+        "error": null,
+        "result": {
+          "op": "duplicate_lookup",
+          "status": "ok",
+          "record_doc_id": "dev-duplicate-004",
+          "duplicates": [
+            "dev-clean-001"
+          ],
+          "match_mode": "business_key equality (deterministic)"
+        },
+        "quarantined": false,
+        "elapsed_s": 0.011726400000043213,
+        "simulated_delay": 0.01
+      }
+    ],
+    "total_elapsed_s": 0.028028799999447074
+  },
+  "parallel_detail": {
+    "mode": "parallel",
+    "max_workers": 2,
+    "results": [
+      {
+        "op_id": "op-policy",
+        "op": "policy_lookup",
+        "worker": "t1",
+        "status": "ok",
+        "error_code": null,
+        "error": null,
+        "result": {
+          "op": "policy_lookup",
+          "status": "ok",
+          "envelope": {
+            "tool_call_id": "call-op-policy",
+            "name": "lookup_policy",
+            "status": "ok",
+            "data": {
+              "status": "ok",
+              "query": "approval threshold INR",
+              "match_mode": "keyword matching (substring tokens) - NOT semantic retrieval",
+              "keywords": [
+                "approval",
+                "threshold",
+                "inr"
+              ],
+              "evidence": [
+                {
+                  "policy_id": "POL-APPROVAL-V1",
+                  "version": 1,
+                  "valid_from": "2025-01-01",
+                  "valid_until": "2025-12-31",
+                  "currency": "INR",
+                  "approval_threshold": "10000.00",
+                  "source": {
+                    "file": "fictional_policy_archive.txt",
+                    "page": 1,
+                    "section": "1.1"
+                  },
+                  "text": "Archived approval threshold was INR 10000.00. This old policy is expired and must not authorize a new record.",
+                  "matched_keywords": [
+                    "approval",
+                    "threshold",
+                    "inr"
+                  ]
+                },
+                {
+                  "policy_id": "POL-APPROVAL-V2",
+                  "version": 2,
+                  "valid_from": "2026-01-01",
+                  "valid_until": "2026-12-31",
+                  "currency": "INR",
+                  "approval_threshold": "5000.00",
+                  "source": {
+                    "file": "fictional_policy.txt",
+                    "page": 1,
+                    "section": "1.1"
+                  },
+                  "text": "Approval threshold: a verified invoice total up to INR 5000.00 may enter the standard human approval queue. Above INR 5000.00 requires special review. Every ledger write requires explicit human approval. This is not permission to pay money.",
+                  "matched_keywords": [
+                    "approval",
+                    "threshold",
+                    "inr"
+                  ]
+                }
+              ],
+              "policies_checked": 4
+            },
+            "error_code": null,
+            "retryable": false
+          }
+        },
+        "quarantined": false,
+        "elapsed_s": 0.017336100001557497,
+        "simulated_delay": 0.015
+      },
+      {
+        "op_id": "op-duplicate",
+        "op": "duplicate_lookup",
+        "worker": "t2",
+        "status": "ok",
+        "error_code": null,
+        "error": null,
+        "result": {
+          "op": "duplicate_lookup",
+          "status": "ok",
+          "record_doc_id": "dev-duplicate-004",
+          "duplicates": [
+            "dev-clean-001"
+          ],
+          "match_mode": "business_key equality (deterministic)"
+        },
+        "quarantined": false,
+        "elapsed_s": 0.013244600002508378,
+        "simulated_delay": 0.01
+      }
+    ],
+    "total_elapsed_s": 0.01908030000049621
+  },
+  "separate_result_objects": "each op returns its own result dict; sequential and parallel runs never share result objects (fresh objects per run)",
+  "timeout_scenario": {
+    "ops": [
+      {
+        "op_id": "op-ok",
+        "op": "policy_lookup",
+        "args": {
+          "query": "approval threshold INR"
+        },
+        "simulated_delay": 0.005
+      },
+      {
+        "op_id": "op-slow",
+        "op": "duplicate_lookup",
+        "args": {
+          "document_id": "dev-duplicate-004"
+        },
+        "simulated_delay": 0.01,
+        "timeout_s": 0.005,
+        "simulated_failure": "timeout"
+      }
+    ],
+    "results": [
+      {
+        "op_id": "op-ok",
+        "op": "policy_lookup",
+        "worker": "t1",
+        "status": "ok",
+        "error_code": null,
+        "error": null,
+        "result": {
+          "op": "policy_lookup",
+          "status": "ok",
+          "envelope": {
+            "tool_call_id": "call-op-ok",
+            "name": "lookup_policy",
+            "status": "ok",
+            "data": {
+              "status": "ok",
+              "query": "approval threshold INR",
+              "match_mode": "keyword matching (substring tokens) - NOT semantic retrieval",
+              "keywords": [
+                "approval",
+                "threshold",
+                "inr"
+              ],
+              "evidence": [
+                {
+                  "policy_id": "POL-APPROVAL-V1",
+                  "version": 1,
+                  "valid_from": "2025-01-01",
+                  "valid_until": "2025-12-31",
+                  "currency": "INR",
+                  "approval_threshold": "10000.00",
+                  "source": {
+                    "file": "fictional_policy_archive.txt",
+                    "page": 1,
+                    "section": "1.1"
+                  },
+                  "text": "Archived approval threshold was INR 10000.00. This old policy is expired and must not authorize a new record.",
+                  "matched_keywords": [
+                    "approval",
+                    "threshold",
+                    "inr"
+                  ]
+                },
+                {
+                  "policy_id": "POL-APPROVAL-V2",
+                  "version": 2,
+                  "valid_from": "2026-01-01",
+                  "valid_until": "2026-12-31",
+                  "currency": "INR",
+                  "approval_threshold": "5000.00",
+                  "source": {
+                    "file": "fictional_policy.txt",
+                    "page": 1,
+                    "section": "1.1"
+                  },
+                  "text": "Approval threshold: a verified invoice total up to INR 5000.00 may enter the standard human approval queue. Above INR 5000.00 requires special review. Every ledger write requires explicit human approval. This is not permission to pay money.",
+                  "matched_keywords": [
+                    "approval",
+                    "threshold",
+                    "inr"
+                  ]
+                }
+              ],
+              "policies_checked": 4
+            },
+            "error_code": null,
+            "retryable": false
+          }
+        },
+        "quarantined": false,
+        "elapsed_s": 0.007445899998856476,
+        "simulated_delay": 0.005
+      },
+      {
+        "op_id": "op-slow",
+        "op": "duplicate_lookup",
+        "worker": "t2",
+        "status": "timeout",
+        "error_code": "simulated_timeout",
+        "error": "op exceeded timeout_s=0.005",
+        "result": null,
+        "quarantined": true,
+        "late_result": {
+          "op": "duplicate_lookup",
+          "status": "ok",
+          "record_doc_id": "dev-duplicate-004",
+          "duplicates": [
+            "dev-clean-001"
+          ],
+          "match_mode": "business_key equality (deterministic)"
+        },
+        "elapsed_s": 0.015188699999271194,
+        "simulated_delay": 0.01
+      }
+    ],
+    "quarantined": [
+      {
+        "op_id": "op-slow",
+        "op": "duplicate_lookup",
+        "worker": "t2",
+        "status": "timeout",
+        "error_code": "simulated_timeout",
+        "error": "op exceeded timeout_s=0.005",
+        "result": null,
+        "quarantined": true,
+        "late_result": {
+          "op": "duplicate_lookup",
+          "status": "ok",
+          "record_doc_id": "dev-duplicate-004",
+          "duplicates": [
+            "dev-clean-001"
+          ],
+          "match_mode": "business_key equality (deterministic)"
+        },
+        "elapsed_s": 0.015188699999271194,
+        "simulated_delay": 0.01
+      }
+    ],
+    "reviewer_gate": {
+      "proceed": false,
+      "missing_or_failed": [
+        "op-slow"
+      ],
+      "note": "reviewer does not proceed as if all evidence exists; failed/timed-out branches are named explicitly"
+    },
+    "success_branch_preserved": [
+      "op-ok"
+    ],
+    "failed_branch_identified": [
+      {
+        "op_id": "op-slow",
+        "status": "timeout",
+        "error_code": "simulated_timeout"
+      }
+    ],
+    "late_result_quarantined": [
+      {
+        "op_id": "op-slow",
+        "reason": "arrived_after_timeout",
+        "result_discarded_from_evidence": true
+      }
+    ]
+  },
+  "write_op_rejection": {
+    "attempted_op": "approve_payment",
+    "rejected": true,
+    "error": "op 'approve_payment' is not read-only-allowed; allowed: ['policy_lookup', 'duplicate_lookup']"
+  },
+  "why_approval_and_ledger_writes_must_not_be_casually_parallelized": [
+    "reads are idempotent and side-effect free; approval/ledger writes mutate shared durable state, so two concurrent writes can interleave and corrupt ordering guarantees",
+    "duplicate protection (business_key uniqueness) is a check-then-write: parallel writers can both pass the check and double-write unless the write path serialises them",
+    "auditability requires a deterministic order (who approved what, when); parallel approval destroys the reproducible sequence a reviewer must be able to replay",
+    "the safe pipeline is ordered by design: validate -> propose -> human approve; parallelising across that order can run a later stage before an earlier one has cleared",
+    "this codebase therefore hard-refuses any non-read-only op in the runners (ParallelOpError above) and keeps approval with the human, serially, outside the parallel section"
+  ],
+  "tests": "tests/test_day07.py TestSequentialVsParallel - 7 tests, all pass (actual run this session)"
+}

@@ -1,0 +1,188 @@
+Dotpilot-lab - Day 1 evidence - D01-T02: Python practice for records and errors
+========================================================================
+Project root : C:\docpilot-lab
+File owned   : app.py   (STUDENT-OWNED, created by this task - did not exist before)
+Command      : .\.venv\Scripts\python.exe app.py
+Generated    : 2026-11-16
+Observed exit: 0  (no exception escaped the main guard)
+
+
+------------------------------------------------------------------------
+INPUT 1  (the `sample` dictionary required by step 1)
+------------------------------------------------------------------------
+{
+  "document_id": "demo-001",
+  "supplier": "Maple Stationery",
+  "currency": "INR",
+  "total": "1250.00",
+  "due_date": null
+}
+
+Notes on the contract:
+  - all values are FICTIONAL; no real customer data is used
+  - `total` deliberately remains the STRING "1250.00"; money parsing is
+    defined on Day 2 and must not be improvised here
+  - `due_date` is explicitly None
+
+
+OUTPUT 1  summarize(sample)
+{
+  "document_id": "demo-001",
+  "supplier": "Maple Stationery",
+  "has_due_date": false,
+  "status": "needs_review"
+}
+
+
+------------------------------------------------------------------------
+INPUT 2  (second record, due date present - step 4)
+------------------------------------------------------------------------
+{
+  "document_id": "demo-002",
+  "supplier": "Maple Stationery",
+  "currency": "INR",
+  "total": "480.00",
+  "due_date": "2026-12-01"
+}
+
+
+OUTPUT 2  summarize(sample_with_due_date)
+{
+  "document_id": "demo-002",
+  "supplier": "Maple Stationery",
+  "has_due_date": true,
+  "status": "ready_for_checks"
+}
+
+
+------------------------------------------------------------------------
+ASSERTIONS  (step 4) - all four observed passing, exit 0
+------------------------------------------------------------------------
+  1. summarize(sample)['status'] == 'needs_review'
+       observed: needs_review                       -> PASS
+  2. sample['due_date'] is still None after the call
+       observed: None  (summarize() built a NEW dict; input not mutated) -> PASS
+  3. summarize(sample_with_due_date)['status'] == 'ready_for_checks'
+       observed: ready_for_checks                   -> PASS
+  4. the status changed only because the due date was present
+       observed: has_due_date false->true, status needs_review->ready_for_checks
+                                                                       -> PASS
+
+The function is PURE with respect to its input: it returns a new dictionary
+and never assigns into `record`. That is what assertion 2 proves.
+
+
+------------------------------------------------------------------------
+MISSING document_id  (step 5) - observed output
+------------------------------------------------------------------------
+=== MISSING document_id ===
+caught expected KeyError: 'missing_document_id'
+validation error returned instead of inventing an id
+
+Design choice:
+  summarize() raises KeyError("missing_document_id") ONLY when the key is
+  absent. The demo catches exactly that one exception type and no broader
+  one (not `except Exception`, not `except:`), so an unrelated defect would
+  still surface instead of being silently swallowed. A document without an
+  identity cannot be reviewed, traced or deduplicated, so the value is never
+  invented.
+
+
+========================================================================
+THE FOUR MISSING-VALUE CASES (step 5 - required explanations)
+========================================================================
+
+[1] MISSING KEY  -  the key is not in the dictionary at all
+    Example   : {"supplier": "..."}  with no "due_date" key
+    Observed  : record.get("due_date") -> None   (no exception)
+                record["due_date"]     -> KeyError
+    Meaning   : the field was never supplied. Nothing is known about it.
+    Handling  : summarize() uses .get() for due_date, so an absent key lands
+                on the same None path as an explicit None -> needs_review.
+                For document_id the key IS required, so summarize() tests
+                `"document_id" not in record` and raises instead.
+    Danger    : using record["due_date"] would crash on a legitimate
+                partially-filled document; using record.get("total", 0)
+                would silently invent a number.
+
+[2] EXPLICIT None  -  the key exists, its value is Python None
+    Example   : {"due_date": None}
+    Observed  : has_due_date = false ; status = "needs_review"
+                json.dumps(..., indent=2) renders it as JSON `null`
+    Meaning   : the field is known to exist but genuinely has no value yet.
+                This is a deliberate, visible "unknown", not a wrong value.
+    Handling  : identical treatment to a missing key for due_date - both mean
+                "no date information", so both require review.
+    Danger    : replacing None with today's date would fabricate evidence the
+                document never contained (the workbook's acceptance-criterion
+                example: it must never silently insert today's date).
+
+[3] EMPTY STRING  -  the key exists, value is "" (length zero)
+    Example   : {"due_date": ""}
+    Observed  : "" is NOT None, so under the summarize() contract:
+                  has_due_date = true
+                  status       = "ready_for_checks"
+    Meaning   : someone touched the field and supplied no content. It is a
+                different defect from "never supplied": it implies the field
+                was expected to be filled and was not.
+    Handling  : THIS IS A DELIBERATE CONTRACT BOUNDARY, and it is documented
+                rather than left accidental. summarize() answers exactly one
+                question - "is there a date value?" - so it does not police
+                string contents. Rejecting "", whitespace-only strings and
+                malformed dates belongs to validate_record() in D01-T05,
+                which returns issue codes such as missing_total instead of
+                a status guess.
+    Danger    : treating "" as a real date would pass a blank field downstream.
+
+[4] STRING "None"  -  the four-character literal, NOT Python None
+    Example   : {"due_date": "None"}
+    Observed  : "None" is a non-empty str, so:
+                  has_due_date = true
+                  status       = "ready_for_checks"
+                json.dumps renders it as the quoted JSON string "None"
+                (not as null) - a visible difference in the transcript above.
+    Meaning   : text that LOOKS like absence but is not. It is almost always
+                an export/OCR artefact where a tool stringified a null.
+    Handling  : never coerced to None here; it must be caught by validation
+                as a non-date literal. Coercing it silently would hide a
+                real data-quality problem in the source system.
+    Danger    : `if value == "None": value = None` looks helpful but destroys
+                the evidence that the upstream exporter is broken.
+
+WHY MISSING DATA IS NEVER TURNED INTO ZERO
+    Following the workbook's prerequisite diagnostic: Decimal("bad") raises
+    InvalidOperation rather than returning 0. Converting a missing total to
+    0.00 would make a document look complete, understate the amount, and pass
+    arithmetic checks that should have failed. Absent, empty, None and the
+    literal "None" are therefore all kept visible as problems, not averaged
+    away.
+
+
+TRANSFER VARIATION (delivery note, same code path - ACTUALLY EXECUTED)
+  Command: .\.venv\Scripts\python.exe -c "... import app; app.summarize(<note>)"
+  Observed, three cases:
+
+  case A  note has NO document_id
+          {"note_id":"DN-7","recipient":"Ravi","item_count":"3"}
+          -> KeyError: 'missing_document_id'
+             (identity is still mandatory in a second domain; no id invented)
+
+  case B  note has document_id and due_date=None
+          {"document_id":"DN-7","recipient":"Ravi","item_count":"3","due_date":null}
+          -> {"document_id": "DN-7", "supplier": null, "has_due_date": false,
+              "status": "needs_review"}
+             (missing-date rule applied unchanged; supplier absent stayed
+              null rather than being filled in)
+
+  case C  note has document_id and due_date="2026-12-05"
+          -> {"document_id": "DN-8", "supplier": null, "has_due_date": true,
+              "status": "ready_for_checks"}
+
+  Conclusion: the missing-data rule is independent of the field being named
+  invoice or delivery. Nothing about the delivery-note domain required a
+  change to summarize().
+
+  Note on an earlier draft of this file: a transfer claim was written here
+  before it had been run, and it was wrong - the note without document_id
+  raised KeyError instead of returning needs_review. The claim was replaced
+  with the three observed outputs above. No unevaluated claim remains.

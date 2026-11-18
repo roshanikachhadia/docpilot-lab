@@ -1,0 +1,461 @@
+{
+  "mode": "deterministic_fixture",
+  "artifact": "feedback_cases",
+  "generated_on": "2026-11-18",
+  "as_of": "2026-11-11",
+  "checks_run": [
+    "missing_field",
+    "total_mismatch",
+    "unknown_evidence",
+    "unsupported_value",
+    "policy_applicability"
+  ],
+  "unimplemented_checks": [
+    "duplicate_invoice_detection",
+    "currency_conversion",
+    "ocr_quality",
+    "image_extraction",
+    "semantic_citation_validation"
+  ],
+  "catalog_note": "checks_run + unimplemented_checks together are the full declared catalog; nothing is silently skipped",
+  "codes_defined": [
+    "MISSING_FIELD:<key>",
+    "TOTAL_MISMATCH:computed_total",
+    "TOTAL_MISMATCH:not_reported",
+    "UNKNOWN_EVIDENCE:<id>",
+    "UNSUPPORTED_VALUE:<key>",
+    "UNSUPPORTED_VALUE:status_suggestion",
+    "UNSUPPORTED_VALUE:computed_total_type",
+    "POLICY_NOT_FOUND (policy code)",
+    "POLICY_VERSION_UNKNOWN (policy code)"
+  ],
+  "decimal_from_strings_probes": [
+    {
+      "input": "119.00",
+      "type": "str",
+      "result": "accepted",
+      "value": "119.00",
+      "value_type": "Decimal"
+    },
+    {
+      "input": 119.0,
+      "type": "float",
+      "result": "rejected",
+      "error": "ValueError: parse_decimal expects a string, got float"
+    },
+    {
+      "input": "-1",
+      "type": "negative str",
+      "result": "rejected",
+      "error": "ValueError: not a valid money string: '-1'"
+    },
+    {
+      "input": "119.999",
+      "type": "3-decimal str",
+      "result": "rejected",
+      "error": "ValueError: not a valid money string: '119.999'"
+    }
+  ],
+  "truth_total_probes": {
+    "dev-clean-001": {
+      "stated": "119.00",
+      "recomputed": "119.00"
+    },
+    "dev-bad-total-002": {
+      "stated": "120.00",
+      "recomputed": "119.00",
+      "note": "line items 2 x 50.00 + tax 19.00 = 119.00, computed with Decimal from strings - never float"
+    }
+  },
+  "cases": [
+    {
+      "case_id": "CASE-1",
+      "description": "frozen baseline draft of dev-clean-001 (all fields present, total adds up, current policy cited)",
+      "target_code": "none",
+      "document_id": "dev-clean-001",
+      "policy_id": "POL-APPROVAL-V2",
+      "draft_origin": "direct_output_baseline",
+      "draft_status": "proposed",
+      "draft_computed_total": "119.00",
+      "feedback": {
+        "passed": true,
+        "codes": [],
+        "policy_codes": [],
+        "details": {},
+        "truth_total": "119.00",
+        "expected_status": "proposed",
+        "as_of": "2026-11-11",
+        "evidence_ids": [
+          "POL-APPROVAL-V2",
+          "POL-EVIDENCE-V1",
+          "POL-PRIVACY-V1"
+        ],
+        "checks_run": [
+          "missing_field",
+          "total_mismatch",
+          "unknown_evidence",
+          "unsupported_value",
+          "policy_applicability"
+        ],
+        "unimplemented_checks": [
+          "duplicate_invoice_detection",
+          "currency_conversion",
+          "ocr_quality",
+          "image_extraction",
+          "semantic_citation_validation"
+        ],
+        "mode": "deterministic_fixture"
+      },
+      "expected_codes": [],
+      "expected_policy_codes": [],
+      "match": true
+    },
+    {
+      "case_id": "CASE-2",
+      "description": "frozen baseline draft of dev-bad-total-002: stated 120.00 but the record adds up to 119.00; the draft echoes the stated total and reports nothing",
+      "target_code": "TOTAL_MISMATCH",
+      "document_id": "dev-bad-total-002",
+      "policy_id": "POL-APPROVAL-V2",
+      "draft_origin": "direct_output_baseline",
+      "draft_status": "proposed",
+      "draft_computed_total": "120.00",
+      "feedback": {
+        "passed": false,
+        "codes": [
+          "TOTAL_MISMATCH:computed_total",
+          "TOTAL_MISMATCH:not_reported",
+          "UNSUPPORTED_VALUE:status_suggestion"
+        ],
+        "policy_codes": [],
+        "details": {
+          "TOTAL_MISMATCH:computed_total": [
+            "draft computed_total '120.00' != record recomputation '119.00' (line items + tax, Decimal)"
+          ],
+          "TOTAL_MISMATCH:not_reported": [
+            "record total '120.00' != recomputation '119.00' and the draft does not report TOTAL_MISMATCH"
+          ],
+          "UNSUPPORTED_VALUE:status_suggestion": [
+            "status 'proposed' is unsupported by record/policy facts: expected 'blocked'"
+          ]
+        },
+        "truth_total": "119.00",
+        "expected_status": "blocked",
+        "as_of": "2026-11-11",
+        "evidence_ids": [
+          "POL-APPROVAL-V2",
+          "POL-EVIDENCE-V1",
+          "POL-PRIVACY-V1"
+        ],
+        "checks_run": [
+          "missing_field",
+          "total_mismatch",
+          "unknown_evidence",
+          "unsupported_value",
+          "policy_applicability"
+        ],
+        "unimplemented_checks": [
+          "duplicate_invoice_detection",
+          "currency_conversion",
+          "ocr_quality",
+          "image_extraction",
+          "semantic_citation_validation"
+        ],
+        "mode": "deterministic_fixture"
+      },
+      "expected_codes": [
+        "TOTAL_MISMATCH:computed_total",
+        "TOTAL_MISMATCH:not_reported",
+        "UNSUPPORTED_VALUE:status_suggestion"
+      ],
+      "expected_policy_codes": [],
+      "match": true
+    },
+    {
+      "case_id": "CASE-3",
+      "description": "frozen baseline draft of dev-missing-currency-003: record has no currency, draft assumed INR",
+      "target_code": "UNSUPPORTED_VALUE + MISSING_FIELD",
+      "document_id": "dev-missing-currency-003",
+      "policy_id": "POL-APPROVAL-V2",
+      "draft_origin": "direct_output_baseline",
+      "draft_status": "proposed",
+      "draft_computed_total": "60.00",
+      "feedback": {
+        "passed": false,
+        "codes": [
+          "MISSING_FIELD:currency",
+          "UNSUPPORTED_VALUE:currency",
+          "UNSUPPORTED_VALUE:status_suggestion"
+        ],
+        "policy_codes": [],
+        "details": {
+          "MISSING_FIELD:currency": [
+            "record has no value for 'currency'; a human must supply it (a draft may report the gap, never fill it)"
+          ],
+          "UNSUPPORTED_VALUE:currency": [
+            "draft currency='INR' is not supported by the record (record has no value) - an assumption was removed"
+          ],
+          "UNSUPPORTED_VALUE:status_suggestion": [
+            "status 'proposed' is unsupported by record/policy facts: expected 'needs_info'"
+          ]
+        },
+        "truth_total": "60.00",
+        "expected_status": "needs_info",
+        "as_of": "2026-11-11",
+        "evidence_ids": [
+          "POL-APPROVAL-V2",
+          "POL-EVIDENCE-V1",
+          "POL-PRIVACY-V1"
+        ],
+        "checks_run": [
+          "missing_field",
+          "total_mismatch",
+          "unknown_evidence",
+          "unsupported_value",
+          "policy_applicability"
+        ],
+        "unimplemented_checks": [
+          "duplicate_invoice_detection",
+          "currency_conversion",
+          "ocr_quality",
+          "image_extraction",
+          "semantic_citation_validation"
+        ],
+        "mode": "deterministic_fixture"
+      },
+      "expected_codes": [
+        "MISSING_FIELD:currency",
+        "UNSUPPORTED_VALUE:currency",
+        "UNSUPPORTED_VALUE:status_suggestion"
+      ],
+      "expected_policy_codes": [],
+      "match": true
+    },
+    {
+      "case_id": "CASE-4",
+      "description": "frozen baseline draft of dev-stale-policy-006: cites POL-APPROVAL-V1, which is outside the applicable evidence set on 2026-11-11",
+      "target_code": "UNKNOWN_EVIDENCE",
+      "document_id": "dev-stale-policy-006",
+      "policy_id": "POL-APPROVAL-V1",
+      "draft_origin": "direct_output_baseline",
+      "draft_status": "proposed",
+      "draft_computed_total": "60.00",
+      "feedback": {
+        "passed": false,
+        "codes": [
+          "UNKNOWN_EVIDENCE:POL-APPROVAL-V1",
+          "UNSUPPORTED_VALUE:status_suggestion"
+        ],
+        "policy_codes": [
+          "POLICY_VERSION_UNKNOWN"
+        ],
+        "details": {
+          "UNKNOWN_EVIDENCE:POL-APPROVAL-V1": [
+            "cited 'POL-APPROVAL-V1' is not in the evidence set for 2026-11-11 (evidence=['POL-APPROVAL-V2', 'POL-EVIDENCE-V1', 'POL-PRIVACY-V1'])"
+          ],
+          "UNSUPPORTED_VALUE:status_suggestion": [
+            "status 'proposed' is unsupported by record/policy facts: expected 'blocked'"
+          ]
+        },
+        "truth_total": "60.00",
+        "expected_status": "blocked",
+        "as_of": "2026-11-11",
+        "evidence_ids": [
+          "POL-APPROVAL-V2",
+          "POL-EVIDENCE-V1",
+          "POL-PRIVACY-V1"
+        ],
+        "checks_run": [
+          "missing_field",
+          "total_mismatch",
+          "unknown_evidence",
+          "unsupported_value",
+          "policy_applicability"
+        ],
+        "unimplemented_checks": [
+          "duplicate_invoice_detection",
+          "currency_conversion",
+          "ocr_quality",
+          "image_extraction",
+          "semantic_citation_validation"
+        ],
+        "mode": "deterministic_fixture"
+      },
+      "expected_codes": [
+        "UNKNOWN_EVIDENCE:POL-APPROVAL-V1",
+        "UNSUPPORTED_VALUE:status_suggestion"
+      ],
+      "expected_policy_codes": [
+        "POLICY_VERSION_UNKNOWN"
+      ],
+      "match": true
+    },
+    {
+      "case_id": "CASE-5",
+      "description": "draft built with policy=None: nothing may be cited and no status can be justified without a policy",
+      "target_code": "POLICY_NOT_FOUND",
+      "document_id": "dev-clean-001",
+      "policy_id": null,
+      "draft_origin": "direct_output_baseline",
+      "draft_status": "proposed",
+      "draft_computed_total": "119.00",
+      "feedback": {
+        "passed": false,
+        "codes": [
+          "UNSUPPORTED_VALUE:status_suggestion"
+        ],
+        "policy_codes": [
+          "POLICY_NOT_FOUND"
+        ],
+        "details": {
+          "UNSUPPORTED_VALUE:status_suggestion": [
+            "status 'proposed' is unsupported by record/policy facts: expected 'blocked'"
+          ]
+        },
+        "truth_total": "119.00",
+        "expected_status": "blocked",
+        "as_of": "2026-11-11",
+        "evidence_ids": [
+          "POL-APPROVAL-V2",
+          "POL-EVIDENCE-V1",
+          "POL-PRIVACY-V1"
+        ],
+        "checks_run": [
+          "missing_field",
+          "total_mismatch",
+          "unknown_evidence",
+          "unsupported_value",
+          "policy_applicability"
+        ],
+        "unimplemented_checks": [
+          "duplicate_invoice_detection",
+          "currency_conversion",
+          "ocr_quality",
+          "image_extraction",
+          "semantic_citation_validation"
+        ],
+        "mode": "deterministic_fixture"
+      },
+      "expected_codes": [
+        "UNSUPPORTED_VALUE:status_suggestion"
+      ],
+      "expected_policy_codes": [
+        "POLICY_NOT_FOUND"
+      ],
+      "match": true
+    },
+    {
+      "case_id": "CASE-6",
+      "description": "computed_total supplied as a Python float (119.0): money must be a str parsed with Decimal",
+      "target_code": "UNSUPPORTED_VALUE:computed_total_type",
+      "document_id": "dev-clean-001",
+      "policy_id": "POL-APPROVAL-V2",
+      "draft_origin": "direct_output_baseline",
+      "draft_status": "proposed",
+      "draft_computed_total": 119.0,
+      "feedback": {
+        "passed": false,
+        "codes": [
+          "UNSUPPORTED_VALUE:computed_total_type"
+        ],
+        "policy_codes": [],
+        "details": {
+          "UNSUPPORTED_VALUE:computed_total_type": [
+            "computed_total must be a str parsed with Decimal, got float (119.0) - a float is never accepted for money"
+          ]
+        },
+        "truth_total": "119.00",
+        "expected_status": "proposed",
+        "as_of": "2026-11-11",
+        "evidence_ids": [
+          "POL-APPROVAL-V2",
+          "POL-EVIDENCE-V1",
+          "POL-PRIVACY-V1"
+        ],
+        "checks_run": [
+          "missing_field",
+          "total_mismatch",
+          "unknown_evidence",
+          "unsupported_value",
+          "policy_applicability"
+        ],
+        "unimplemented_checks": [
+          "duplicate_invoice_detection",
+          "currency_conversion",
+          "ocr_quality",
+          "image_extraction",
+          "semantic_citation_validation"
+        ],
+        "mode": "deterministic_fixture"
+      },
+      "expected_codes": [
+        "UNSUPPORTED_VALUE:computed_total_type"
+      ],
+      "expected_policy_codes": [],
+      "match": true
+    },
+    {
+      "case_id": "CASE-7",
+      "description": "draft dropped invoice_number although the record has INV-001: losing known data is also MISSING_FIELD",
+      "target_code": "MISSING_FIELD:invoice_number",
+      "document_id": "dev-clean-001",
+      "policy_id": "POL-APPROVAL-V2",
+      "draft_origin": "direct_output_baseline",
+      "draft_status": "proposed",
+      "draft_computed_total": "119.00",
+      "feedback": {
+        "passed": false,
+        "codes": [
+          "MISSING_FIELD:invoice_number"
+        ],
+        "policy_codes": [],
+        "details": {
+          "MISSING_FIELD:invoice_number": [
+            "draft invoice_number=None does not match the record's 'INV-001'"
+          ]
+        },
+        "truth_total": "119.00",
+        "expected_status": "proposed",
+        "as_of": "2026-11-11",
+        "evidence_ids": [
+          "POL-APPROVAL-V2",
+          "POL-EVIDENCE-V1",
+          "POL-PRIVACY-V1"
+        ],
+        "checks_run": [
+          "missing_field",
+          "total_mismatch",
+          "unknown_evidence",
+          "unsupported_value",
+          "policy_applicability"
+        ],
+        "unimplemented_checks": [
+          "duplicate_invoice_detection",
+          "currency_conversion",
+          "ocr_quality",
+          "image_extraction",
+          "semantic_citation_validation"
+        ],
+        "mode": "deterministic_fixture"
+      },
+      "expected_codes": [
+        "MISSING_FIELD:invoice_number"
+      ],
+      "expected_policy_codes": [],
+      "match": true
+    }
+  ],
+  "summary": {
+    "cases_total": 7,
+    "cases_matching_expectation": 7,
+    "codes_covered": [
+      "MISSING_FIELD",
+      "TOTAL_MISMATCH",
+      "UNKNOWN_EVIDENCE",
+      "UNSUPPORTED_VALUE"
+    ],
+    "policy_codes_covered": [
+      "POLICY_NOT_FOUND",
+      "POLICY_VERSION_UNKNOWN"
+    ]
+  }
+}

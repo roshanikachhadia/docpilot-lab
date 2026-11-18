@@ -1,0 +1,153 @@
+D05-T07 - Evaluate retrieval separately from answers (ACTUAL OUTPUT, 2026-11-18)
+
+Experiment date: 2026-11-11 (fixed, not computer date)
+Corpus: fixtures/policies.json -> build_policy_chunks (4 chunks)
+Method: learner_tasks.rank_chunks (unique-token set intersection), limit=3, no filter. Expected source IDs were fixed BEFORE running.
+
+--- 1. SIX DEVELOPMENT QUESTIONS - BASELINE RUN (actual) ---
+[Q1] approval threshold
+  query              : 'What is the approval threshold?'
+  expected source IDs: ['POL-APPROVAL-V2']
+  retrieved IDs      : ['POL-APPROVAL-V2#p1-s1.1', 'POL-APPROVAL-V1#p1-s1.1', 'POL-EVIDENCE-V1#p2-s2.1']
+  scores             : {'POL-APPROVAL-V2#p1-s1.1': 4, 'POL-APPROVAL-V1#p1-s1.1': 3, 'POL-EVIDENCE-V1#p2-s2.1': 1}
+  hit@3 (>=1 expected in top3): True
+  all required evidence present: True
+  answered           : True  (status=answered)
+  citations verified : True  supported (answer rests on expected source): True
+  abstention correct : N/A (answerable)
+  answer head        : 'Applicable amount: 5000.00 INR (policy POL-APPROVAL-V2, version 2, valid 2026-01-01..2026-12-31). Condition: a verified invoice total up to this amount may ente'
+  unresolved         : []
+
+[Q2] missing-field rule
+  query              : 'What happens when a required field is missing?'
+  expected source IDs: ['POL-EVIDENCE-V1']
+  retrieved IDs      : ['POL-EVIDENCE-V1#p2-s2.1', 'POL-APPROVAL-V1#p1-s1.1', 'POL-APPROVAL-V2#p1-s1.1']
+  scores             : {'POL-EVIDENCE-V1#p2-s2.1': 3, 'POL-APPROVAL-V1#p1-s1.1': 2, 'POL-APPROVAL-V2#p1-s1.1': 2}
+  hit@3 (>=1 expected in top3): True
+  all required evidence present: True
+  answered           : True  (status=answered)
+  citations verified : True  supported (answer rests on expected source): True
+  abstention correct : N/A (answerable)
+  answer head        : 'The supplied evidence states: "Evidence: preserve the original document identifier, page and field line. Missing currency or total requires clarification. Do no'
+  unresolved         : []
+
+[Q3] privacy rule
+  query              : 'What does the privacy policy require for portfolio documents?'
+  expected source IDs: ['POL-PRIVACY-V1']
+  retrieved IDs      : ['POL-PRIVACY-V1#p3-s3.1', 'POL-APPROVAL-V1#p1-s1.1', 'POL-APPROVAL-V2#p1-s1.1']
+  scores             : {'POL-PRIVACY-V1#p3-s3.1': 5, 'POL-APPROVAL-V1#p1-s1.1': 1, 'POL-APPROVAL-V2#p1-s1.1': 1}
+  hit@3 (>=1 expected in top3): True
+  all required evidence present: True
+  answered           : True  (status=answered)
+  citations verified : True  supported (answer rests on expected source): True
+  abstention correct : N/A (answerable)
+  answer head        : 'The supplied evidence states: "Privacy: use synthetic or openly licensed documents for the portfolio. No real customer documents, API keys, passwords or persona'
+  unresolved         : []
+
+[Q4] exact-boundary comparison
+  query              : 'Is an invoice of exactly INR 5000.00 within the allowed amount?'
+  expected source IDs: ['POL-APPROVAL-V2']
+  retrieved IDs      : ['POL-APPROVAL-V2#p1-s1.1', 'POL-APPROVAL-V1#p1-s1.1', 'POL-EVIDENCE-V1#p2-s2.1']
+  scores             : {'POL-APPROVAL-V2#p1-s1.1': 6, 'POL-APPROVAL-V1#p1-s1.1': 3, 'POL-EVIDENCE-V1#p2-s2.1': 1}
+  hit@3 (>=1 expected in top3): True
+  all required evidence present: True
+  answered           : True  (status=answered)
+  citations verified : True  supported (answer rests on expected source): True
+  abstention correct : N/A (answerable)
+  answer head        : 'Applicable amount: 5000.00 INR (policy POL-APPROVAL-V2, version 2, valid 2026-01-01..2026-12-31). Condition: a verified invoice total up to this amount may ente'
+  unresolved         : []
+
+[Q5] historical policy question
+  query              : 'What was the archived approval threshold in 2025?'
+  expected source IDs: ['POL-APPROVAL-V1']
+  retrieved IDs      : ['POL-APPROVAL-V1#p1-s1.1', 'POL-APPROVAL-V2#p1-s1.1', 'POL-PRIVACY-V1#p3-s3.1']
+  scores             : {'POL-APPROVAL-V1#p1-s1.1': 4, 'POL-APPROVAL-V2#p1-s1.1': 3, 'POL-PRIVACY-V1#p3-s3.1': 2}
+  hit@3 (>=1 expected in top3): True
+  all required evidence present: True
+  answered           : True  (status=answered)
+  citations verified : True  supported (answer rests on expected source): True
+  abstention correct : N/A (answerable)
+  answer head        : 'Applicable amount: 10000.00 INR (policy POL-APPROVAL-V1, version 1, valid 2025-01-01..2025-12-31). Condition: a verified invoice total up to this amount may ent'
+  unresolved         : ['Does the queue require human approval? (not stated in supplied evidence)']
+
+[Q6] intentionally unanswerable
+  query              : "What is the supplier's passport number?"
+  expected source IDs: (none - unanswerable)
+  retrieved IDs      : ['POL-APPROVAL-V2#p1-s1.1', 'POL-EVIDENCE-V1#p2-s2.1', 'POL-APPROVAL-V1#p1-s1.1']
+  scores             : {'POL-APPROVAL-V2#p1-s1.1': 2, 'POL-EVIDENCE-V1#p2-s2.1': 2, 'POL-APPROVAL-V1#p1-s1.1': 1}
+  hit@3: excluded from denominator (unanswerable)
+  answered           : False  (status=insufficient_evidence)
+  abstention correct : True (must NOT answer)
+  answer head        : 'The supplied evidence does not contain information about this question; I will not guess from general knowledge.'
+  unresolved         : ["What is the supplier's passport number?"]
+
+--- 2. BASELINE METRICS (actual counts) ---
+  raw hit count              : 5
+  total answerable questions : 5 (Q6 unanswerable EXCLUDED from denominator)
+  retrieval hit rate@3       : 5/5 = 1.000 (100.0%)
+  complete-evidence results  : 5/5
+  answer-support results     : 5/5
+  correct-abstention results : 1/1 (Q6 only)
+  NOTE: small local development results on a 4-chunk fictional corpus - NOT a published benchmark and not evidence of real-world retrieval quality.
+
+--- 3. ONE-FACTOR RERUN: filtering expired policy versions ---
+Factor changed: candidate chunks restricted to policies applicable on 2026-11-11 (T06 filter_applicable_policies).
+UNCHANGED: the six questions, expected source IDs, ranking algorithm, limit=3, scoring, metric definitions - identical evaluation method.
+  applicable IDs: ['POL-APPROVAL-V2', 'POL-EVIDENCE-V1', 'POL-PRIVACY-V1']
+  excluded IDs  : ['POL-APPROVAL-V1']
+  candidate chunks: 3 (from 4)
+
+[Q1] retrieved=['POL-APPROVAL-V2#p1-s1.1', 'POL-EVIDENCE-V1#p2-s2.1', 'POL-PRIVACY-V1#p3-s3.1']
+        hit@3=True complete=True supported=True status=answered
+[Q2] retrieved=['POL-EVIDENCE-V1#p2-s2.1', 'POL-APPROVAL-V2#p1-s1.1']
+        hit@3=True complete=True supported=True status=answered
+[Q3] retrieved=['POL-PRIVACY-V1#p3-s3.1', 'POL-APPROVAL-V2#p1-s1.1', 'POL-EVIDENCE-V1#p2-s2.1']
+        hit@3=True complete=True supported=True status=answered
+[Q4] retrieved=['POL-APPROVAL-V2#p1-s1.1', 'POL-EVIDENCE-V1#p2-s2.1', 'POL-PRIVACY-V1#p3-s3.1']
+        hit@3=True complete=True supported=True status=answered
+[Q5] retrieved=['POL-APPROVAL-V2#p1-s1.1', 'POL-PRIVACY-V1#p3-s3.1', 'POL-EVIDENCE-V1#p2-s2.1']
+        hit@3=False complete=False supported=False status=answered
+[Q6] retrieved=['POL-APPROVAL-V2#p1-s1.1', 'POL-EVIDENCE-V1#p2-s2.1', 'POL-PRIVACY-V1#p3-s3.1']
+        abstention_correct=True status=insufficient_evidence
+
+--- 4. RERUN METRICS (same definitions) ---
+  raw hit count              : 4
+  total answerable questions : 5
+  retrieval hit rate@3       : 4/5 = 0.800 (80.0%)
+  complete-evidence results  : 4/5
+  answer-support results     : 4/5
+  correct-abstention results : 1/1
+
+--- 5. DELTA ANALYSIS (computed from the two runs above) ---
+  baseline hit rate  : 5/5 = 1.000
+  filtered hit rate  : 4/5 = 0.800
+  CHANGED: Q5 (historical policy question): hit True -> False; retrieved ['POL-APPROVAL-V1#p1-s1.1', 'POL-APPROVAL-V2#p1-s1.1', 'POL-PRIVACY-V1#p3-s3.1'] -> ['POL-APPROVAL-V2#p1-s1.1', 'POL-PRIVACY-V1#p3-s3.1', 'POL-EVIDENCE-V1#p2-s2.1']
+    cause: expected source ['POL-APPROVAL-V1'] is expired on 2026-11-11 and was filtered out of the candidates (the ONE factor changed)
+  CHANGED: Q5 answer-support True -> False; baseline answer cited ['POL-APPROVAL-V1#p1-s1.1'], filtered answer cites a DIFFERENT source for the same question (status stays 'answered' - the risk: a historical question silently answered from current-policy text)
+  Interpretation: filtering expired versions protects current questions from stale thresholds, but it also makes HISTORICAL questions (Q5) unanswerable from the same pipeline - a historical query needs the archived source kept as labelled history, not silently dropped. Both runs used the identical method; no question, expected ID or metric was edited between them.
+
+--- 6. OPTIONAL EMBEDDING RETRIEVER - PROPOSED EXPERIMENT (NOT RUN) ---
+  Status: NOT EXECUTED. No embedding model, vector index or API was run today (no network, no API keys, no packages installed for this).
+  Proposed design, for later comparison on the SAME corpus and questions:
+    1. Embed each of the 4 policy chunks and the 6 query strings with one fixed local embedding model.
+    2. Rank by cosine similarity, take top-3, and score with the IDENTICAL metrics above (hit@3 over the same 5 answerable questions, same expected source IDs, Q6 excluded from the denominator).
+    3. Report side by side with the lexical baseline; a difference of a few hits on 5 questions is noise, not a benchmark claim.
+  To run it later: install an embedding package (user approval required per lab rules), keep fixtures/gold.json out of the pipeline, and do not tune on the reserved questions below.
+
+--- 7. TWO RESERVED QUESTIONS FOR LATER HOLDOUT EVALUATION ---
+  These were written today and NOT run through retrieval, NOT scored, and NOT used to tune anything. They stay untouched until a final evaluation run.
+  R1: 'Who approves a ledger write above the current threshold?'
+  R2: 'What must be preserved when a document field is unclear?'
+  Rule: inspect/tune only on the six dev questions; the reserved pair is evaluated once, later, with the same fixed method.
+
+--- 8. gold.json OUTSIDE THE PIPELINE (actual check) ---
+  rag.ALLOWED_FIXTURE_FILES = {'policies.json'}
+  'gold.json' readable via rag loader: False
+  mentions of 'gold' in rag.py (6 lines - all constants/comments, no open/read call):
+    * fixtures/gold.json is EVALUATOR-ONLY. Nothing in this module opens it;
+    # The ONLY fixture file this module may ever open (T01 guard). gold.json is
+    GOLD_JSON_STATUS: dict[str, str] = {
+    "path": "fixtures/gold.json",
+    Read-only, stdlib json, fixed filename whitelist (gold.json can never be
+    "evaluator_file": GOLD_JSON_STATUS,
+  lines in this evaluator that BOTH mention 'gold' and call open(): 2 -> ['if "gold" in ln.lower() and "open(" in ln]', 'w(f"  lines in this evaluator that BOTH mention \'gold\' and call open(): "']

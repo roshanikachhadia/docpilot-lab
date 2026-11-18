@@ -1,0 +1,322 @@
+================================================================================
+D03-T01 - Write three tool contracts before wiring a model
+Evidence date: 2026-11-16 (experiment date constant: 2026-11-11)
+Working dir: C:\docpilot-lab
+Python: C:\docpilot-lab\.venv\Scripts\python.exe (3.12.10)
+Console: PYTHONIOENCODING=utf-8 (all outputs below are actual captures)
+File created: C:\docpilot-lab\tools.py
+================================================================================
+
+--------------------------------------------------------------------------------
+STEP 1 - tools.py implementation notes
+--------------------------------------------------------------------------------
+Reused (not reinvented):
+  - ingest.load_development_documents()  -> the ONLY reader of
+    fixtures/documents.json; it returns split == "dev" records ONLY, so the
+    tool's id map physically cannot contain holdout records.
+  - learner_tasks.compute_total()       -> the D02-T05 arithmetic engine.
+Boundaries:
+  - No caller-supplied filesystem paths anywhere: POLICIES_PATH and the
+    fixtures path are module constants; callers pass ids/queries/values only.
+  - get_document returns ORIGINAL text + source metadata; extraction stays
+    in ingest/app (retrieval and extraction are separate concerns).
+  - lookup_policy is KEYWORD substring matching, labelled as such in every
+    result ("match_mode": "... NOT semantic retrieval").
+  - calculate_total requires an explicit currency; INR-only baseline;
+    line-level currency conflicts rejected before arithmetic.
+  - All three tools read-only with respect to business records: no writes,
+    no network, no ledger, no approval actions.
+
+--------------------------------------------------------------------------------
+STEP 2 - One valid + one invalid example per tool (ACTUAL RUN)
+--------------------------------------------------------------------------------
+Command:
+  python C:\Users\kachh\AppData\Local\Temp\opencode\t01_examples.py
+
+Actual output:
+  --- get_document VALID: dev-clean-001 ---
+  {
+   "status": "ok",
+   "document_id": "dev-clean-001",
+   "text": "Vendor: Demo Stationery\nInvoice: INV-001\nCurrency: INR\nItem: Notebook | 2 | 50.00\nTax: 19.00\nTotal: 119.00",
+   "source": {
+    "file": "synthetic_invoice_001.txt",
+    "page": 1
+   },
+   "policy_id": "POL-APPROVAL-V2",
+   "split": "dev"
+  }
+
+  --- get_document INVALID: unknown id 'dev-clean-999' ---
+  {
+   "status": "error",
+   "error_code": "not_found",
+   "message": "no development document with id 'dev-clean-999'",
+   "document_id": "dev-clean-999"
+  }
+
+  --- get_document BOUNDARY: id outside the dev map (holdout-style id
+      'holdout-001' - content unreachable, only not_found is revealed) ---
+  {
+   "status": "error",
+   "error_code": "not_found",
+   "message": "no development document with id 'holdout-001'",
+   "document_id": "holdout-001"
+  }
+
+  --- lookup_policy VALID: 'Approval Threshold' ---
+  {
+   "status": "ok",
+   "query": "Approval Threshold",
+   "match_mode": "keyword matching (substring tokens) - NOT semantic retrieval",
+   "keywords": [
+    "approval",
+    "threshold"
+   ],
+   "evidence": [
+    {
+     "policy_id": "POL-APPROVAL-V1",
+     "version": 1,
+     "valid_from": "2025-01-01",
+     "valid_until": "2025-12-31",
+     "currency": "INR",
+     "approval_threshold": "10000.00",
+     "source": {
+      "file": "fictional_policy_archive.txt",
+      "page": 1,
+      "section": "1.1"
+     },
+     "text": "Archived approval threshold was INR 10000.00. This old policy is expired and must not authorize a new record.",
+     "matched_keywords": [
+      "approval",
+      "threshold"
+     ]
+    },
+    {
+     "policy_id": "POL-APPROVAL-V2",
+     "version": 2,
+     "valid_from": "2026-01-01",
+     "valid_until": "2026-12-31",
+     "currency": "INR",
+     "approval_threshold": "5000.00",
+     "source": {
+      "file": "fictional_policy.txt",
+      "page": 1,
+      "section": "1.1"
+     },
+     "text": "Approval threshold: a verified invoice total up to INR 5000.00 may enter the standard human approval queue. Above INR 5000.00 requires special review. Every ledger write requires explicit human approval. This is not permission to pay money.",
+     "matched_keywords": [
+      "approval",
+      "threshold"
+     ]
+    }
+   ],
+   "policies_checked": 4
+  }
+
+  --- lookup_policy INVALID: empty query '' ---
+  {
+   "status": "error",
+   "error_code": "invalid_arguments",
+   "message": "lookup_policy needs a non-empty query (no keywords after normalization)"
+  }
+
+  --- calculate_total VALID: 2 x 50.00 + tax 19.00 INR ---
+  {
+   "status": "ok",
+   "amount": "119.00",
+   "currency": "INR",
+   "arithmetic_inputs": {
+    "formula": "sum(quantity * unit_price) + tax",
+    "lines": [
+     {
+      "quantity": "2",
+      "unit_price": "50.00"
+     }
+    ],
+    "tax": "19.00"
+   }
+  }
+
+  --- calculate_total INVALID: unsupported currency 'USD' ---
+  {
+   "status": "error",
+   "error_code": "unsupported_currency",
+   "message": "only INR supported by this baseline, got 'USD'",
+   "currency": "USD"
+  }
+
+  --- calculate_total INVALID: missing currency (None) ---
+  {
+   "status": "error",
+   "error_code": "invalid_arguments",
+   "message": "currency is required and must be a str (no default)"
+  }
+
+  --- calculate_total INVALID: conflicting line currency ---
+  {
+   "status": "error",
+   "error_code": "conflicting_currency",
+   "message": "line 1 declares currency 'USD' but the call declares 'INR' - amounts not summed",
+   "line_index": 1
+  }
+
+Observation: the valid get_document call returned the ORIGINAL fixture text
+byte-for-byte (6 labelled lines, unchanged) with fixture source metadata
+(file, page). The holdout-style id produced only "not_found" - no record
+shape, no text, no hint that a holdout record exists. lookup_policy returned
+TWO approval policies (current V2 and expired V1) for the same keywords:
+keyword matching cannot judge validity - expiry is data the CALLER must
+check (this becomes the D03-T06 conflicting-evidence case). calculate_total
+returned amount "119.00" which equals the fixture's stated Total: 119.00
+for dev-clean-001 (consistent, not assumed - the loop in T03 re-derives it).
+
+--------------------------------------------------------------------------------
+STEP 3 - Contract cards (one per tool)
+--------------------------------------------------------------------------------
+
+CARD 1 - get_document
+  Purpose            : Retrieve ONE fictional development document by id and
+                       hand back its original text plus source metadata.
+  Allowed inputs     : document_id: str (must exist in the dev fixture map;
+                       no paths, no globs, no URLs, no filters)
+  Output shape       : {"status":"ok", "document_id": str, "text": str,
+                        "source": {"file": str, "page": int},
+                        "policy_id": str, "split": "dev"}
+                       or {"status":"error", "error_code": str,
+                           "message": str, "document_id": str}
+  Possible errors    : invalid_arguments (document_id not a str),
+                       not_found (id not in the dev map - includes any
+                       holdout id, which is simply unknown here)
+  Side effects       : NONE - reads fixtures into memory, writes nothing,
+                       no network, no cache mutation, no ledger access
+  Permission level   : read-only (business records)
+
+CARD 2 - lookup_policy
+  Purpose            : Keyword-match a query against the fictional policy
+                       fixture and return evidence objects (source id,
+                       source location, full text, validity, matched words).
+  Allowed inputs     : query: str, non-empty after normalization (tokens of
+                       ASCII alphanumerics)
+  Output shape       : {"status":"ok", "query": str, "match_mode": str,
+                        "keywords": [str],
+                        "evidence": [{"policy_id", "version", "valid_from",
+                          "valid_until", "currency", "approval_threshold",
+                          "source": {"file","page","section"}, "text",
+                          "matched_keywords": [str]}],
+                        "policies_checked": int}
+                       or {"status":"error", "error_code",
+                           "message": str}
+  Possible errors    : invalid_arguments (non-str query, or empty query -
+                       an empty query would "match" everything, which is
+                       fabrication, so it is rejected instead)
+  Side effects       : NONE - opens fixtures/policies.json via a module
+                       constant (caller never supplies a path)
+  Permission level   : read-only
+  Matching mode      : KEYWORD substring tokens, ranked by match count then
+                       policy_id - NOT semantic retrieval, NOT embeddings,
+                       NOT a model. "match_mode" states this in every result.
+
+CARD 3 - calculate_total
+  Purpose            : Compute an invoice total from explicit line items and
+                       tax in an explicitly declared currency, reusing
+                       learner_tasks.compute_total; report the arithmetic.
+  Allowed inputs     : lines: non-empty list of dicts {"quantity": str of
+                         positive int, "unit_price": money str, optional
+                         "currency": str}
+                       tax: money str (e.g. "19.00")
+                       currency: REQUIRED str; only "INR" in this baseline
+  Output shape       : {"status":"ok", "amount": "119.00", "currency":"INR",
+                        "arithmetic_inputs": {"formula": str,
+                          "lines": [{"quantity","unit_price"}...],
+                          "tax": str}}
+                       or {"status":"error", "error_code", "message", ...}
+  Possible errors    : invalid_arguments (missing/non-str currency, empty
+                         lines, bad tax type, compute_total ValueError),
+                       unsupported_currency (currency not "INR"),
+                       conflicting_currency (a line declares a different
+                       currency than the call - rejected BEFORE summing)
+  Side effects       : NONE - pure Decimal arithmetic; no file, no write,
+                       no payment, no approval. It computes and reports
+                       only; the result is a NUMBER, never an action.
+  Permission level   : read-only
+
+--------------------------------------------------------------------------------
+STEP 4 - R17 official SQL-agent tutorial inspection
+--------------------------------------------------------------------------------
+Source (workbook resource R17):
+  https://docs.langchain.com/oss/python/langchain/sql-agent
+  fetched 2026-11-16 with the web fetch tool (docs page only - NO SQL was
+  executed, NO database was opened, NO langchain package is installed in
+  this venv, the tutorial was NOT run)
+
+Status: INSPECTED - NOT EXECUTED (documentation read only)
+
+Four-row comparison (its schema/table-inspection tool vs calculate_total):
+
+  Row             | SQL-agent tutorial tool (sql_db_schema / sql_db_query)
+                  | vs calculate_total (tools.py)
+  ----------------+---------------------------------------------------------
+  Purpose         | Tutorial: inspect SQLite table schemas + 3 sample rows
+                  | (sql_db_schema), list tables (sql_db_list_tables), or
+                  | EXECUTE a model-authored query (sql_db_query) to answer
+                  | a question in natural language.
+                  | calculate_total: derive one invoice total from explicit
+                  | line items + tax and report the arithmetic. No question
+                  | answering, no query generation, no schema to explore.
+  Input schema    | Tutorial: sql_db_schema takes ONE string
+                  | ("table_names": "Track, Genre" - comma-separated free
+                  | text); sql_db_query takes ONE free-text SQL string. The
+                  | schema comes from @tool docstrings (a single flat string
+                  | arg each; the tutorial shows no per-field JSON types).
+                  | calculate_total takes a typed OBJECT:
+                  | {"lines": list[dict{quantity:str, unit_price:str,
+                  |  (currency)?}], "tax": str, "currency": str} with all
+                  | three fields REQUIRED and type-checked before the
+                  | function runs (see TOOL_SPECS in tools.py).
+  Returned        | Tutorial: plain STRING - sql_db_schema returns DDL text
+    observation     + commented sample rows; sql_db_query returns str(rows)
+                  | or the string "Error: {e}" (errors are strings mixed
+                  | into the same channel as data).
+                  | calculate_total returns a structured dict:
+                  | amount (2-place decimal str), currency, and
+                  | arithmetic_inputs (every quantity/unit_price/tax used),
+                  | or a structured error with error_code + message - data
+                  | and errors are never the same shape.
+  Permissions     | Tutorial: connects to a SQLite file and runs whatever
+                  | SQL the model writes; the docs WARN explicitly
+                  | ("inherent risks... database connection permissions
+                  | always scoped as narrowly as possible"; DML is blocked
+                  | only by a system-prompt instruction, not by the tool).
+                  | calculate_total: permission level "read-only", pure
+                  | in-memory Decimal arithmetic - no database, no file
+                  | writes, no shell, no network; unsupported input is
+                  | REJECTED before arithmetic instead of executed.
+
+Observation: the tutorial's own warning validates this lab's design: a
+schema-inspection tool is a small read surface, but a query-execution tool
+is arbitrary capability unless permissions are narrowed elsewhere. Our
+calculate_total closes that gap by taking typed, validated arguments and
+having no execution surface at all.
+
+--------------------------------------------------------------------------------
+OBSERVATIONS + GATE STATUS
+--------------------------------------------------------------------------------
+Obs 1: All 3 tools executed (plain Python, stdlib only): 1 valid + 1 invalid
+       example each behaved exactly as contracted - actual outputs above.
+Obs 2: Holdout safety holds by construction: the id map comes from
+       load_development_documents() (dev only); a holdout-style id returns
+       not_found and no content. No holdout record was read/printed/passed.
+Obs 3: lookup_policy honestly returns BOTH current and expired policy for
+       the same keywords - keyword matching is proven insufficient for
+       validity decisions (basis for the T06 conflicting-evidence case).
+Obs 4: calculate_total amount 119.00 matches dev-clean-001's stated total;
+       currency is explicit, INR-only, conflicts rejected pre-arithmetic.
+Obs 5: R17 SQL-agent tutorial = docs inspection only; no SQL, no DB, no
+       langchain installed here. Explicitly NOT executed.
+
+Gate status: PASS (tool contracts + examples executed and captured;
+R17 row labelled INSPECTED - NOT EXECUTED)
+Evidence status: tools - SDK-executed n/a (plain Python, stdlib);
+R17 tutorial - inspected (not executed); no framework, no live provider.
+================================================================================

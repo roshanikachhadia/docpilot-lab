@@ -1,0 +1,172 @@
+{
+  "task": "D07-T06",
+  "mode": "offline_simulation",
+  "interface": {
+    "signature": "generate(messages, tools, budget) -> {text, tool_calls, usage, error, termination}",
+    "implemented_by": "team.FixtureAdapter.generate and team.generate"
+  },
+  "adapter": "fixture-adapter",
+  "request": "approval threshold INR",
+  "messages": [
+    {
+      "role": "user",
+      "content": "approval threshold INR"
+    },
+    {
+      "role": "assistant",
+      "content": "",
+      "tool_calls": [
+        {
+          "id": "call-1",
+          "name": "lookup_policy",
+          "args": {
+            "query": "approval threshold INR"
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "call-1",
+      "content": "{\"data\": {\"evidence\": [{\"approval_threshold\": \"10000.00\", \"currency\": \"INR\", \"matched_keywords\": [\"approval\", \"threshold\", \"inr\"], \"policy_id\": \"POL-APPROVAL-V1\", \"source\": {\"file\": \"fictional_policy_archive.txt\", \"page\": 1, \"section\": \"1.1\"}, \"text\": \"Archived approval threshold was INR 10000.00. This old policy is expired and must not authorize a new record.\", \"valid_from\": \"2025-01-01\", \"valid_until\": \"2025-12-31\", \"version\": 1}, {\"approval_threshold\": \"5000.00\", \"currency\": \"INR\", \"matched_keywords\": [\"approval\", \"threshold\", \"inr\"], \"policy_id\": \"POL-APPROVAL-V2\", \"source\": {\"file\": \"fictional_policy.txt\", \"page\": 1, \"section\": \"1.1\"}, \"text\": \"Approval threshold: a verified invoice total up to INR 5000.00 may enter the standard human approval queue. Above INR 5000.00 requires special review. Every ledger write requires explicit human approval. This is not permission to pay money.\", \"valid_from\": \"2026-01-01\", \"valid_until\": \"2026-12-31\", \"version\": 2}], \"keywords\": [\"approval\", \"threshold\", \"inr\"], \"match_mode\": \"keyword matching (substring tokens) - NOT semantic retrieval\", \"policies_checked\": 4, \"query\": \"approval threshold INR\", \"status\": \"ok\"}, \"error_code\": null, \"name\": \"lookup_policy\", \"retryable\": false, \"status\": \"ok\", \"tool_call_id\": \"call-1\"}"
+    }
+  ],
+  "tool_requests": [
+    {
+      "id": "call-1",
+      "name": "lookup_policy",
+      "args": {
+        "query": "approval threshold INR"
+      },
+      "executed": true
+    }
+  ],
+  "tool_results": [
+    {
+      "call_id": "call-1",
+      "envelope": {
+        "tool_call_id": "call-1",
+        "name": "lookup_policy",
+        "status": "ok",
+        "data": {
+          "status": "ok",
+          "query": "approval threshold INR",
+          "match_mode": "keyword matching (substring tokens) - NOT semantic retrieval",
+          "keywords": [
+            "approval",
+            "threshold",
+            "inr"
+          ],
+          "evidence": [
+            {
+              "policy_id": "POL-APPROVAL-V1",
+              "version": 1,
+              "valid_from": "2025-01-01",
+              "valid_until": "2025-12-31",
+              "currency": "INR",
+              "approval_threshold": "10000.00",
+              "source": {
+                "file": "fictional_policy_archive.txt",
+                "page": 1,
+                "section": "1.1"
+              },
+              "text": "Archived approval threshold was INR 10000.00. This old policy is expired and must not authorize a new record.",
+              "matched_keywords": [
+                "approval",
+                "threshold",
+                "inr"
+              ]
+            },
+            {
+              "policy_id": "POL-APPROVAL-V2",
+              "version": 2,
+              "valid_from": "2026-01-01",
+              "valid_until": "2026-12-31",
+              "currency": "INR",
+              "approval_threshold": "5000.00",
+              "source": {
+                "file": "fictional_policy.txt",
+                "page": 1,
+                "section": "1.1"
+              },
+              "text": "Approval threshold: a verified invoice total up to INR 5000.00 may enter the standard human approval queue. Above INR 5000.00 requires special review. Every ledger write requires explicit human approval. This is not permission to pay money.",
+              "matched_keywords": [
+                "approval",
+                "threshold",
+                "inr"
+              ]
+            }
+          ],
+          "policies_checked": 4
+        },
+        "error_code": null,
+        "retryable": false
+      }
+    }
+  ],
+  "usage": {
+    "tool_calls_used": 1,
+    "budget": 3,
+    "turns": 2,
+    "unit": "counts"
+  },
+  "termination": "stop",
+  "turns": [
+    {
+      "turn": 0,
+      "response": {
+        "text": null,
+        "tool_calls": [
+          {
+            "id": "call-1",
+            "name": "lookup_policy",
+            "args": {
+              "query": "approval threshold INR"
+            }
+          }
+        ],
+        "usage": {
+          "input_words": 3,
+          "output_words": 0,
+          "unit": "words",
+          "adapter": "fixture-adapter"
+        },
+        "error": null,
+        "termination": "tool_calls_requested"
+      }
+    },
+    {
+      "turn": 1,
+      "response": {
+        "text": "Fixture summary: 1 tool result(s) received. No action taken; human approval is required before any step proceeds.",
+        "tool_calls": [],
+        "usage": {
+          "input_words": 139,
+          "output_words": 17,
+          "unit": "words",
+          "adapter": "fixture-adapter"
+        },
+        "error": null,
+        "termination": "stop"
+      }
+    }
+  ],
+  "statuses": {
+    "offline_simulation": "EXECUTED this session (this file)",
+    "installed_not_executed": [],
+    "live_executed": [],
+    "not_run": [
+      {
+        "what": "AutoGen two-role live handoff chat (course R09 with a real provider)",
+        "exact_reason": "no autogen/autogen_core/autogen_agentchat/autogen_ext module is importable (ModuleNotFoundError captured in environment_versions.txt) and no credential env var is present; Day 1 rule requires asking before installing packages - not installed, not requested"
+      },
+      {
+        "what": "Gemini live call (course R10)",
+        "exact_reason": "no openai or google-genai module importable and GEMINI_API_KEY absent; no key was requested, read or written"
+      }
+    ],
+    "blocked": []
+  },
+  "live_claim_criteria": "A live claim needs a real provider loop: tool-request -> validated execution -> tool-result -> final-response, with real usage numbers from the provider. This file is offline_simulation only and makes no live claim.",
+  "credentials_policy": "env presence booleans only; no key value appears in this file, in any screenshot or in source code"
+}

@@ -1,0 +1,240 @@
+================================================================================
+D03-T06 - Combine independent tools
+Evidence date: 2026-11-16 (experiment date constant: 2026-11-11)
+Working dir: C:\docpilot-lab
+Python: C:\docpilot-lab\.venv\Scripts\python.exe (3.12.10)
+Console: PYTHONIOENCODING=utf-8 (all outputs below are actual captures)
+File changed: C:\docpilot-lab\app.py (gather_context, _conflict_notes,
+              _display_context, _demo_gather_context_t06 added; main now
+              also calls _demo_gather_context_t06 - exit code 0)
+================================================================================
+
+--------------------------------------------------------------------------------
+STEP 1 - Design (as implemented)
+--------------------------------------------------------------------------------
+gather_context(request): {"document_id": str, "query": str}
+  builds exactly two scripted call objects with the workbook's fixed ids:
+    document-call-1 -> get_document
+    policy-call-1   -> lookup_policy
+  dispatches BOTH through the SAME allowlisted dispatcher (tools.dispatch),
+  returns named branches:
+    "document": full dispatch envelope of document-call-1
+    "policy"  : full dispatch envelope of policy-call-1
+  each branch validated INDEPENDENTLY by the dispatcher (own envelope,
+  own args, own error); partial failures are preserved inside their
+  branch, never hidden or converted into a success;
+  "complete": False when ANY required branch failed;
+  "conflicts": advisory notes from _conflict_notes - read-only comparison
+  of already-returned evidence. It NEVER selects a source and NEVER treats
+  matching numbers/keywords as proof that a source applies.
+Input contract errors (non-dict request, bad document_id/query types) are
+ValueErrors at the boundary - the branches themselves stay dispatcher-
+validated.
+
+--------------------------------------------------------------------------------
+STEP 2 - Three runs (ACTUAL OUTPUT)
+--------------------------------------------------------------------------------
+Command:
+  python C:\docpilot-lab\app.py        (full demo run, EXITCODE=0; T06 is
+  the last section - captured verbatim below)
+
+  ##########################################################################################
+  # D03-T06 - gather_context (two branches, one dispatcher)
+  ##########################################################################################
+
+  --- CASE 1: normal - both branches succeed ---
+  {
+   "request": {
+    "document_id": "dev-clean-001",
+    "query": "approval threshold"
+   },
+   "complete": true,
+   "failed_branches": [],
+   "document": {
+    "tool_call_id": "document-call-1",
+    "status": "ok",
+    "error_code": null,
+    "document_id": "dev-clean-001",
+    "policy_id": "POL-APPROVAL-V2",
+    "text_head": "Vendor: Demo Stationery"
+   },
+   "policy": {
+    "tool_call_id": "policy-call-1",
+    "status": "ok",
+    "error_code": null,
+    "evidence_ids": [
+     "POL-APPROVAL-V1",
+     "POL-APPROVAL-V2"
+    ],
+    "match_mode": "keyword matching (substring tokens) - NOT semantic retrieval",
+    "evidence_texts": "[elided in this display - full texts returned; see branch data and the T01 evidence]"
+   },
+   "conflicts": [
+    {
+     "kind": "conflicting_thresholds",
+     "thresholds": {
+      "POL-APPROVAL-V1": "10000.00",
+      "POL-APPROVAL-V2": "5000.00"
+    },
+     "detail": "the same query returned versions with different approval thresholds: POL-APPROVAL-V1 = 10000.00, POL-APPROVAL-V2 = 5000.00 - matching keywords/numbers do NOT prove which version applies"
+    }
+   ]
+  }
+
+  --- CASE 2: partial failure - unknown document, policy still works ---
+  {
+   "request": {
+    "document_id": "dev-clean-999",
+    "query": "approval threshold"
+   },
+   "complete": false,
+   "failed_branches": [
+    "document"
+   ],
+   "document": {
+    "tool_call_id": "document-call-1",
+    "status": "error",
+    "error_code": "not_found"
+   },
+   "policy": {
+    "tool_call_id": "policy-call-1",
+    "status": "ok",
+    "error_code": null,
+    "evidence_ids": [
+     "POL-APPROVAL-V1",
+     "POL-APPROVAL-V2"
+    ],
+    "match_mode": "keyword matching (substring tokens) - NOT semantic retrieval",
+    "evidence_texts": "[elided in this display - full texts returned; see branch data and the T01 evidence]"
+   },
+   "conflicts": []
+  }
+
+  --- CASE 3: conflicting context - document references the OUTDATED policy version ---
+  {
+   "request": {
+    "document_id": "dev-stale-policy-006",
+    "query": "approval threshold"
+   },
+   "complete": true,
+   "failed_branches": [],
+   "document": {
+    "tool_call_id": "document-call-1",
+    "status": "ok",
+    "error_code": null,
+    "document_id": "dev-stale-policy-006",
+    "policy_id": "POL-APPROVAL-V1",
+    "text_head": "Vendor: Demo Supplies"
+   },
+   "policy": {
+    "tool_call_id": "policy-call-1",
+    "status": "ok",
+    "error_code": null,
+    "evidence_ids": [
+     "POL-APPROVAL-V1",
+     "POL-APPROVAL-V2"
+    ],
+    "match_mode": "keyword matching (substring tokens) - NOT semantic retrieval",
+    "evidence_texts": "[elided in this display - full texts returned; see branch data and the T01 evidence]"
+   },
+   "conflicts": [
+    {
+     "kind": "outdated_policy_version",
+     "policy_id": "POL-APPROVAL-V1",
+     "detail": "document references POL-APPROVAL-V1, which expired 2025-12-31 (lab as_of 2026-11-11); an expired policy must not authorize a new record"
+    },
+    {
+     "kind": "conflicting_thresholds",
+     "thresholds": {
+      "POL-APPROVAL-V1": "10000.00",
+      "POL-APPROVAL-V2": "5000.00"
+     },
+     "detail": "the same query returned versions with different approval thresholds: POL-APPROVAL-V1 = 10000.00, POL-APPROVAL-V2 = 5000.00 - matching keywords/numbers do NOT prove which version applies"
+    }
+   ]
+  }
+
+  NO TIMING CLAIM: branches were dispatched sequentially in this run and no duration was measured - no parallel-speed improvement is asserted (it would require actual timing evidence).
+  LCEL RunnableParallel comparison: NOT RUN (langchain-core absent, see 05-lcel.txt); the plain-Python envelope above is the executed result shape.
+
+Display note: "evidence_texts" in each policy branch is an ELIDED VIEW
+for this report (labelled as such in the output itself); the dispatch
+returned the full policy texts in the branch - they are identical to the
+T01 lookup_policy capture for the same query. Every other value above is
+verbatim.
+
+Case observations:
+  CASE 1 (normal): both branches ok, fixed ids document-call-1 /
+    policy-call-1 preserved, complete=true. NOTE: complete does NOT mean
+    "sources agree" - a conflicting_thresholds note is present because
+    the same keywords matched an archived AND the current version.
+  CASE 2 (partial failure): document branch not_found (its error_code and
+    message retained INSIDE the branch), policy branch still ok with its
+    own id, complete=false, failed_branches=["document"]. The policy
+    success was neither discarded nor allowed to mask the failure.
+  CASE 3 (conflicting context): document references POL-APPROVAL-V1,
+    EXPIRED 2025-12-31 (lab as_of 2026-11-11) - flagged as
+    outdated_policy_version; thresholds 10000.00 vs 5000.00 - flagged as
+    conflicting_thresholds. Both retrievals succeeded (complete=true) yet
+    the context is disputed: retrieval success never means the sources
+    apply.
+
+--------------------------------------------------------------------------------
+EXPLANATIONS (task requirements)
+--------------------------------------------------------------------------------
+Why document lookup and policy retrieval are INDEPENDENT:
+  - different fixtures, different tools, read-only both;
+  - neither call's ARGUMENTS are derived from the other's RESULT
+    (document_id and query both come straight from the request);
+  - either may fail without invalidating the other (CASE 2: policy ok,
+    document not_found - both results kept);
+  - therefore no ordering exists between them; they were dispatched in
+    sequence in this run for a simple trace, but could be issued
+    together/parallel with identical envelopes.
+
+Why arithmetic must WAIT for validated document data:
+  calculate_total needs lines, tax and currency - facts that live only
+  INSIDE the document text and become trustworthy only after the named
+  extraction + validation step (T03 proposes calculate_total exactly when
+  extraction status == "ready"). Policy output is context for REVIEW, not
+  an arithmetic input: a threshold is never a line item, and an expired
+  policy number must not shape a computed total. Context (this task) ->
+  extraction/validation (T03) -> arithmetic, never arithmetic on
+  unvalidated, partial or stale data.
+
+Never treat matching numbers as proof that sources apply:
+  CASE 1's thresholds (10000 vs 5000) and CASE 3's expired reference
+  both show keyword/number agreement is coincidence, not applicability.
+  _conflict_notes only surfaces discrepancies for a human; it does not
+  resolve them, and complete=true never implies the sources are correct.
+
+LCEL vs ordinary Python envelopes (honest status):
+  ordinary Python - EXECUTED today: the envelopes printed above
+    {tool_call_id, name, status, data, error_code, retryable} per branch,
+    wrapped in {request, document, policy, complete, failed_branches,
+    conflicts}.
+  LCEL RunnableParallel - NOT RUN: langchain-core is not installed in
+    .venv (ModuleNotFoundError captured in 05-lcel.txt). Had it run, the
+    design would be RunnableLambda wrappers creating document-call-1 /
+    policy-call-1 and feeding both into the SAME dispatch, returning the
+    same named-branch dict - but that claim is NOT tested, so it is
+    recorded as not-run, not as a success.
+  Speed: NO parallel-speed improvement is claimed - no timing was
+    measured (printed in the run itself).
+
+--------------------------------------------------------------------------------
+OBSERVATIONS + GATE STATUS
+--------------------------------------------------------------------------------
+Obs 1: All three required result kinds produced and captured: normal,
+       partial failure, conflicting context.
+Obs 2: Fixed call ids preserved on both branches in every case; branch
+       errors kept (not swallowed) and completeness computed from them.
+Obs 3: Conflict scan flagged expired reference + threshold divergence
+       WITHOUT choosing a source (advisory only).
+Obs 4: python app.py exited 0 with T06 appended (Day 1/2 demos unaffected).
+
+Gate status: PASS (three cases executed and captured)
+Evidence status: plain Python - executed; LCEL RunnableParallel - not-run
+(langchain-core absent, exact blocker in 05-lcel.txt); no timing measured,
+no speed claim; no model, provider or MCP involved.
+================================================================================

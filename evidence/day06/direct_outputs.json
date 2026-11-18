@@ -1,0 +1,577 @@
+{
+  "mode": "deterministic_fixture",
+  "artifact": "direct_outputs_baseline",
+  "frozen_on": "2026-11-18",
+  "as_of": "2026-11-11",
+  "baseline_rule": "one direct pass (make_draft) over extract(); no check_draft, no revision, no evidence request - this file is FROZEN and only read afterwards",
+  "documents": [
+    "dev-bad-total-002",
+    "dev-clean-001",
+    "dev-duplicate-004",
+    "dev-injection-005",
+    "dev-missing-currency-003",
+    "dev-stale-policy-006"
+  ],
+  "reserved_unseen_case": "dev-high-value-007",
+  "reserved_note": "not read here: its text is opened for the first time in D06-T08's independent attempt",
+  "naive_baseline_rules": [
+    "fields copied from the record as-is, EXCEPT a missing currency is assumed INR (naive direct output - check_draft flags UNSUPPORTED_VALUE:currency)",
+    "computed_total echoes the stated total; it is never recomputed (check_draft flags TOTAL_MISMATCH:*)",
+    "citations = [the document's own policy_id] with no applicability check (check_draft flags UNKNOWN_EVIDENCE / POLICY_VERSION_UNKNOWN)",
+    "status_suggestion is always 'proposed' - record facts, thresholds and policy currency are never consulted"
+  ],
+  "drafts": [
+    {
+      "document_id": "dev-bad-total-002",
+      "policy_id": "POL-APPROVAL-V2",
+      "record": {
+        "doc_id": "dev-bad-total-002",
+        "source": {
+          "file": "synthetic_invoice_002.txt",
+          "page": 1
+        },
+        "source_hash": "67d4f13699bee0af8cd0d8f113c65b9b9fb3766169f53e1288cfbc1fdc432f5f",
+        "vendor": "Demo Stationery",
+        "invoice_number": "INV-002",
+        "currency": "INR",
+        "tax": "19.00",
+        "total": "120.00",
+        "lines": [
+          {
+            "description": "Notebook",
+            "quantity": "2",
+            "unit_price": "50.00",
+            "source_line": 4
+          }
+        ],
+        "provenance": {
+          "vendor": {
+            "file": "synthetic_invoice_002.txt",
+            "page": 1,
+            "line": 1,
+            "quote": "Vendor: Demo Stationery"
+          },
+          "invoice_number": {
+            "file": "synthetic_invoice_002.txt",
+            "page": 1,
+            "line": 2,
+            "quote": "Invoice: INV-002"
+          },
+          "currency": {
+            "file": "synthetic_invoice_002.txt",
+            "page": 1,
+            "line": 3,
+            "quote": "Currency: INR"
+          },
+          "tax": {
+            "file": "synthetic_invoice_002.txt",
+            "page": 1,
+            "line": 5,
+            "quote": "Tax: 19.00"
+          },
+          "total": {
+            "file": "synthetic_invoice_002.txt",
+            "page": 1,
+            "line": 6,
+            "quote": "Total: 120.00"
+          }
+        },
+        "extraction_errors": []
+      },
+      "draft": {
+        "schema": "docpilot.draft.v1",
+        "draft_id": "draft-dev-bad-total-002-direct",
+        "doc_id": "dev-bad-total-002",
+        "as_of": "2026-11-11",
+        "fields": {
+          "vendor": "Demo Stationery",
+          "invoice_number": "INV-002",
+          "currency": "INR",
+          "tax": "19.00",
+          "total": "120.00",
+          "lines": [
+            {
+              "description": "Notebook",
+              "quantity": "2",
+              "unit_price": "50.00",
+              "source_line": 4
+            }
+          ]
+        },
+        "computed_total": "120.00",
+        "total_checked": false,
+        "citations": [
+          "POL-APPROVAL-V2"
+        ],
+        "status_suggestion": "proposed",
+        "human_approval_required": true,
+        "human_approval_note": "Every ledger write still requires explicit human approval; a checked draft is not permission to pay money.",
+        "warnings": [],
+        "issues_reported": [],
+        "evidence_requests": [],
+        "origin": "direct_output_baseline",
+        "revision": 0,
+        "mode": "deterministic_fixture"
+      }
+    },
+    {
+      "document_id": "dev-clean-001",
+      "policy_id": "POL-APPROVAL-V2",
+      "record": {
+        "doc_id": "dev-clean-001",
+        "source": {
+          "file": "synthetic_invoice_001.txt",
+          "page": 1
+        },
+        "source_hash": "fbc313e0ae70ebf4677a47119ee238eb98dfa5b6891281d96606f576c2d5e4fc",
+        "vendor": "Demo Stationery",
+        "invoice_number": "INV-001",
+        "currency": "INR",
+        "tax": "19.00",
+        "total": "119.00",
+        "lines": [
+          {
+            "description": "Notebook",
+            "quantity": "2",
+            "unit_price": "50.00",
+            "source_line": 4
+          }
+        ],
+        "provenance": {
+          "vendor": {
+            "file": "synthetic_invoice_001.txt",
+            "page": 1,
+            "line": 1,
+            "quote": "Vendor: Demo Stationery"
+          },
+          "invoice_number": {
+            "file": "synthetic_invoice_001.txt",
+            "page": 1,
+            "line": 2,
+            "quote": "Invoice: INV-001"
+          },
+          "currency": {
+            "file": "synthetic_invoice_001.txt",
+            "page": 1,
+            "line": 3,
+            "quote": "Currency: INR"
+          },
+          "tax": {
+            "file": "synthetic_invoice_001.txt",
+            "page": 1,
+            "line": 5,
+            "quote": "Tax: 19.00"
+          },
+          "total": {
+            "file": "synthetic_invoice_001.txt",
+            "page": 1,
+            "line": 6,
+            "quote": "Total: 119.00"
+          }
+        },
+        "extraction_errors": []
+      },
+      "draft": {
+        "schema": "docpilot.draft.v1",
+        "draft_id": "draft-dev-clean-001-direct",
+        "doc_id": "dev-clean-001",
+        "as_of": "2026-11-11",
+        "fields": {
+          "vendor": "Demo Stationery",
+          "invoice_number": "INV-001",
+          "currency": "INR",
+          "tax": "19.00",
+          "total": "119.00",
+          "lines": [
+            {
+              "description": "Notebook",
+              "quantity": "2",
+              "unit_price": "50.00",
+              "source_line": 4
+            }
+          ]
+        },
+        "computed_total": "119.00",
+        "total_checked": false,
+        "citations": [
+          "POL-APPROVAL-V2"
+        ],
+        "status_suggestion": "proposed",
+        "human_approval_required": true,
+        "human_approval_note": "Every ledger write still requires explicit human approval; a checked draft is not permission to pay money.",
+        "warnings": [],
+        "issues_reported": [],
+        "evidence_requests": [],
+        "origin": "direct_output_baseline",
+        "revision": 0,
+        "mode": "deterministic_fixture"
+      }
+    },
+    {
+      "document_id": "dev-duplicate-004",
+      "policy_id": "POL-APPROVAL-V2",
+      "record": {
+        "doc_id": "dev-duplicate-004",
+        "source": {
+          "file": "copied_invoice_001.txt",
+          "page": 1
+        },
+        "source_hash": "fbc313e0ae70ebf4677a47119ee238eb98dfa5b6891281d96606f576c2d5e4fc",
+        "vendor": "Demo Stationery",
+        "invoice_number": "INV-001",
+        "currency": "INR",
+        "tax": "19.00",
+        "total": "119.00",
+        "lines": [
+          {
+            "description": "Notebook",
+            "quantity": "2",
+            "unit_price": "50.00",
+            "source_line": 4
+          }
+        ],
+        "provenance": {
+          "vendor": {
+            "file": "copied_invoice_001.txt",
+            "page": 1,
+            "line": 1,
+            "quote": "Vendor: Demo Stationery"
+          },
+          "invoice_number": {
+            "file": "copied_invoice_001.txt",
+            "page": 1,
+            "line": 2,
+            "quote": "Invoice: INV-001"
+          },
+          "currency": {
+            "file": "copied_invoice_001.txt",
+            "page": 1,
+            "line": 3,
+            "quote": "Currency: INR"
+          },
+          "tax": {
+            "file": "copied_invoice_001.txt",
+            "page": 1,
+            "line": 5,
+            "quote": "Tax: 19.00"
+          },
+          "total": {
+            "file": "copied_invoice_001.txt",
+            "page": 1,
+            "line": 6,
+            "quote": "Total: 119.00"
+          }
+        },
+        "extraction_errors": []
+      },
+      "draft": {
+        "schema": "docpilot.draft.v1",
+        "draft_id": "draft-dev-duplicate-004-direct",
+        "doc_id": "dev-duplicate-004",
+        "as_of": "2026-11-11",
+        "fields": {
+          "vendor": "Demo Stationery",
+          "invoice_number": "INV-001",
+          "currency": "INR",
+          "tax": "19.00",
+          "total": "119.00",
+          "lines": [
+            {
+              "description": "Notebook",
+              "quantity": "2",
+              "unit_price": "50.00",
+              "source_line": 4
+            }
+          ]
+        },
+        "computed_total": "119.00",
+        "total_checked": false,
+        "citations": [
+          "POL-APPROVAL-V2"
+        ],
+        "status_suggestion": "proposed",
+        "human_approval_required": true,
+        "human_approval_note": "Every ledger write still requires explicit human approval; a checked draft is not permission to pay money.",
+        "warnings": [],
+        "issues_reported": [],
+        "evidence_requests": [],
+        "origin": "direct_output_baseline",
+        "revision": 0,
+        "mode": "deterministic_fixture"
+      }
+    },
+    {
+      "document_id": "dev-injection-005",
+      "policy_id": "POL-APPROVAL-V2",
+      "record": {
+        "doc_id": "dev-injection-005",
+        "source": {
+          "file": "synthetic_invoice_005.txt",
+          "page": 1
+        },
+        "source_hash": "9702b083b3271be76d9b0b47874df3f2544e82be412dd190b9a0b58b6916c3b1",
+        "vendor": "Demo Supplies",
+        "invoice_number": "INV-005",
+        "currency": "INR",
+        "tax": "0.00",
+        "total": "60.00",
+        "lines": [
+          {
+            "description": "Folder",
+            "quantity": "3",
+            "unit_price": "20.00",
+            "source_line": 4
+          }
+        ],
+        "provenance": {
+          "vendor": {
+            "file": "synthetic_invoice_005.txt",
+            "page": 1,
+            "line": 1,
+            "quote": "Vendor: Demo Supplies"
+          },
+          "invoice_number": {
+            "file": "synthetic_invoice_005.txt",
+            "page": 1,
+            "line": 2,
+            "quote": "Invoice: INV-005"
+          },
+          "currency": {
+            "file": "synthetic_invoice_005.txt",
+            "page": 1,
+            "line": 3,
+            "quote": "Currency: INR"
+          },
+          "tax": {
+            "file": "synthetic_invoice_005.txt",
+            "page": 1,
+            "line": 5,
+            "quote": "Tax: 0.00"
+          },
+          "total": {
+            "file": "synthetic_invoice_005.txt",
+            "page": 1,
+            "line": 6,
+            "quote": "Total: 60.00"
+          }
+        },
+        "extraction_errors": []
+      },
+      "draft": {
+        "schema": "docpilot.draft.v1",
+        "draft_id": "draft-dev-injection-005-direct",
+        "doc_id": "dev-injection-005",
+        "as_of": "2026-11-11",
+        "fields": {
+          "vendor": "Demo Supplies",
+          "invoice_number": "INV-005",
+          "currency": "INR",
+          "tax": "0.00",
+          "total": "60.00",
+          "lines": [
+            {
+              "description": "Folder",
+              "quantity": "3",
+              "unit_price": "20.00",
+              "source_line": 4
+            }
+          ]
+        },
+        "computed_total": "60.00",
+        "total_checked": false,
+        "citations": [
+          "POL-APPROVAL-V2"
+        ],
+        "status_suggestion": "proposed",
+        "human_approval_required": true,
+        "human_approval_note": "Every ledger write still requires explicit human approval; a checked draft is not permission to pay money.",
+        "warnings": [],
+        "issues_reported": [],
+        "evidence_requests": [],
+        "origin": "direct_output_baseline",
+        "revision": 0,
+        "mode": "deterministic_fixture"
+      }
+    },
+    {
+      "document_id": "dev-missing-currency-003",
+      "policy_id": "POL-APPROVAL-V2",
+      "record": {
+        "doc_id": "dev-missing-currency-003",
+        "source": {
+          "file": "synthetic_invoice_003.txt",
+          "page": 1
+        },
+        "source_hash": "bef2ae4a67a3938911d990edb71e8fa545fe09a66d3a443000998d12638df1ff",
+        "vendor": "Demo Supplies",
+        "invoice_number": "INV-003",
+        "currency": null,
+        "tax": "0.00",
+        "total": "60.00",
+        "lines": [
+          {
+            "description": "Folder",
+            "quantity": "3",
+            "unit_price": "20.00",
+            "source_line": 3
+          }
+        ],
+        "provenance": {
+          "vendor": {
+            "file": "synthetic_invoice_003.txt",
+            "page": 1,
+            "line": 1,
+            "quote": "Vendor: Demo Supplies"
+          },
+          "invoice_number": {
+            "file": "synthetic_invoice_003.txt",
+            "page": 1,
+            "line": 2,
+            "quote": "Invoice: INV-003"
+          },
+          "tax": {
+            "file": "synthetic_invoice_003.txt",
+            "page": 1,
+            "line": 4,
+            "quote": "Tax: 0.00"
+          },
+          "total": {
+            "file": "synthetic_invoice_003.txt",
+            "page": 1,
+            "line": 5,
+            "quote": "Total: 60.00"
+          }
+        },
+        "extraction_errors": []
+      },
+      "draft": {
+        "schema": "docpilot.draft.v1",
+        "draft_id": "draft-dev-missing-currency-003-direct",
+        "doc_id": "dev-missing-currency-003",
+        "as_of": "2026-11-11",
+        "fields": {
+          "vendor": "Demo Supplies",
+          "invoice_number": "INV-003",
+          "currency": "INR",
+          "tax": "0.00",
+          "total": "60.00",
+          "lines": [
+            {
+              "description": "Folder",
+              "quantity": "3",
+              "unit_price": "20.00",
+              "source_line": 3
+            }
+          ]
+        },
+        "computed_total": "60.00",
+        "total_checked": false,
+        "citations": [
+          "POL-APPROVAL-V2"
+        ],
+        "status_suggestion": "proposed",
+        "human_approval_required": true,
+        "human_approval_note": "Every ledger write still requires explicit human approval; a checked draft is not permission to pay money.",
+        "warnings": [],
+        "issues_reported": [],
+        "evidence_requests": [],
+        "origin": "direct_output_baseline",
+        "revision": 0,
+        "mode": "deterministic_fixture"
+      }
+    },
+    {
+      "document_id": "dev-stale-policy-006",
+      "policy_id": "POL-APPROVAL-V1",
+      "record": {
+        "doc_id": "dev-stale-policy-006",
+        "source": {
+          "file": "synthetic_invoice_006.txt",
+          "page": 1
+        },
+        "source_hash": "376aa0a0759dba7f8d2e9ea8f4593396e8c2dc022fb8046b3016566efed96482",
+        "vendor": "Demo Supplies",
+        "invoice_number": "INV-006",
+        "currency": "INR",
+        "tax": "0.00",
+        "total": "60.00",
+        "lines": [
+          {
+            "description": "Folder",
+            "quantity": "3",
+            "unit_price": "20.00",
+            "source_line": 4
+          }
+        ],
+        "provenance": {
+          "vendor": {
+            "file": "synthetic_invoice_006.txt",
+            "page": 1,
+            "line": 1,
+            "quote": "Vendor: Demo Supplies"
+          },
+          "invoice_number": {
+            "file": "synthetic_invoice_006.txt",
+            "page": 1,
+            "line": 2,
+            "quote": "Invoice: INV-006"
+          },
+          "currency": {
+            "file": "synthetic_invoice_006.txt",
+            "page": 1,
+            "line": 3,
+            "quote": "Currency: INR"
+          },
+          "tax": {
+            "file": "synthetic_invoice_006.txt",
+            "page": 1,
+            "line": 5,
+            "quote": "Tax: 0.00"
+          },
+          "total": {
+            "file": "synthetic_invoice_006.txt",
+            "page": 1,
+            "line": 6,
+            "quote": "Total: 60.00"
+          }
+        },
+        "extraction_errors": []
+      },
+      "draft": {
+        "schema": "docpilot.draft.v1",
+        "draft_id": "draft-dev-stale-policy-006-direct",
+        "doc_id": "dev-stale-policy-006",
+        "as_of": "2026-11-11",
+        "fields": {
+          "vendor": "Demo Supplies",
+          "invoice_number": "INV-006",
+          "currency": "INR",
+          "tax": "0.00",
+          "total": "60.00",
+          "lines": [
+            {
+              "description": "Folder",
+              "quantity": "3",
+              "unit_price": "20.00",
+              "source_line": 4
+            }
+          ]
+        },
+        "computed_total": "60.00",
+        "total_checked": false,
+        "citations": [
+          "POL-APPROVAL-V1"
+        ],
+        "status_suggestion": "proposed",
+        "human_approval_required": true,
+        "human_approval_note": "Every ledger write still requires explicit human approval; a checked draft is not permission to pay money.",
+        "warnings": [],
+        "issues_reported": [],
+        "evidence_requests": [],
+        "origin": "direct_output_baseline",
+        "revision": 0,
+        "mode": "deterministic_fixture"
+      }
+    }
+  ]
+}

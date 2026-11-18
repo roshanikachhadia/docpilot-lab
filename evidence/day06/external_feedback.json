@@ -1,0 +1,467 @@
+{
+  "mode": "deterministic_fixture",
+  "artifact": "external_feedback",
+  "generated_on": "2026-11-18",
+  "as_of": "2026-11-11",
+  "routing_rule": "ONLY POLICY_NOT_FOUND / POLICY_VERSION_UNKNOWN may call the policy tool; every other code is answered from the document/source or a human",
+  "scenarios": [
+    {
+      "scenario": "stale_policy (real T03 feedback, dev-stale-policy-006)",
+      "feedback_in": {
+        "document_id": "dev-stale-policy-006",
+        "as_of": "2026-11-11",
+        "codes": [
+          "UNKNOWN_EVIDENCE:POL-APPROVAL-V1"
+        ],
+        "policy_codes": [
+          "POLICY_VERSION_UNKNOWN"
+        ],
+        "policy_id": "POL-APPROVAL-V1",
+        "citations": [
+          "POL-APPROVAL-V1"
+        ]
+      },
+      "result": {
+        "mode": "deterministic_fixture",
+        "document_id": "dev-stale-policy-006",
+        "as_of": "2026-11-11",
+        "feedback_codes": [
+          "UNKNOWN_EVIDENCE:POL-APPROVAL-V1"
+        ],
+        "policy_codes": [
+          "POLICY_VERSION_UNKNOWN"
+        ],
+        "requested_codes": [
+          "POLICY_VERSION_UNKNOWN"
+        ],
+        "routed_to": "policy_tool",
+        "policy_tool_called": true,
+        "query": "approval threshold INR",
+        "retrieval": {
+          "selected_ids": [
+            "POL-APPROVAL-V1#p1-s1.1",
+            "POL-APPROVAL-V2#p1-s1.1"
+          ],
+          "scores": {
+            "POL-APPROVAL-V1#p1-s1.1": 3,
+            "POL-APPROVAL-V2#p1-s1.1": 3
+          },
+          "match_mode": "unique-token set intersection (lexical, not semantic)"
+        },
+        "rank_vs_applicability": {
+          "top_ranked": "POL-APPROVAL-V1#p1-s1.1",
+          "top_is_applicable": false,
+          "note": "rank is lexical only; whether the top-ranked chunk may back this decision is decided by is_applicable(as_of), never by rank"
+        },
+        "policy_tool": {
+          "tool": "tools.lookup_policy",
+          "status": "ok",
+          "match_mode": "keyword matching (substring tokens) - NOT semantic retrieval",
+          "evidence_count": 2,
+          "evidence_ids": [
+            "POL-APPROVAL-V1",
+            "POL-APPROVAL-V2"
+          ]
+        },
+        "applicability": {
+          "applicable": [
+            "POL-APPROVAL-V2",
+            "POL-EVIDENCE-V1",
+            "POL-PRIVACY-V1"
+          ],
+          "excluded": [
+            {
+              "policy_id": "POL-APPROVAL-V1",
+              "status": "expired",
+              "reason": "valid_until 2025-12-31 is before as_of 2026-11-11",
+              "valid_from": "2025-01-01",
+              "valid_until": "2025-12-31"
+            }
+          ]
+        },
+        "resolved_policy_id": "POL-APPROVAL-V2",
+        "threshold": "5000.00",
+        "resolution_status": "requested policy POL-APPROVAL-V1 is not current on 2026-11-11; POL-APPROVAL-V2 is only a CANDIDATE for human confirmation - the record keeps its own policy_id"
+      },
+      "policy_fixtures_with_different_effective_dates": [
+        {
+          "policy_id": "POL-APPROVAL-V1",
+          "version": 1,
+          "valid_from": "2025-01-01",
+          "valid_until": "2025-12-31",
+          "approval_threshold": "10000.00",
+          "is_older": true
+        },
+        {
+          "policy_id": "POL-APPROVAL-V2",
+          "version": 2,
+          "valid_from": "2026-01-01",
+          "valid_until": "2026-12-31",
+          "approval_threshold": "5000.00",
+          "is_older": false
+        }
+      ],
+      "day5_retrieval_reuse": {
+        "query": "approval threshold INR",
+        "selected_ids": [
+          "POL-APPROVAL-V1#p1-s1.1",
+          "POL-APPROVAL-V2#p1-s1.1"
+        ],
+        "scores": {
+          "POL-APPROVAL-V1#p1-s1.1": 3,
+          "POL-APPROVAL-V2#p1-s1.1": 3
+        },
+        "match_mode": "unique-token set intersection (lexical, not semantic)",
+        "source": "rag.retrieve (learner tokenize/rank over build_policy_chunks)"
+      },
+      "rank_vs_applicability_proof": {
+        "older_fixture": "POL-APPROVAL-V1 (valid 2025-01-01 .. 2025-12-31)",
+        "newer_fixture": "POL-APPROVAL-V2 (valid 2026-01-01 .. 2026-12-31)",
+        "older_ranked_first": true,
+        "older_is_applicable_on_as_of": false,
+        "top_ranked": "POL-APPROVAL-V1#p1-s1.1",
+        "top_is_applicable": false,
+        "applicability": {
+          "is_applicable_POL-APPROVAL-V1": {
+            "policy_id": "POL-APPROVAL-V1",
+            "version": 1,
+            "valid_from": "2025-01-01",
+            "valid_until": "2025-12-31",
+            "as_of": "2026-11-11",
+            "status": "expired",
+            "reason": "valid_until 2025-12-31 is before as_of 2026-11-11",
+            "validation_error": false
+          },
+          "is_applicable_POL-APPROVAL-V2": {
+            "policy_id": "POL-APPROVAL-V2",
+            "version": 2,
+            "valid_from": "2026-01-01",
+            "valid_until": "2026-12-31",
+            "as_of": "2026-11-11",
+            "status": "applicable",
+            "reason": "2026-01-01 <= 2026-11-11 <= 2026-12-31 (inclusive)",
+            "validation_error": false
+          },
+          "filter_applicable_policies": {
+            "applicable": [
+              "POL-APPROVAL-V2",
+              "POL-EVIDENCE-V1",
+              "POL-PRIVACY-V1"
+            ],
+            "excluded": [
+              {
+                "policy_id": "POL-APPROVAL-V1",
+                "status": "expired",
+                "reason": "valid_until 2025-12-31 is before as_of 2026-11-11",
+                "valid_from": "2025-01-01",
+                "valid_until": "2025-12-31"
+              }
+            ]
+          }
+        },
+        "conclusion": "the OLDER policy ranks first (lexical tie broken by chunk id) yet is_applicable rejects it on 2026-11-11 - rank is not applicability, and only the applicable POL-APPROVAL-V2 may back a decision"
+      },
+      "record_before": {
+        "document_id": "dev-stale-policy-006",
+        "record": {
+          "doc_id": "dev-stale-policy-006",
+          "source": {
+            "file": "synthetic_invoice_006.txt",
+            "page": 1
+          },
+          "source_hash": "376aa0a0759dba7f8d2e9ea8f4593396e8c2dc022fb8046b3016566efed96482",
+          "vendor": "Demo Supplies",
+          "invoice_number": "INV-006",
+          "currency": "INR",
+          "tax": "0.00",
+          "total": "60.00",
+          "lines": [
+            {
+              "description": "Folder",
+              "quantity": "3",
+              "unit_price": "20.00",
+              "source_line": 4
+            }
+          ],
+          "provenance": {
+            "vendor": {
+              "file": "synthetic_invoice_006.txt",
+              "page": 1,
+              "line": 1,
+              "quote": "Vendor: Demo Supplies"
+            },
+            "invoice_number": {
+              "file": "synthetic_invoice_006.txt",
+              "page": 1,
+              "line": 2,
+              "quote": "Invoice: INV-006"
+            },
+            "currency": {
+              "file": "synthetic_invoice_006.txt",
+              "page": 1,
+              "line": 3,
+              "quote": "Currency: INR"
+            },
+            "tax": {
+              "file": "synthetic_invoice_006.txt",
+              "page": 1,
+              "line": 5,
+              "quote": "Tax: 0.00"
+            },
+            "total": {
+              "file": "synthetic_invoice_006.txt",
+              "page": 1,
+              "line": 6,
+              "quote": "Total: 60.00"
+            }
+          },
+          "extraction_errors": []
+        },
+        "evidence": null
+      },
+      "record_after": {
+        "document_id": "dev-stale-policy-006",
+        "record": {
+          "doc_id": "dev-stale-policy-006",
+          "source": {
+            "file": "synthetic_invoice_006.txt",
+            "page": 1
+          },
+          "source_hash": "376aa0a0759dba7f8d2e9ea8f4593396e8c2dc022fb8046b3016566efed96482",
+          "vendor": "Demo Supplies",
+          "invoice_number": "INV-006",
+          "currency": "INR",
+          "tax": "0.00",
+          "total": "60.00",
+          "lines": [
+            {
+              "description": "Folder",
+              "quantity": "3",
+              "unit_price": "20.00",
+              "source_line": 4
+            }
+          ],
+          "provenance": {
+            "vendor": {
+              "file": "synthetic_invoice_006.txt",
+              "page": 1,
+              "line": 1,
+              "quote": "Vendor: Demo Supplies"
+            },
+            "invoice_number": {
+              "file": "synthetic_invoice_006.txt",
+              "page": 1,
+              "line": 2,
+              "quote": "Invoice: INV-006"
+            },
+            "currency": {
+              "file": "synthetic_invoice_006.txt",
+              "page": 1,
+              "line": 3,
+              "quote": "Currency: INR"
+            },
+            "tax": {
+              "file": "synthetic_invoice_006.txt",
+              "page": 1,
+              "line": 5,
+              "quote": "Tax: 0.00"
+            },
+            "total": {
+              "file": "synthetic_invoice_006.txt",
+              "page": 1,
+              "line": 6,
+              "quote": "Total: 60.00"
+            }
+          },
+          "extraction_errors": []
+        },
+        "evidence": {
+          "requested_codes": [
+            "POLICY_VERSION_UNKNOWN"
+          ],
+          "query": "approval threshold INR",
+          "retrieval": {
+            "selected_ids": [
+              "POL-APPROVAL-V1#p1-s1.1",
+              "POL-APPROVAL-V2#p1-s1.1"
+            ],
+            "scores": {
+              "POL-APPROVAL-V1#p1-s1.1": 3,
+              "POL-APPROVAL-V2#p1-s1.1": 3
+            },
+            "match_mode": "unique-token set intersection (lexical, not semantic)"
+          },
+          "rank_vs_applicability": {
+            "top_ranked": "POL-APPROVAL-V1#p1-s1.1",
+            "top_is_applicable": false,
+            "note": "rank is lexical only; whether the top-ranked chunk may back this decision is decided by is_applicable(as_of), never by rank"
+          },
+          "policy_tool": {
+            "tool": "tools.lookup_policy",
+            "status": "ok",
+            "match_mode": "keyword matching (substring tokens) - NOT semantic retrieval",
+            "evidence_count": 2,
+            "evidence_ids": [
+              "POL-APPROVAL-V1",
+              "POL-APPROVAL-V2"
+            ]
+          },
+          "applicability": {
+            "applicable": [
+              "POL-APPROVAL-V2",
+              "POL-EVIDENCE-V1",
+              "POL-PRIVACY-V1"
+            ],
+            "excluded": [
+              {
+                "policy_id": "POL-APPROVAL-V1",
+                "status": "expired",
+                "reason": "valid_until 2025-12-31 is before as_of 2026-11-11",
+                "valid_from": "2025-01-01",
+                "valid_until": "2025-12-31"
+              }
+            ]
+          },
+          "resolved_policy_id": "POL-APPROVAL-V2",
+          "threshold": "5000.00",
+          "resolution_status": "requested policy POL-APPROVAL-V1 is not current on 2026-11-11; POL-APPROVAL-V2 is only a CANDIDATE for human confirmation - the record keeps its own policy_id",
+          "as_of": "2026-11-11"
+        }
+      },
+      "record_changes": {
+        "fields_preserved": true,
+        "added_keys": [
+          "evidence"
+        ],
+        "note": "only an 'evidence' block was added; every extracted field value is byte-identical before and after (source records are never rewritten)"
+      }
+    },
+    {
+      "scenario": "POLICY_NOT_FOUND (probe with a nonexistent policy id)",
+      "feedback_in": {
+        "document_id": "dev-clean-001",
+        "as_of": "2026-11-11",
+        "codes": [
+          "UNSUPPORTED_VALUE:status_suggestion"
+        ],
+        "policy_codes": [
+          "POLICY_NOT_FOUND"
+        ],
+        "policy_id": "POL-APPROVAL-V9",
+        "citations": []
+      },
+      "result": {
+        "mode": "deterministic_fixture",
+        "document_id": "dev-clean-001",
+        "as_of": "2026-11-11",
+        "feedback_codes": [
+          "UNSUPPORTED_VALUE:status_suggestion"
+        ],
+        "policy_codes": [
+          "POLICY_NOT_FOUND"
+        ],
+        "requested_codes": [
+          "POLICY_NOT_FOUND"
+        ],
+        "routed_to": "policy_tool",
+        "policy_tool_called": true,
+        "query": "approval threshold INR",
+        "retrieval": {
+          "selected_ids": [
+            "POL-APPROVAL-V1#p1-s1.1",
+            "POL-APPROVAL-V2#p1-s1.1"
+          ],
+          "scores": {
+            "POL-APPROVAL-V1#p1-s1.1": 3,
+            "POL-APPROVAL-V2#p1-s1.1": 3
+          },
+          "match_mode": "unique-token set intersection (lexical, not semantic)"
+        },
+        "rank_vs_applicability": {
+          "top_ranked": "POL-APPROVAL-V1#p1-s1.1",
+          "top_is_applicable": false,
+          "note": "rank is lexical only; whether the top-ranked chunk may back this decision is decided by is_applicable(as_of), never by rank"
+        },
+        "policy_tool": {
+          "tool": "tools.lookup_policy",
+          "status": "ok",
+          "match_mode": "keyword matching (substring tokens) - NOT semantic retrieval",
+          "evidence_count": 2,
+          "evidence_ids": [
+            "POL-APPROVAL-V1",
+            "POL-APPROVAL-V2"
+          ]
+        },
+        "applicability": {
+          "applicable": [
+            "POL-APPROVAL-V2",
+            "POL-EVIDENCE-V1",
+            "POL-PRIVACY-V1"
+          ],
+          "excluded": [
+            {
+              "policy_id": "POL-APPROVAL-V1",
+              "status": "expired",
+              "reason": "valid_until 2025-12-31 is before as_of 2026-11-11",
+              "valid_from": "2025-01-01",
+              "valid_until": "2025-12-31"
+            }
+          ]
+        },
+        "resolved_policy_id": null,
+        "threshold": "5000.00",
+        "resolution_status": "requested policy 'POL-APPROVAL-V9' does not exist in the fixtures; nothing may be substituted for it"
+      },
+      "expectation": "still routed to the policy tool (it IS a policy code), but resolved_policy_id stays None: a missing policy is never substituted by another one"
+    },
+    {
+      "scenario": "non-policy code (TOTAL_MISMATCH) - policy tool must NOT be called",
+      "feedback_in": {
+        "document_id": "dev-bad-total-002",
+        "as_of": "2026-11-11",
+        "codes": [
+          "TOTAL_MISMATCH:computed_total",
+          "TOTAL_MISMATCH:not_reported"
+        ],
+        "policy_codes": [],
+        "policy_id": "POL-APPROVAL-V2",
+        "citations": [
+          "POL-APPROVAL-V2"
+        ]
+      },
+      "result": {
+        "mode": "deterministic_fixture",
+        "document_id": "dev-bad-total-002",
+        "as_of": "2026-11-11",
+        "feedback_codes": [
+          "TOTAL_MISMATCH:computed_total",
+          "TOTAL_MISMATCH:not_reported"
+        ],
+        "policy_codes": [],
+        "requested_codes": [],
+        "routed_to": "document_source",
+        "policy_tool_called": false,
+        "reason": "no policy code present: only POLICY_NOT_FOUND / POLICY_VERSION_UNKNOWN may call the policy tool; data gaps are answered from the document or a human, never from a policy lookup",
+        "retrieval": null,
+        "policy_tool": null,
+        "applicability": null,
+        "resolved_policy_id": null
+      },
+      "expectation": "routed_to=document_source, policy_tool_called=False, exact reason returned; a wrong total is fixed from the record, not from a policy lookup"
+    }
+  ],
+  "guards": {
+    "read_only": "request_evidence only calls rag.retrieve, rag.filter_applicable_policies, rag.is_applicable, rag.policy_threshold_for_decision and tools.lookup_policy - all read-only",
+    "no_network": true,
+    "records_preserved": true,
+    "mode": "deterministic_fixture"
+  },
+  "summary": {
+    "scenarios": 3,
+    "policy_tool_called_scenarios": 2,
+    "older_ranks_first": true,
+    "top_ranked_not_applicable": true,
+    "resolved_for_stale": "POL-APPROVAL-V2",
+    "record_fields_preserved": true
+  }
+}

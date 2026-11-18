@@ -1,0 +1,169 @@
+================================================================================
+D02-T03 - Schema and missing_fields exercise
+Evidence date: 2026-11-16 (experiment date constant: 2026-11-11)
+Working dir: C:\docpilot-lab   PYTHONIOENCODING=utf-8
+================================================================================
+
+--------------------------------------------------------------------------------
+SCHEMA CARD (canonical shape inside the application)
+--------------------------------------------------------------------------------
+REQUIRED
+  vendor          string
+  invoice_number  string
+  currency        string
+  total           decimal STRING at the input boundary
+OPTIONAL
+  due_date        string or None
+  document_id     string or None
+  lines           list of {description, quantity, unit_price} or None
+  evidence        list of field-evidence objects or None
+
+RULES
+ 1. `total` is a decimal string at the input boundary. Its decimal FORMAT is
+    checked later by learner_tasks.parse_decimal (D02-T05); validate_types()
+    checks only that a present value IS a string.
+ 2. Truly absent optional fields use None - never "", never 0, never a
+    default. (absent required fields are reported by missing_fields())
+ 3. Day 1's `supplier` maps to canonical `vendor` at the ingestion boundary
+    (ingest.map_supplier_to_vendor). Both names are never carried through
+    the application; a supplier/vendor conflict is handled explicitly.
+ 4. Presence and TYPE are separate gates: `total: 0` is PRESENT for
+    missing_fields but a TYPE error for validate_types (0 is not a
+    boundary string). Neither gate silently fixes the other.
+ 5. Unknown metadata (e.g. policy_id) is PRESERVED as-is and NOT
+    type-checked: this schema only claims authority over the card's fields.
+    Metadata is never deleted, renamed or defaulted by validate_types().
+ NOTE: `tax` is deliberately NOT on this card - it is carried as a separate
+    arithmetic input for compute_total() (D02-T05).
+
+IMPLEMENTED
+  learner_tasks.missing_fields(record)   (supplied test contract honored)
+  ingest.validate_types(record)          (returns problem list; [] = pass)
+  ingest.map_supplier_to_vendor(record)  ((new_record, warnings), no mutation)
+
+--------------------------------------------------------------------------------
+COMMAND 1 - the exact targeted test from the task statement
+--------------------------------------------------------------------------------
+  cd C:\docpilot-lab
+  python -m unittest tests.test_learner.LearnerExercises.test_missing_fields -v
+
+  test_missing_fields (tests.test_learner.LearnerExercises.test_missing_fields) ... ok
+  ----------------------------------------------------------------------
+  Ran 1 test in 0.000s
+  OK
+  python exit code: 0
+
+  (supplied tests/test_learner.py was NOT modified - this is the real
+   contract: {} -> all four keys; {"vendor","invoice_number","total":0}
+   -> ["currency"], i.e. numeric 0 counts as present.)
+
+--------------------------------------------------------------------------------
+COMMAND 2 - schema gate demonstrations (actual output)
+--------------------------------------------------------------------------------
+  python C:\Users\kachh\AppData\Local\Temp\opencode\t03_evidence.py
+
+A) missing_fields - complete record vs whitespace normalization (D02-S02)
+  complete record      : []
+  whitespace-only vendor: ['vendor']
+  after trim (normalized): ['vendor']
+  zero present         : []
+  empty record         : ['vendor', 'invoice_number', 'currency', 'total']
+
+  Scenario D02-S02 satisfied: vendor = "   " stays in the missing list both
+  before and after whitespace normalization, so a packet can never claim it
+  is ready. Order is always vendor, invoice_number, currency, total.
+  Implementation uses explicit checks (key absent / value None / blank
+  string), NOT generic truthiness - that is why numeric 0 is present.
+
+B) validate_types - rejection examples + unknown metadata
+  list vendor + dict total -> ["vendor: expected string, got list", "total: expected string, got dict"]
+  presence check on same record (types are a DIFFERENT gate): []
+  clean record + unknown metadata -> []
+  zero total (present but not a string) -> ["total: expected string, got int"]
+
+  - the task's two examples (list as vendor, dict as total) are rejected
+  - non-empty problem list = rejection; callers must not proceed
+  - unknown metadata ({"nested": ["opaque", 1]}, 42) passes untouched
+
+C) supplier -> vendor boundary mapping (Day 1 name retired here)
+  supplier only   -> {"currency": "INR", "total": "119.00", "vendor": "Demo Stationery"} | warnings: ['renamed_supplier_to_vendor']
+  both equal      -> {"vendor": "Demo"} | warnings: ['renamed_supplier_to_vendor']
+  both DIFFER     -> {"vendor": "New Name Ltd", "currency": "INR", "total": "119.00"} | warnings: ["supplier_vendor_conflict: supplier='Old Name Ltd' vendor='New Name Ltd'"]
+  input mutated?  -> True (must be True = key still present)
+
+  - one canonical name from the boundary onward: no "supplier" key survives
+  - trimming happens once, at the boundary
+  - the conflict is explicit: the record keeps the canonical `vendor`, and
+    the warning carries BOTH raw values for human resolution - the supplier
+    value is never dropped without a trace
+  - input dicts are never mutated
+
+--------------------------------------------------------------------------------
+COMMAND 3 - Day 2 test suite growth (regression while adding T03)
+--------------------------------------------------------------------------------
+  python -m unittest tests.test_day02 -v
+  -> Ran 15 tests ... OK (python exit code: 0)
+     (7 extraction tests from D02-T02 + 8 schema tests from D02-T03,
+      including test_whitespace_only_vendor_is_missing for scenario S02)
+
+--------------------------------------------------------------------------------
+PYDANTIC ALTERNATE (framework reference R02) - environment check
+--------------------------------------------------------------------------------
+  python -c "import pydantic; print('pydantic', pydantic.VERSION)"
+  Output: ModuleNotFoundError: No module named 'pydantic'
+  Exit code: 1
+
+  EXACT BLOCKER: pydantic is not installed in C:\docpilot-lab\.venv.
+  The Pydantic example from the framework reference was therefore NOT
+  executed (using it would require installing a new package, which Day 1
+  rules say must be asked for first). No version or result is claimed for
+  it. The stdlib implementation above is the executed path.
+
+--------------------------------------------------------------------------------
+OBSERVATIONS
+--------------------------------------------------------------------------------
+1. Two separate gates (presence vs type) catch different mistakes on the
+   same record - shown in B where the same record passes missing_fields
+   (returns []) yet fails validate_types (returns two problems).
+2. The boundary mapping is the ONLY place the Day 1 name disappears;
+   nothing downstream ever sees "supplier".
+3. Conflicts are surfaced as warnings containing both values rather than
+   being silently resolved - a beginner can see exactly what disagreed.
+
+--------------------------------------------------------------------------------
+GATE STATUS - D02-T03
+--------------------------------------------------------------------------------
+Schema card (required/optional/rules) ....... PASS (card above)
+missing_fields + supplied targeted test ..... PASS (exit 0, test ok)
+Whitespace/complete/zero cases .............. PASS (A + tests)
+validate_types (list vendor, dict total) .... PASS (B + tests)
+supplier->vendor mapping + conflict ......... PASS (C + tests)
+Unknown metadata documented ................. PASS (rule 5 + test)
+Pydantic alternate .......................... NOT RUN - BLOCKER: pydantic not
+                                                 installed (ModuleNotFoundError)
+
+--------------------------------------------------------------------------------
+UPDATE (D02-T07, 2026-11-16) - RULE 1 IS NOW ENFORCED AT THIS BOUNDARY
+--------------------------------------------------------------------------------
+The original rule 1 above said the decimal FORMAT of `total` was "checked
+later by parse_decimal". The D02-T07 eight-case failure table proved that
+gap was CONSEQUENTIAL: case 5 ("Total: 590,00", a totals-only document with
+no line items) passed every gate as `ready`, because extraction keeps
+strings by design and compare_totals/compute_total only run when line
+items exist - no code ever enforced the format.
+
+Fix applied after the recorded RED run (see 07-error-table.txt):
+  - ingest.py now imports re
+  - validate_types() adds, AFTER the type check, a format check for a
+    present string `total`: it must match [0-9]+(\\.[0-9]{1,2})? or the
+    problem "total: not a valid decimal string: <value!r>" is returned
+  - ordering matters: the type check runs first, so a dict/int total keeps
+    its original "expected string, got ..." message (schema tests still
+    green), and absence is still not an error here (missing_fields owns it)
+
+Post-fix verification (actual):
+  python -m unittest tests.test_day02 -> Ran 24 tests, OK, exit 0
+  (the two Day02ErrorTableTests - regression + eight-case - are among them)
+Rule 1 above should now read: total is a decimal STRING at the input
+boundary, and its decimal format IS enforced by validate_types() here.
+================================================================================

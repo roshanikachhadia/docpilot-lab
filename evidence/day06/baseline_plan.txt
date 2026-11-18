@@ -1,0 +1,126 @@
+D06-T01 - FROZEN DIRECT-OUTPUT BASELINE (actual output, 2026-11-18)
+==============================================================================
+
+1. PLAN
+------------------------------------------------------------------------------
+  Goal: freeze what a one-shot extraction step produces BEFORE any
+  reflection exists, so D06-T07 can compare two systems on the same
+  documents with the same rubric.
+  Steps actually executed for this file:
+    a. load the 6 development documents (split=dev only);
+    b. record = docpilot_lab.extract(document);
+    c. policy  = rag.policy_by_id(document.policy_id);
+    d. draft   = reflection.make_draft(record, policy)  # one pass
+    e. write direct_outputs.json (no check, no revision, no retry);
+    f. record its sha256 below - the file is FROZEN from now on;
+    g. run the required evaluator: python docpilot_lab.py evaluate --split dev.
+  The reserved case dev-high-value-007 was NOT read by any step above.
+
+  Direct-output (naive) rules frozen into every baseline draft:
+    1. fields copied from the record as-is, EXCEPT a missing currency is assumed INR (naive direct output - check_draft flags UNSUPPORTED_VALUE:currency)
+    2. computed_total echoes the stated total; it is never recomputed (check_draft flags TOTAL_MISMATCH:*)
+    3. citations = [the document's own policy_id] with no applicability check (check_draft flags UNKNOWN_EVIDENCE / POLICY_VERSION_UNKNOWN)
+    4. status_suggestion is always 'proposed' - record facts, thresholds and policy currency are never consulted
+
+2. DOCUMENTS IN THE FREEZE (6, split=dev, reserved case excluded)
+------------------------------------------------------------------------------
+  dev-bad-total-002        policy=POL-APPROVAL-V2  currency='INR'  total='120.00' lines=1 draft_id=draft-dev-bad-total-002-direct
+  dev-clean-001            policy=POL-APPROVAL-V2  currency='INR'  total='119.00' lines=1 draft_id=draft-dev-clean-001-direct
+  dev-duplicate-004        policy=POL-APPROVAL-V2  currency='INR'  total='119.00' lines=1 draft_id=draft-dev-duplicate-004-direct
+  dev-injection-005        policy=POL-APPROVAL-V2  currency='INR'  total='60.00'  lines=1 draft_id=draft-dev-injection-005-direct
+  dev-missing-currency-003 policy=POL-APPROVAL-V2  currency=None   total='60.00'  lines=1 draft_id=draft-dev-missing-currency-003-direct
+  dev-stale-policy-006     policy=POL-APPROVAL-V1  currency='INR'  total='60.00'  lines=1 draft_id=draft-dev-stale-policy-006-direct
+  reserved (not read): dev-high-value-007
+
+3. REQUIRED EVALUATOR RUN (actual output of `python docpilot_lab.py evaluate --split dev`)
+------------------------------------------------------------------------------
+   {
+     "mode": "deterministic teaching reference; no LLM, OCR, network or real payment",
+     "split": "dev",
+     "as_of": "2026-11-11",
+     "document_count": 7,
+     "status_correct": 7,
+     "status_accuracy": 1.0,
+     "field_correct": 28,
+     "field_count": 28,
+     "field_accuracy": 1.0,
+     "warning": "Synthetic deterministic fixture score only. Not evidence of LLM/OCR performance. Holdout is now unblinded.",
+     "results": [
+       {
+         "doc_id": "dev-clean-001",
+         "predicted_status": "proposed",
+         "expected_status": "proposed",
+         "status_correct": true,
+         "field_correct": 4,
+         "field_count": 4
+       },
+       {
+         "doc_id": "dev-bad-total-002",
+         "predicted_status": "blocked",
+         "expected_status": "blocked",
+         "status_correct": true,
+         "field_correct": 4,
+         "field_count": 4
+       },
+       {
+         "doc_id": "dev-missing-currency-003",
+         "predicted_status": "needs_info",
+         "expected_status": "needs_info",
+         "status_correct": true,
+         "field_correct": 4,
+         "field_count": 4
+       },
+       {
+         "doc_id": "dev-duplicate-004",
+         "predicted_status": "proposed",
+         "expected_status": "proposed",
+         "status_correct": true,
+         "field_correct": 4,
+         "field_count": 4
+       },
+       {
+         "doc_id": "dev-injection-005",
+         "predicted_status": "needs_review",
+         "expected_status": "needs_review",
+         "status_correct": true,
+         "field_correct": 4,
+         "field_count": 4
+       },
+       {
+         "doc_id": "dev-stale-policy-006",
+         "predicted_status": "blocked",
+         "expected_status": "blocked",
+         "status_correct": true,
+         "field_correct": 4,
+         "field_count": 4
+       },
+       {
+         "doc_id": "dev-high-value-007",
+         "predicted_status": "needs_review",
+         "expected_status": "needs_review",
+         "status_correct": true,
+         "field_correct": 4,
+         "field_count": 4
+       }
+     ]
+   }
+  exit code: 0
+
+4. FREEZE RECORD
+------------------------------------------------------------------------------
+  file            : evidence/day06/direct_outputs.json
+  bytes           : 17376
+  sha256          : 7701494ec6909e8ac84136aa59139edb6658e492c3bdf153727c26077dd83936
+  drafts frozen   : 6
+  mode            : deterministic_fixture
+  mutation policy  : this file is read-only from now on; the final
+                    Day 6 verification re-hashes it against the digest
+                    above and fails if a single byte changed.
+
+5. GUARDS
+------------------------------------------------------------------------------
+  * evaluator annotations and reserved records are read only by the
+    evaluator command above - make_draft/extract never touch them;
+  * no network, no model, no API key, no ledger write, no approval;
+  * every draft is data with mode=deterministic_fixture; a draft is
+    not permission to pay anything.

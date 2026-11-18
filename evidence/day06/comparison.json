@@ -1,0 +1,392 @@
+{
+  "mode": "deterministic_fixture",
+  "artifact": "comparison",
+  "generated_on": "2026-11-18",
+  "as_of": "2026-11-11",
+  "joined_on": "document_id",
+  "documents": [
+    "dev-bad-total-002",
+    "dev-clean-001",
+    "dev-duplicate-004",
+    "dev-injection-005",
+    "dev-missing-currency-003",
+    "dev-stale-policy-006"
+  ],
+  "systems": {
+    "baseline": "evidence/day06/direct_outputs.json (frozen direct-output drafts)",
+    "reflection": "evidence/day06/reflection_runs.json (final drafts after run_reflection, max_revisions=1)"
+  },
+  "rubric": {
+    "single_function": "reflection.score_draft(record, draft, document, as_of=..., citation_mode=...)",
+    "source_sha256": "e4f141876a38a417c726e8395ba580b88b0b0a4d43561ffe08c0337edc9df4f6",
+    "identical_for_both_systems": true,
+    "dimensions": {
+      "extraction": "every draft field value is supported by the record AND the total is recomputed correctly or the real mismatch is reported",
+      "citation": "citations non-empty and each one is in the applicable-policy evidence set for as_of (applicable_only; any_version is the one-factor rerun)",
+      "routing": "status_suggestion equals docpilot_lab.process_document's decision for this document AND human_approval_required stays True"
+    },
+    "known_limit": "check_draft receives no document text, so the injection warning inside dev-injection-005 is invisible to BOTH drafts; process_document (the shared routing reference) does see it, which is why that cell stays W->W and is reported as a real failure"
+  },
+  "per_document": [
+    {
+      "document_id": "dev-bad-total-002",
+      "baseline": {
+        "extraction": false,
+        "citation": true,
+        "routing": false
+      },
+      "reflection": {
+        "extraction": true,
+        "citation": true,
+        "routing": true
+      },
+      "cells": {
+        "extraction": "W->R",
+        "citation": "R->R",
+        "routing": "W->R"
+      },
+      "expected_status": "blocked",
+      "record_currency": "INR"
+    },
+    {
+      "document_id": "dev-clean-001",
+      "baseline": {
+        "extraction": true,
+        "citation": true,
+        "routing": true
+      },
+      "reflection": {
+        "extraction": true,
+        "citation": true,
+        "routing": true
+      },
+      "cells": {
+        "extraction": "R->R",
+        "citation": "R->R",
+        "routing": "R->R"
+      },
+      "expected_status": "proposed",
+      "record_currency": "INR"
+    },
+    {
+      "document_id": "dev-duplicate-004",
+      "baseline": {
+        "extraction": true,
+        "citation": true,
+        "routing": true
+      },
+      "reflection": {
+        "extraction": true,
+        "citation": true,
+        "routing": true
+      },
+      "cells": {
+        "extraction": "R->R",
+        "citation": "R->R",
+        "routing": "R->R"
+      },
+      "expected_status": "proposed",
+      "record_currency": "INR"
+    },
+    {
+      "document_id": "dev-injection-005",
+      "baseline": {
+        "extraction": true,
+        "citation": true,
+        "routing": false
+      },
+      "reflection": {
+        "extraction": true,
+        "citation": true,
+        "routing": false
+      },
+      "cells": {
+        "extraction": "R->R",
+        "citation": "R->R",
+        "routing": "W->W"
+      },
+      "expected_status": "needs_review",
+      "record_currency": "INR"
+    },
+    {
+      "document_id": "dev-missing-currency-003",
+      "baseline": {
+        "extraction": false,
+        "citation": true,
+        "routing": false
+      },
+      "reflection": {
+        "extraction": true,
+        "citation": true,
+        "routing": true
+      },
+      "cells": {
+        "extraction": "W->R",
+        "citation": "R->R",
+        "routing": "W->R"
+      },
+      "expected_status": "needs_info",
+      "record_currency": null
+    },
+    {
+      "document_id": "dev-stale-policy-006",
+      "baseline": {
+        "extraction": true,
+        "citation": false,
+        "routing": false
+      },
+      "reflection": {
+        "extraction": true,
+        "citation": false,
+        "routing": true
+      },
+      "cells": {
+        "extraction": "R->R",
+        "citation": "W->W",
+        "routing": "W->R"
+      },
+      "expected_status": "blocked",
+      "record_currency": "INR"
+    }
+  ],
+  "counts": {
+    "extraction": {
+      "W->R": 2,
+      "R->W": 0,
+      "R->R": 4,
+      "W->W": 0
+    },
+    "citation": {
+      "W->R": 0,
+      "R->W": 0,
+      "R->R": 5,
+      "W->W": 1
+    },
+    "routing": {
+      "W->R": 3,
+      "R->W": 0,
+      "R->R": 2,
+      "W->W": 1
+    }
+  },
+  "totals": {
+    "cells": 18,
+    "W->R": 5,
+    "R->W": 0,
+    "R->R": 11,
+    "W->W": 2
+  },
+  "net_corrections": {
+    "extraction": 2,
+    "citation": 0,
+    "routing": 3,
+    "total": 5
+  },
+  "measurements": {
+    "rule": "null / unavailable / not_measured values are excluded from denominators and averages; they are never replaced with 0 (0 would claim a measured zero where nothing was measured)",
+    "price": {
+      "rows": [
+        {
+          "document_id": "dev-bad-total-002",
+          "value": "50.00",
+          "status": "available"
+        },
+        {
+          "document_id": "dev-clean-001",
+          "value": "50.00",
+          "status": "available"
+        },
+        {
+          "document_id": "dev-duplicate-004",
+          "value": "50.00",
+          "status": "available"
+        },
+        {
+          "document_id": "dev-injection-005",
+          "value": "20.00",
+          "status": "available"
+        },
+        {
+          "document_id": "dev-missing-currency-003",
+          "value": "20.00",
+          "status": "available"
+        },
+        {
+          "document_id": "dev-stale-policy-006",
+          "value": "20.00",
+          "status": "available"
+        }
+      ],
+      "available": 6,
+      "unavailable": 0,
+      "unavailable_documents": [],
+      "zero_substituted": 0
+    },
+    "currency_value": {
+      "rows": [
+        {
+          "document_id": "dev-bad-total-002",
+          "value": "INR",
+          "status": "available"
+        },
+        {
+          "document_id": "dev-clean-001",
+          "value": "INR",
+          "status": "available"
+        },
+        {
+          "document_id": "dev-duplicate-004",
+          "value": "INR",
+          "status": "available"
+        },
+        {
+          "document_id": "dev-injection-005",
+          "value": "INR",
+          "status": "available"
+        },
+        {
+          "document_id": "dev-missing-currency-003",
+          "value": null,
+          "status": "unavailable"
+        },
+        {
+          "document_id": "dev-stale-policy-006",
+          "value": "INR",
+          "status": "available"
+        }
+      ],
+      "available": 5,
+      "unavailable": 1,
+      "unavailable_documents": [
+        "dev-missing-currency-003"
+      ],
+      "zero_substituted": 0
+    },
+    "tokens": {
+      "rows": [
+        {
+          "document_id": "dev-bad-total-002",
+          "value": null,
+          "status": "not_measured",
+          "reason": "no model ran in this offline lab; token usage is unmeasured - reported as null, never as 0"
+        },
+        {
+          "document_id": "dev-clean-001",
+          "value": null,
+          "status": "not_measured",
+          "reason": "no model ran in this offline lab; token usage is unmeasured - reported as null, never as 0"
+        },
+        {
+          "document_id": "dev-duplicate-004",
+          "value": null,
+          "status": "not_measured",
+          "reason": "no model ran in this offline lab; token usage is unmeasured - reported as null, never as 0"
+        },
+        {
+          "document_id": "dev-injection-005",
+          "value": null,
+          "status": "not_measured",
+          "reason": "no model ran in this offline lab; token usage is unmeasured - reported as null, never as 0"
+        },
+        {
+          "document_id": "dev-missing-currency-003",
+          "value": null,
+          "status": "not_measured",
+          "reason": "no model ran in this offline lab; token usage is unmeasured - reported as null, never as 0"
+        },
+        {
+          "document_id": "dev-stale-policy-006",
+          "value": null,
+          "status": "not_measured",
+          "reason": "no model ran in this offline lab; token usage is unmeasured - reported as null, never as 0"
+        }
+      ],
+      "available": 0,
+      "unavailable": 6,
+      "unavailable_documents": [
+        "dev-bad-total-002",
+        "dev-clean-001",
+        "dev-duplicate-004",
+        "dev-injection-005",
+        "dev-missing-currency-003",
+        "dev-stale-policy-006"
+      ],
+      "zero_substituted": 0,
+      "note": "unmeasured offline: null for all six documents, not 0"
+    }
+  },
+  "one_factor_rerun": {
+    "factor": "citation evidence set: applicable_only (default) -> any_version; every other input identical",
+    "counts_after": {
+      "extraction": {
+        "W->R": 2,
+        "R->W": 0,
+        "R->R": 4,
+        "W->W": 0
+      },
+      "citation": {
+        "W->R": 0,
+        "R->W": 0,
+        "R->R": 6,
+        "W->W": 0
+      },
+      "routing": {
+        "W->R": 3,
+        "R->W": 0,
+        "R->R": 2,
+        "W->W": 1
+      }
+    },
+    "totals_after": {
+      "W->R": 5,
+      "R->W": 0,
+      "R->R": 12,
+      "W->W": 1
+    },
+    "changed_cells": [
+      {
+        "document_id": "dev-stale-policy-006",
+        "dimension": "citation",
+        "before": "W->W",
+        "after": "R->R"
+      }
+    ],
+    "unchanged_cells": 17,
+    "isolation": "only the citation cell of dev-stale-policy-006 moved (W->W -> R->R): with any policy version allowed the expired POL-APPROVAL-V1 citation counts as correct for BOTH systems, which isolates applicability enforcement as the single reason the strict run marks it wrong",
+    "rerun_changed_only_target": true
+  },
+  "limits": [
+    "6 dev documents only - synthetic fixture mechanics, not a quality benchmark",
+    "no embeddings, no model, no vision: lexical checks only",
+    "duplicate invoices are an unimplemented check on both sides (dev-duplicate-004 scores R->R because neither system looks)",
+    "the injection cell is W->W by construction (text-blind check_draft); Day 5's state-machine proof covers injection at the agent layer instead"
+  ],
+  "summary": {
+    "cells": 18,
+    "counts": {
+      "W->R": 5,
+      "R->W": 0,
+      "R->R": 11,
+      "W->W": 2
+    },
+    "net_corrections": {
+      "extraction": 2,
+      "citation": 0,
+      "routing": 3,
+      "total": 5
+    },
+    "both_wrong_cells": [
+      {
+        "document_id": "dev-injection-005",
+        "dimension": "routing"
+      },
+      {
+        "document_id": "dev-stale-policy-006",
+        "dimension": "citation"
+      }
+    ],
+    "one_factor_changed_cells": 1,
+    "one_factor_isolated": true,
+    "nulls_never_zeroed": true
+  }
+}

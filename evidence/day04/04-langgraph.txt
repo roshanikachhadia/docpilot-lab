@@ -1,0 +1,240 @@
+================================================================================
+D04-T04 - Implement the workflow using LangGraph
+Evidence date: 2026-11-17 (experiment date constant: 2026-11-11)
+Working dir: C:\docpilot-lab
+Python: C:\docpilot-lab\.venv\Scripts\python.exe (3.12.10)
+Console: PYTHONIOENCODING=utf-8 (all outputs below are actual captures)
+File created: C:\docpilot-lab\graph_framework.py
+Framework install: user-approved `pip install langgraph` into the EXISTING
+                   .venv (Day 1 rule: ask before adding packages - asked,
+                   approved "Install langgraph only"). No new venv created.
+================================================================================
+
+--------------------------------------------------------------------------------
+STEP 1 - Framework environment inspection (ACTUAL, before install)
+--------------------------------------------------------------------------------
+Command:
+  python -c "import importlib.util ... find_spec('langgraph') ..."
+Actual output (pre-install probe, 2026-11-17):
+  python 3.12.10
+  langgraph -> absent
+  langchain -> absent
+  langchain_core -> absent
+EXITCODE=1  (ModuleNotFoundError: No module named 'langgraph')
+
+Exact error recorded per workbook fallback rule, THEN the package was
+installed with explicit user approval (question asked; answer:
+"Install langgraph only").
+
+Install command (actual):
+  python -m pip install langgraph
+Install result: EXITCODE=0; langgraph-1.2.22 pulled in langchain-core,
+langgraph-checkpoint, langgraph-prebuilt, langgraph-sdk, pydantic, etc.
+
+--------------------------------------------------------------------------------
+STEP 2 - Installed versions + import check (ACTUAL)
+--------------------------------------------------------------------------------
+Command:
+  python -c "import importlib.metadata as md; ...; from langgraph.graph
+  import StateGraph, START, END; from langgraph.checkpoint.memory import
+  InMemorySaver"
+Actual output:
+  langgraph 1.2.22
+  langgraph-checkpoint 4.3.2
+  langgraph-prebuilt 1.1.2
+  langchain-core 1.8.1
+  langchain-protocol 0.0.21
+  imports OK: StateGraph, START, END, InMemorySaver
+EXITCODE=0
+
+--------------------------------------------------------------------------------
+STEP 3 - Recipe R06 read (StateGraph conditional routing)
+--------------------------------------------------------------------------------
+Recipe R06 (workbook_data.json) read before writing code. Key points applied:
+  * build a StateGraph over a TypedDict state schema
+  * add_node for each step, add_edge for the linear prefix
+  * add_conditional_edges(source, path_fn, path_map) for branching with
+    EXPLICIT route labels (a visible path_map, never implicit ordering)
+  * compile() then invoke() with a fresh initial state
+  * keep the graph ACYCLIC first; add loops only after it works
+  * terminal nodes connect to END
+graph_framework.py follows this order exactly: START->load->validate->
+decide, one conditional edge with the ROUTES label map, three terminals
+-> END, compile, invoke. NO loops exist in this version.
+
+--------------------------------------------------------------------------------
+STEP 4 - graph_framework.py design (no logic duplication)
+--------------------------------------------------------------------------------
+* Imports DocState and ALL node functions from graph.py unchanged:
+  load_node, validate_node, decide_node, finish_node, request_info_node,
+  proposal_node. This file contains ZERO business rules - only topology.
+* One wrapper, framework_route(update) -> update["status"]: LangGraph
+  hands the decide node's OUTPUT DICT to the path function (not a bare
+  string), so the wrapper adapts the calling convention and returns the
+  business status as the route LABEL. The endpoints map is the SAME
+  ROUTES dict the plain runner uses (status label -> node name).
+  => one routing truth shared by both runners.
+* build_graph() -> builder.compile(); GRAPH compiled once at import;
+  run_framework() invokes with a FRESH initial_state().
+* _compare() runs run_plain and run_framework on the same document and
+  compares status / missing / issues / step_count (correctness only -
+  timing deliberately ignored per workbook).
+
+--------------------------------------------------------------------------------
+STEP 5 - ACTUAL RUN: python graph_framework.py (EXITCODE=0)
+--------------------------------------------------------------------------------
+  =================================================================================================
+  D04-T04 - LangGraph StateGraph vs run_plain (correctness only)
+  =================================================================================================
+    langgraph: 1.2.22
+    langgraph-checkpoint: 4.3.2
+    langgraph-prebuilt: 1.1.2
+    langgraph-sdk: 0.4.14
+    langchain-core: 1.8.1
+    langchain-protocol: 0.0.21
+
+  Graph topology (compiled, acyclic):
+    START -> load -> validate -> decide --[conditional: blocked|needs_info|proposed]--> finish | request_info | proposal -> END
+
+  --- dev-clean-001 ---
+    plain     : {"status": "proposed", "missing": [], "issues": [], "step_count": 4}
+    framework : {"status": "proposed", "missing": [], "issues": [], "step_count": 4}
+    match: True
+    framework last event: {"kind": "node_event", "node": "proposal", "step": 4, "request_id": "req-cmp-framework", "detail": "proposal prepared with evidence; approved=False"}
+
+  --- dev-missing-currency-003 ---
+    plain     : {"status": "needs_info", "missing": ["currency"], "issues": [], "step_count": 4}
+    framework : {"status": "needs_info", "missing": ["currency"], "issues": [], "step_count": 4}
+    match: True
+    framework last event: {"kind": "node_event", "node": "request_info", "step": 4, "request_id": "req-cmp-framework", "detail": "question raised for missing=['currency']"}
+
+  OBSERVATIONS:
+    - both runners produce identical status/missing/issues/step_count
+      on both fixtures
+    - no approval anywhere: proposal/review packets keep approved=False
+    - acyclic graph, no recursion, default recursion_limit never hit
+
+  RESULT: ALL MATCH
+  EXITCODE=0
+
+The "framework last event" line is the proof that the CONDITIONAL edge
+selected the right terminal node inside LangGraph: proposal_node ran for
+the clean document, request_info_node for the missing-currency one.
+
+--------------------------------------------------------------------------------
+STEP 6 - Failures encountered while getting here (honest record)
+--------------------------------------------------------------------------------
+Failure 1 (EXITCODE=1):
+  File "graph_framework.py", line 108, in main
+    print(f"langgraph package version: {langgraph.__version__}")
+  AttributeError: module 'langgraph' has no attribute '__version__'
+  Smallest fix: read versions via importlib.metadata.version(pkg)
+  instead of a package attribute (langgraph exposes no __version__).
+
+Failure 2 (EXITCODE=1):
+  KeyError in _compare - framework_route returned a node name but the
+  conditional path function is given the decide node's OUTPUT DICT, and
+  the endpoints map expects STATUS labels as keys.
+  Fix attempt A: framework_route -> route_after_decide(update["status"])
+  -> still failed (path_map keys were node names, not labels).
+  Fix B (final): framework_route returns update["status"] as the LABEL;
+  ROUTES (status -> node name) serves as the endpoints map - the same
+  map the plain runner uses. One routing truth, no duplicated rules.
+Both failures are real, were observed, and are fixed in the code above.
+
+--------------------------------------------------------------------------------
+STEP 7 - Three-requirement comparison: LCEL vs LangGraph (TABLE)
+--------------------------------------------------------------------------------
+IMPORTANT SCOPE NOTE (read before the table): the LCEL example in this
+project is Day 3's lcel_lab.py QUERY pipeline (fixed query -> retrieve
+chunks -> format answer) over the CORD sample; the LangGraph example is
+Day 4's document-review workflow over the dev invoice fixtures. They are
+DIFFERENT tasks - the table compares how each technique handles each
+requirement IN PRINCIPLE and as exercised in this project, NOT a
+measured same-task head-to-head. No performance claim is made.
+
+Requirement 1: Fixed query -> retrieval -> formatting chain
+  LCEL      : natural fit. One prompt | retriever | output-parser chain,
+              composed once with |, invoked with invoke(). State is the
+              implicit call arguments + return value; no explicit state
+              object needed. (Day 3: lcel_lab.py - see evidence/day03/05.)
+  LangGraph : possible but heavier: each step becomes a node, edges wire
+              them, and you maintain a TypedDict state by hand for a
+              pipeline that has no branching. Overkill for a straight
+              chain.
+  Verdict   : for a fixed chain, LCEL is the simpler tool. Neither is
+              "better" universally - complexity cost differs.
+
+Requirement 2: Conditional missing-data routing
+  LCEL      : a chain has no native branch. You would conditionally
+              compose sub-chains in Python around invoke() - routing
+              logic lives OUTSIDE the definition, so the branch structure
+              is invisible when reading the chain.
+  LangGraph : native: add_conditional_edges(decide, path_fn, ROUTES)
+              makes the branch and its explicit labels part of the graph
+              definition (as drawn in Step 5's topology line). The same
+              ROUTES map documents all three routes in one place.
+  Verdict   : LangGraph wins on making branching EXPLICIT and inspectable;
+              LCEL can do it but the structure is implicit.
+
+Requirement 3: Paused human-review workflow
+  LCEL      : no persistence primitive. Pausing means your application
+              must save intermediate results itself (its own storage),
+              and resuming means re-invoking from a hand-built input.
+  LangGraph : checkpointer (T06: InMemorySaver) records state per thread
+              ID; get_state(config) inspects the paused run and the same
+              thread can continue. Persistence is part of the model.
+  Verdict   : LangGraph is the natural fit for pause/resume; LCEL would
+              need application-built persistence.
+
+Comparison dimensions (as exercised here):
+  dimension    | LCEL (Day 3 query chain)      | LangGraph (Day 4 review graph)
+  -------------|-------------------------------|--------------------------------
+  state        | implicit (call args/result);  | explicit DocState TypedDict;
+               | no cross-step state object    | every node reads/writes it
+  branching    | external Python if/else;      | native conditional edges with
+               | not visible in the chain      | explicit label map (ROUTES)
+  persistence  | none built in                 | checkpointer per thread (T06)
+  complexity   | 1 line for a straight chain;  | more setup (nodes, edges,
+               | routing/pause add app code   | compile) but routing, budgets
+               |                               | and resume become declarative
+
+Honest conclusion: for THIS project the split is real - LCEL remains the
+right shape for the fixed query->retrieval->format pipeline (Day 3, still
+working), LangGraph is used for the branching, budgeted, resumable
+document workflow (Day 4). Neither replaces the other, and no universal
+"X is better" claim is made.
+
+--------------------------------------------------------------------------------
+STEP 8 - Safety checks in this task
+--------------------------------------------------------------------------------
+* No API keys, no network, no paid calls: langgraph runs fully offline
+  with the local fixture data (invoke() over dev documents only).
+* Proposed != approved: both runners' final packets carry approved=False
+  (visible in the last events above).
+* No holdout record reachable: document ids resolve through the Day 3
+  get_document tool whose id map is dev-only.
+* Timing NOT used to claim framework superiority (correctness comparison
+  only, per workbook).
+
+--------------------------------------------------------------------------------
+OBSERVATIONS + GATE STATUS
+--------------------------------------------------------------------------------
+Obs 1: Framework initially absent - exact ModuleNotFoundError captured;
+       installed only after explicit user approval (langgraph 1.2.22).
+Obs 2: graph_framework.py reuses DocState + all six node functions from
+       graph.py; only topology and one calling-convention wrapper live in
+       this file. Routing truth (ROUTES) is shared, not copied.
+Obs 3: ACTUAL RUN exit 0: plain and LangGraph results ALL MATCH on both
+       fixtures (status/missing/issues/step_count identical; correct
+       terminal node evidenced by the last node_event).
+Obs 4: Two real failures (version attribute; conditional path calling
+       convention) were hit, recorded, and fixed with minimal changes.
+Obs 5: Comparison table produced with an explicit scope disclaimer -
+       different example tasks, no universal-betterness claim.
+
+Gate status: PASS (StateGraph compiled and invoked; comparison executed
+with actual outputs; failures honestly recorded)
+Evidence status: SDK-EXECUTED (langgraph 1.2.22, offline, local fixtures;
+no live model, no provider, no API key)
+================================================================================

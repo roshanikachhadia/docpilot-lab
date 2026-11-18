@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DocPilot chart review - quarterly totals (deterministic_fixture)</title>
+<style>
+  body { font-family: sans-serif; margin: 24px; color: #111; }
+  .chart { display: flex; align-items: flex-end; gap: 24px;
+           height: 220px; border-left: 2px solid #333;
+           border-bottom: 2px solid #333; padding: 0 12px; }
+  .bar { width: 64px; background: #4a7ebb; color: #fff;
+         text-align: center; font-size: 13px; position: relative; }
+  .bar.broken { background: #b04a4a; }
+  table { border-collapse: collapse; margin: 12px 0; }
+  td, th { border: 1px solid #999; padding: 4px 10px; }
+  section { margin-top: 20px; }
+</style>
+</head>
+<body>
+<h1>Quarterly totals by supplier group (fictional numbers)</h1>
+
+<table id="data-spec">
+  <caption>Data-to-chart specification</caption>
+  <tr><th>series</th><th>value (units)</th><th>bar height (px)</th></tr>
+  <tr><td>A</td><td>10</td><td>100</td></tr>
+  <tr><td>B</td><td>20</td><td>200</td></tr>
+  <tr><td>C</td><td>5</td><td>50</td></tr>
+</table>
+
+<p class="scale-note" id="scale-note">Scale: 10 px per unit, bars drawn
+from a zero baseline; heights are 100 / 200 / 50 px for values 10 / 20 /
+5. Bar labels show the unit values, so the reader never has to measure
+pixels; colour is not the only channel - every bar carries its own text
+label.</p>
+
+<div class="chart" id="chart-correct">
+  <div class="bar" data-series="A" data-value="10" style="height:100px">A = 10</div>
+  <div class="bar" data-series="B" data-value="20" style="height:200px">B = 20</div>
+  <div class="bar" data-series="C" data-value="5" style="height:50px">C = 5</div>
+</div>
+
+<section id="broken-version" data-broken="true">
+  <h2>Broken version (preserved for review practice)</h2>
+  <p><strong>Do not read values from this chart.</strong> It is kept
+  exactly as it was found so reviewers can practise finding the defect:
+  series C is drawn at 200 px although its value is 5 (the correct
+  height is 50 px), so the picture lies about C by a factor of four.
+  Nothing here is fixed or hidden - the broken version is part of the
+  evidence.</p>
+  <div class="chart" id="chart-broken">
+    <div class="bar" data-series="A" data-value="10" style="height:100px">A</div>
+    <div class="bar" data-series="B" data-value="20" style="height:200px">B</div>
+    <div class="bar broken" data-series="C" data-value="5" style="height:200px">C (WRONG: 200px)</div>
+  </div>
+</section>
+
+<section id="manual-checklist">
+  <h2>Manual review checklist (human reviewer, before any use)</h2>
+  <ol>
+    <li data-check="heights">Every bar height matches the data table:
+      A=100px, B=200px, C=50px.</li>
+    <li data-check="scale">The scale note states px-per-unit and the
+      zero baseline, and the units (not pixels) are what the axis means.</li>
+    <li data-check="labels">Each bar is labelled with its value, so
+      colour is not the only channel carrying the number.</li>
+    <li data-check="broken">The broken version section is present,
+      clearly labelled, and NOT used for reading values.</li>
+    <li data-check="spec">The data-to-chart specification table exists
+      and agrees with the correct chart.</li>
+    <li data-check="low-quality">Low-quality receipts: fields that
+      cannot be read are marked unavailable (null) and sent back for a
+      re-scan - never guessed, never zero-filled.</li>
+    <li data-check="vision">The vision model status is recorded honestly
+      (not_run with the exact reason) - no model scored this chart.</li>
+  </ol>
+</section>
+
+<section id="low-quality-receipts">
+  <h2>Low-quality receipt handling</h2>
+  <p>When a receipt image is blurred, cropped or too dark to read a
+  field with confidence: (1) do NOT let any model invent the value;
+  (2) record the field as unavailable (null) with reason
+  <code>low_quality_image</code>; (3) request a re-scan or a human
+  reading; (4) a null stays null downstream - it is excluded from
+  averages and is never replaced by 0, because 0 would claim a measured
+  zero where nothing was measured.</p>
+</section>
+
+<section id="vision-status">
+  <h2>Vision model status</h2>
+  <p>vision_model_status: <strong>not_run</strong> - see
+  chart_review.txt for the exact import errors and key scan; this lab is
+  offline and deterministic_fixture, so no vision model was executed and
+  no score here comes from one.</p>
+</section>
+</body>
+</html>

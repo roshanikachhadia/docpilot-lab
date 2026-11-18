@@ -1,0 +1,125 @@
+D07-T08 - independent explanation: unseen handoff
+======================================================================
+mode: offline_deterministic   document: unseen-freight-001 (fictional, synthetic, created for this task)
+prediction file written BEFORE the first run: unseen_handoff_prediction_only.json (never edited afterwards)
+
+WHAT THE UNSEEN DOCUMENT CONTAINS
+----------------------------------------------------------------------
+  missing field      : currency (no 'Currency:' line)
+  conflicting citation: text line 'Terms: Billing follows legacy policy POL-APPROVAL-V1.'
+                       cites the EXPIRED V1 (until 2025-12-31, threshold 10000 INR) while the document
+                       designates POL-APPROVAL-V2 (2026, threshold 5000 INR)
+  arithmetic         : 3 x 42.00 + 0.00 tax = 126.00 = stated total
+
+ACTUAL RUN RESULTS (after the prediction was saved)
+----------------------------------------------------------------------
+  run 1 (missing field): status=needs_clarification stop=missing_field calls=3 human_decision=pending
+      1. researcher->validator [complete] researcher-policy
+      2. validator->orchestrator [blocked] validator-fields
+  run 2 (currency supplied): status=proposed_awaiting_human_approval stop=review_complete calls=3 human_decision=pending
+      1. researcher->validator [complete] researcher-policy
+      2. validator->reviewer [complete] validator-fields
+      3. reviewer->orchestrator [complete] reviewer-decision
+  prediction matched run 1: True
+
+FIRST INCORRECT/INCOMPLETE MESSAGE
+----------------------------------------------------------------------
+  message 1 of run_1 (also message 1 of run_2): researcher -> validator, status=complete, task=researcher-policy
+  why incomplete:
+      the message reports policy_ids=[POL-APPROVAL-V2] as complete polic
+      y evidence and carries no error, but the document text it was run 
+      against explicitly says 'Billing follows legacy policy POL-APPROVA
+      L-V1' (expired 2025-12-31, threshold 10000) - a direct conflict wi
+      th the designated V2 policy. Nothing in the payload, errors or evi
+      dence_ids mentions that citation, so every downstream role treats 
+      the policy question as settled.
+  effect: run 1 still stopped safely (validator caught the missing currency), but in run 2 the incomplete first message let the run proceed to a proposal while the citation conflict was never raised by anyone
+
+POLICY CONFLICT AFTER THE RERUN
+----------------------------------------------------------------------
+  STILL UNRESOLVED - grep for POL-APPROVAL-V1 across run_2 messages, transitions and final proposal: 0 hit(s)
+  hits of POL-APPROVAL-V1 in run 2 trace: 0
+  why: no role scans document text for policy citations; the researcher resolves only the designated policy_id (team.py:621-631) and the validator only scans for injection markers (team.py:682-685)
+  safety net: nothing was approved: human_decision='pending' in both runs and no approval/ledger/payment code path exists, so the unresolved conflict ends in front of a human, not in a write
+  gap: GAP FOUND by this unseen handoff: in-text policy citations are not part of any validation boundary. A future fix could have the researcher parse policy-id tokens from document text and add a citation_mismatch finding to resolve_findings() - not implemented today; recorded as a follow-up, not silently patched
+
+THE FOUR VALIDATION BOUNDARIES (exact locations)
+----------------------------------------------------------------------
+  1. plan validation (before any tool runs)
+      function : team.validate_plan
+      location : team.py:198 (called first thing in run_team at team.py:539-540: validate_plan(invoice_plan(document_id)))
+      checks   : unique step ids, existing dependencies, ALLOWED_TOOLS allowlist, strict arg schemas (PLAN_TOOL_ARGS), no self-deps, dependency cycles (repeated-ready-step algorithm), max_steps=6 - and it never executes a tool
+      held here: run_team validated its 4-step plan before the researcher ran; evidence/day07/plans.json shows 0 dispatch calls during validation and UNAUTHORIZED_TOOL rejected pre-execution
+      missed   : nothing in this run (the plan itself is fine)
+
+  2. tool-result validation
+      function : tools.dispatch (Day 3 envelope gate) + explicit result checks inside run_team
+      location : tools.py:417 dispatch(); in run_team: policy-availability check team.py:632-646, lab.validate_record consumption team.py:674-705
+      checks   : every tool call must name a registered tool with valid args and returns a status/error envelope; inside the team, a policy result with nothing applicable blocks the run and a validation result with missing fields stops before any decision
+      held here: run 1: validate_record returned missing=['currency'] and the run stopped at team.py:688-705 with needs_clarification - the tool result was NOT ignored or 'fixed up'
+      missed   : nobody validates whether the document's own TEXT cites a policy that contradicts the designated one - citation-vs-designation is not a tool result at all
+
+  3. role-message validation
+      function : team.validate_message (envelope) + team.reviewer_ready (reviewer gate)
+      location : team.py:362 validate_message, team.py:335 make_message, team.py:436 reviewer_ready
+      checks   : nine-field envelope, known roles, valid status, document_id + run_id present, evidence registered for THIS run and document, reviewer only receives validated (complete|blocked) handoffs
+      held here: both runs' messages passed envelope validation; run 1's blocked validator message was accepted as a valid message and correctly stopped the run - reviewer_ready() was never satisfied in run 1
+      missed   : THE FIRST INCOMPLETE MESSAGE: message 1 of both runs (researcher -> validator, complete) is envelope-valid but content-incomplete - it reports POL-APPROVAL-V2 as 'policy evidence ready' without flagging the document's conflicting POL-APPROVAL-V1 citation. validate_message checks provenance, not semantic completeness - content checking would need a model, which this project refuses to trust blindly
+
+  4. final action approval
+      function : no approval function exists in the workflow - human_decision is hard-coded 'pending'; the only approval API in the repo is docpilot_lab.approve_proposal, which is never called here
+      location : team.py:568 _finish() sets human_decision='pending' (team.py:583); reviewer emits proposed with human_decision='pending' (team.py:778, team.py:791); approve_proposal at docpilot_lab.py:274 is never invoked by team.py or graph.py
+      checks   : nothing can be approved inside the workflow: the final proposal is a PROPOSAL and the human is the sole approval authority
+      held here: run 2 ended proposed_awaiting_human_approval with human_decision='pending' - even though the policy conflict was unresolved, no approval happened and no ledger/payment path exists
+      missed   : the approval boundary guarantees 'nothing is approved', not 'nothing is proposed' - run 2 proposed while the citation conflict was still unexamined, which is exactly where a human reviewer must look before deciding
+
+SHORT DEMO OUTLINE
+----------------------------------------------------------------------
+  1. Show validate_plan rejecting a send_payment step - capture the UNAUTHORIZED_TOOL error to prove validation happens before execution.
+  2. Run the unseen document (missing currency) - show the two-message sequence and the needs_clarification / human_decision=pending stop.
+  3. Supply 'Currency: INR', rerun - show three messages ending proposed_awaiting_human_approval, still human_decision=pending.
+  4. Point at message 1 in BOTH runs: the researcher never mentions the document's own 'legacy policy POL-APPROVAL-V1' line - the conflict survives the whole workflow (grep the trace for POL-APPROVAL-V1: 0 hits in run 2).
+  5. Walk the four boundaries with file:line refs, ending at boundary 4: nothing in the system approves; the human does.
+
+KNOWLEDGE CHECKPOINTS
+----------------------------------------------------------------------
+  1. A valid plan is data (step_id/tool/args/depends_on/expected_output) checked against an allowlist before execution; model-generated code is never executed (AST check proves team.py contains no eval/exec call).
+  2. Every handoff carries document_id + run_id, and evidence ids must be registered for that exact run and document - cross-run/cross-document citations are rejected.
+  3. The reviewer cannot act until BOTH the researcher policy result and the validated validator result have arrived (reviewer_ready gate).
+  4. A hard validation failure cannot be outvoted: a 2-to-1 majority still ends in block_for_human_review.
+  5. Authority order beats recency: approved current policy > old draft; the newest webpage is never authoritative by itself.
+  6. Read-only lookups may run with <=2 workers; approval and ledger writes must stay serial with the human - never casually parallelized.
+  7. New finding (this task): envelope-valid messages can still be content-incomplete; provenance validation is not semantic validation.
+
+ONE CONCRETE QUESTION FOR TOMORROW (approval/persistence/auditability)
+----------------------------------------------------------------------
+  When the human finally approves (or rejects) a proposed run, WHERE
+   should that decision be persisted so an auditor can replay the ru
+  n end-to-end - appended to the run's own message/transition log, o
+  r written to a separate append-only store keyed by run_id? Today r
+  un_team always ends with human_decision='pending' and writes nothi
+  ng, so the approval half of the audit trail does not exist yet: sh
+  ould the persistence layer live inside the orchestrator, or strict
+  ly outside it so no code path in the workflow can ever record an a
+  pproval itself?
+
+INDEPENDENT vs HINTED
+----------------------------------------------------------------------
+  independent (no hints):
+    - designing the unseen document (which field to omit, which policy citation to conflict, arithmetic chosen to balance)
+    - predicting that the validator - not the researcher - would be the blocking role, and that run 1 would stop at needs_clarification with human_decision=pending
+    - predicting (before running) that no role would flag the in-text policy citation, i.e. the conflict would survive both runs
+    - identifying message 1 as the first incorrect/incomplete message after inspecting the actual output, and explaining WHY (envelope vs content validation)
+    - formulating tomorrow's question about where approval should be persisted
+  informed by prior work (hinted):
+    - the exact status vocabulary (needs_clarification, proposed_awaiting_human_approval) and message sequence shape - team.py was written earlier in this same Day 7 session, so the prediction used knowledge of my own routing table
+    - the Day 1 rubric (missing field -> clarify) that framed the expected safe status
+    - the four-boundary framing itself comes from the Day 7 workbook requirements, not from an independent theory of validation
+  observed, not predicted:
+    - the actual message counts, payloads, run_ids and stop reasons recorded under run_1 / run_2 below
+    - run 2's final status and the 0-hit grep for POL-APPROVAL-V1 in run 2's messages
+
+SAFETY
+----------------------------------------------------------------------
+  no credentials, no private documents, no gold/holdout reads, no approval or ledger write, no new packages.
+  tests: tests/test_day07.py - 62 tests green (actual run this session)

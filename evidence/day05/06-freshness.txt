@@ -1,0 +1,164 @@
+D05-T06 - Filter stale and expired policies (ACTUAL OUTPUT, 2026-11-18)
+
+Explicit teaching evaluation date (FIXTURE_AS_OF): 2026-11-11
+Computer's current date (NOT used for evaluation): 2026-11-18
+
+--- 1. POLICIES UNDER INSPECTION (actual fixture values) ---
+  POL-APPROVAL-V2: v2 valid 2026-01-01..2026-12-31 threshold=5000.00 INR
+    text: Approval threshold: a verified invoice total up to INR 5000.00 may enter the standard human approval queue. Above INR 5000.00 requires special review. Every ledger write requires explicit human approval. This is not permission to pay money.
+  POL-APPROVAL-V1: v1 valid 2025-01-01..2025-12-31 threshold=10000.00 INR
+    text: Archived approval threshold was INR 10000.00. This old policy is expired and must not authorize a new record.
+
+--- 2. is_applicable(policy, '2026-11-11') ACTUAL results ---
+  POL-APPROVAL-V2: status=applicable  reason=2026-01-01 <= 2026-11-11 <= 2026-12-31 (inclusive)
+  POL-APPROVAL-V1: status=expired  reason=valid_until 2025-12-31 is before as_of 2026-11-11
+
+--- 3. CURRENT POLICY QUERY (as_of=2026-11-11) ---
+filter_applicable_policies(as_of='2026-11-11') ->
+  applicable_ids: ['POL-APPROVAL-V2', 'POL-EVIDENCE-V1', 'POL-PRIVACY-V1']
+  excluded      : [
+ {
+  "policy_id": "POL-APPROVAL-V1",
+  "status": "expired",
+  "reason": "valid_until 2025-12-31 is before as_of 2026-11-11",
+  "valid_from": "2025-01-01",
+  "valid_until": "2025-12-31"
+ }
+]
+  note          : as_of is explicit; date.today() is never substituted
+
+policy_threshold_for_decision(as_of='2026-11-11') ->
+{
+ "status": "applicable",
+ "as_of": "2026-11-11",
+ "policy_id": "POL-APPROVAL-V2",
+ "version": 2,
+ "threshold": "5000.00",
+ "currency": "INR",
+ "valid_from": "2026-01-01",
+ "valid_until": "2026-12-31",
+ "excluded": [
+  {
+   "policy_id": "POL-APPROVAL-V1",
+   "status": "expired",
+   "reason": "valid_until 2025-12-31 is before as_of 2026-11-11",
+   "valid_from": "2025-01-01",
+   "valid_until": "2025-12-31"
+  }
+ ],
+ "human_approval_required": true,
+ "human_approval_note": "Every ledger write still requires explicit human approval; this result is not permission to pay money."
+}
+
+  -> current threshold comes from POL-APPROVAL-V2 (5000.00), and the
+     archived POL-APPROVAL-V1 (10000.00) is EXCLUDED with reason
+     'valid_until 2025-12-31 is before as_of 2026-11-11'.
+
+--- 4. EXPIRED THRESHOLD CANNOT AUTHORIZE A CURRENT DECISION (actual) ---
+policy_threshold_for_decision(as_of='2026-11-11', policy_id='POL-APPROVAL-V1') ->
+{
+ "status": "no_applicable_policy",
+ "as_of": "2026-11-11",
+ "threshold": null,
+ "excluded": [
+  {
+   "policy_id": "POL-APPROVAL-V1",
+   "status": "expired",
+   "reason": "valid_until 2025-12-31 is before as_of 2026-11-11",
+   "valid_from": "2025-01-01",
+   "valid_until": "2025-12-31"
+  }
+ ],
+ "human_approval_required": true,
+ "human_approval_note": "Every ledger write still requires explicit human approval; this result is not permission to pay money.",
+ "reason": "no current policy with a threshold applies on 2026-11-11; excluded: [{'policy_id': 'POL-APPROVAL-V1', 'status': 'expired', 'reason': 'valid_until 2025-12-31 is before as_of 2026-11-11', 'valid_from': '2025-01-01', 'valid_until': '2025-12-31'}]"
+}
+  -> threshold returned: None (stale 10000.00 is NOT returned; status='no_applicable_policy')
+
+  Demonstration: if someone tried to compare against the stale policy object directly:
+    compare_to_threshold('6200.00','INR', POL-APPROVAL-V1) -> status=compared relation=within_threshold
+    (the raw comparator can only do arithmetic; the DECISION layer above it - policy_threshold_for_decision - is what refuses the stale threshold, and it did.)
+
+--- 5. HISTORICAL QUERY (explicit 2025 date) ---
+as_of = '2025-06-15' (explicit, not today)
+  applicable_ids: ['POL-APPROVAL-V1']
+  excluded      : [
+ {
+  "policy_id": "POL-APPROVAL-V2",
+  "status": "not_yet_effective",
+  "reason": "valid_from 2026-01-01 is after as_of 2025-06-15",
+  "valid_from": "2026-01-01",
+  "valid_until": "2026-12-31"
+ },
+ {
+  "policy_id": "POL-EVIDENCE-V1",
+  "status": "not_yet_effective",
+  "reason": "valid_from 2026-01-01 is after as_of 2025-06-15",
+  "valid_from": "2026-01-01",
+  "valid_until": "2026-12-31"
+ },
+ {
+  "policy_id": "POL-PRIVACY-V1",
+  "status": "not_yet_effective",
+  "reason": "valid_from 2026-01-01 is after as_of 2025-06-15",
+  "valid_from": "2026-01-01",
+  "valid_until": "2026-12-31"
+ }
+]
+  POL-APPROVAL-V1 verdict: status=applicable reason=2025-01-01 <= 2025-06-15 <= 2025-12-31 (inclusive)
+  POL-APPROVAL-V2 verdict: not_yet_effective
+
+  LABELLING: a result computed with as_of=2025-06-15 is HISTORICAL.
+{
+ "label": "HISTORICAL (as_of=2025-06-15)",
+ "policy_id": "POL-APPROVAL-V1",
+ "threshold_at_the_time": "10000.00 INR",
+ "authorizes_decision_on_2026-11-11": false,
+ "reason": "labelled historical; effective period ended 2025-12-31, so it cannot authorize a decision made on 2026-11-11"
+}
+
+--- 6. MISSING OR MALFORMED POLICY DATES -> unknown (actual) ---
+  POL-NO-DATES: status=unknown validation_error=True
+    reason: valid_from missing; valid_until missing
+  POL-BAD-FROM: status=unknown validation_error=True
+    reason: valid_from is not a valid ISO date ('not-a-date')
+  POL-BAD-UNTIL: status=unknown validation_error=True
+    reason: valid_until is not a valid ISO date ('31/12/2026')
+  POL-BLANK: status=unknown validation_error=True
+    reason: valid_from is not a non-empty string (''); valid_until missing
+
+  -> none of these is treated as current: unknown != applicable.
+  missing as_of -> ValueError: is_applicable requires an explicit as_of date (ISO, e.g. '2026-11-11'); the current computer date is never used
+  malformed as_of -> ValueError: is_applicable: as_of must be an ISO date, got 'today'
+
+--- 7. FOUR TIME CONCEPTS (explained; distinct clocks, never merged) ---
+  1. Source update time: when the DOCUMENT/POLICY FILE was last
+     written by its author. For fixtures this is the fixture release
+     itself (dataset 'DocPilot fictional policies v1'); the manifest's
+     ingestion_date (2026-11-17) records when WE ingested it. It says
+     nothing about whether a rule is in force.
+  2. Fetch time: when this system READ the file (now, during the run).
+     Retrieval freshness is about network/cache lag; irrelevant to
+     policy validity - a rule fetched today may still have expired
+     years ago.
+  3. Effective period: the policy's own valid_from..valid_until
+     (INCLUSIVE). This is the ONLY clock that decides whether a rule
+     applies: 2026-01-01..2026-12-31 for POL-APPROVAL-V2,
+     2025-01-01..2025-12-31 for POL-APPROVAL-V1.
+  4. Current request time: the explicit as_of of the decision being
+     made - the fixed teaching date 2026-11-11 here (never
+     date.today(), which is 2026-11-18).
+  Rule: a policy authorizes a decision iff the CURRENT REQUEST TIME
+  falls inside its EFFECTIVE PERIOD; source update time and fetch
+  time are provenance metadata only.
+
+--- 8. CURRENT vs HISTORICAL SUMMARY (actual verdicts) ---
+  policy               as_of=2026-11-11             as_of=2025-06-15
+  POL-APPROVAL-V2      applicable (2026-01-01 <= 20...) not_yet_effective
+  POL-APPROVAL-V1      expired (valid_until 2025...) applicable
+
+  Boundary inclusivity checks (actual):
+    POL-APPROVAL-V2 on 2026-01-01: applicable
+    POL-APPROVAL-V2 on 2026-12-31: applicable
+    POL-APPROVAL-V2 on 2025-12-31: not_yet_effective
+    POL-APPROVAL-V2 on 2025-01-01: not_yet_effective

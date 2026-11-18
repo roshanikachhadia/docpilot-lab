@@ -1,0 +1,155 @@
+================================================================================
+D02-T05 - Decimal money calculation
+Evidence date: 2026-11-16 (experiment date constant: 2026-11-11)
+Working dir: C:\docpilot-lab   PYTHONIOENCODING=utf-8
+================================================================================
+
+IMPLEMENTED
+  learner_tasks.parse_decimal(value)   - strict boundary money parser
+  learner_tasks.compute_total(lines, tax) - exact Decimal arithmetic
+  app.compare_totals(stated_total, computed_total) - both totals preserved
+  (tests/test_learner.py was NOT modified - these are the supplied contracts)
+
+CONTRACTS (read from the supplied docstrings/tests BEFORE implementing)
+  parse_decimal: nonnegative digit strings, optional 1-2 decimals, returned
+    quantized to 0.01; rejects float/NaN/negative/symbols/exponent/
+    whitespace/>2 decimals with ValueError. Supplied test: "0.10"+"0.20"
+    must equal 0.30, and "-1","NaN","1.999","₹10","1e2"," 2",0.2 must raise.
+  compute_total: quantity = positive integer string, unit_price = money
+    string; returns sum(q*p)+tax as exact Decimal at 2 places; empty lines
+    -> ValueError (supplied test).
+
+--------------------------------------------------------------------------------
+COMMAND 1 - the exact targeted tests from the task statement
+--------------------------------------------------------------------------------
+  python -m unittest tests.test_learner.LearnerExercises.test_parse_decimal -v
+    test_parse_decimal ... ok    Ran 1 test ... OK    exit code: 0
+  python -m unittest tests.test_learner.LearnerExercises.test_compute_total -v
+    test_compute_total ... ok    Ran 1 test ... OK    exit code: 0
+
+--------------------------------------------------------------------------------
+COMMAND 2 - full learner suite (actual status, recorded honestly)
+--------------------------------------------------------------------------------
+  python -m unittest tests.test_learner -v
+    test_compute_total ...... ok
+    test_missing_fields ..... ok
+    test_parse_decimal ...... ok
+    ERROR: test_choose_next_state   (NotImplementedError - Day 4 exercise)
+    ERROR: test_precision_recall_f1 (NotImplementedError - Day 9 exercise)
+    ERROR: test_rank_chunks          (NotImplementedError - Day 5 exercise)
+    ERROR: test_should_retry         (NotImplementedError - Day 4 exercise)
+    ERROR: test_tokenize             (NotImplementedError - Day 5 exercise)
+    Ran 8 tests ... FAILED (errors=5)   python exit code: 1
+  -> 3/8 green = exactly the three Day 2 exercises. The 5 remaining errors
+     are later-day exercises still raising NotImplementedError BY DESIGN;
+     they are recorded, not hidden.
+
+--------------------------------------------------------------------------------
+COMMAND 3 - hand-worked example (worked by hand FIRST, then executed)
+--------------------------------------------------------------------------------
+  python C:\Users\kachh\AppData\Local\Temp\opencode\t05_evidence.py
+
+  line 1: quantity 2 x unit price 250.00 = 500.00
+  line 2: quantity 1 x unit price 100.00 = 100.00
+  tax                              = 108.00
+  expected total                   = 708.00
+  compute_total(lines, '108.00')   = Decimal('708.00')   type=Decimal
+  matches hand calculation        : True
+
+--------------------------------------------------------------------------------
+COMMAND 4 - total comparison (stated vs computed; both preserved)
+--------------------------------------------------------------------------------
+  S03 preview: document states 700.00, math says 708.00   -> {'stated_total': '700.00', 'computed_total': '708.00', 'total_mismatch': True}
+  agreement case                                          -> {'stated_total': '708.00', 'computed_total': '708.00', 'total_mismatch': False}
+  short form '708' also equals 708.00                     -> {'stated_total': '708', 'computed_total': '708.00', 'total_mismatch': False}
+  no stated total (missing)                               -> {'stated_total': None, 'computed_total': '708.00', 'total_mismatch': None}
+  unreadable stated total (letter O)                      -> {'stated_total': '1O0.00', 'computed_total': '708.00', 'total_mismatch': True}
+  comma-grouped receipt total                             -> {'stated_total': '1,591.600', 'computed_total': '708.00', 'total_mismatch': True}
+  note: in every row the stated value survives verbatim in 'stated_total'
+
+  Rules demonstrated:
+  - stated_total is NEVER overwritten by the computed value
+  - total_mismatch semantics: False = equal, True = differ OR the stated
+    value is not a readable boundary decimal (unreadable -> review, never
+    a silent pass), None = no stated total at all (missing_total owns it)
+  - scenario D02-S03 preview: 708.00 computed vs 700.00 stated keeps BOTH
+    visible and flags total_mismatch (full S03 run is in 07-error-table.txt)
+
+--------------------------------------------------------------------------------
+COMMAND 5 - float vs Decimal (the reason for Decimal)
+--------------------------------------------------------------------------------
+  0.1 + 0.2                       = 0.30000000000000004
+  Decimal('0.1') + Decimal('0.2') = Decimal('0.3')
+  float result == Decimal('0.3')  : False
+  float result == 0.3             : False
+  Decimal('0.10') + Decimal('0.20') == Decimal('0.30'): True
+
+  The float result differs from 0.3 in BOTH comparisons, while the Decimal
+  path is exact - no float participates anywhere in parse_decimal /
+  compute_total (float input is rejected outright, see below).
+
+--------------------------------------------------------------------------------
+COMMAND 6 - rejections (unsupported values rejected, never rounded)
+--------------------------------------------------------------------------------
+  parse_decimal('-1')  -> ValueError: not a valid money string: '-1'
+  parse_decimal('NaN') -> ValueError: not a valid money string: 'NaN'
+  parse_decimal('1.999')-> ValueError: not a valid money string: '1.999'
+  parse_decimal('₹10') -> ValueError: not a valid money string: '₹10'
+  parse_decimal('1e2') -> ValueError: not a valid money string: '1e2'
+  parse_decimal(' 2')  -> ValueError: not a valid money string: ' 2'
+  parse_decimal(0.2)   -> ValueError: parse_decimal expects a string, got float
+  parse_decimal('')    -> ValueError: not a valid money string: ''
+  parse_decimal('1.')  -> ValueError: not a valid money string: '1.'
+  parse_decimal('.5')  -> ValueError: not a valid money string: '.5'
+
+  compute_total([], '0.00')           -> ValueError: compute_total needs a non-empty list of line items
+  quantity '0' (not positive)         -> ValueError: line 1: quantity must be positive, got '0'
+  quantity '2.5' (not whole)          -> ValueError: line 1: quantity must be an integer string, got '2.5'
+  unit_price 'ten' (not money)        -> ValueError: not a valid money string: 'ten'
+  missing tax (None)                  -> ValueError: parse_decimal expects a string, got NoneType
+
+  One strict regex ([0-9]+ with optional .[0-9]{1,2}) rejects every bad
+  money form in the same place, BEFORE arithmetic - so nothing can be
+  "rounded away" later. A float input raises ValueError (not TypeError),
+  exactly as the supplied test requires.
+
+--------------------------------------------------------------------------------
+ROUNDING AND CURRENCY CONSIDERATIONS (documented for the future)
+--------------------------------------------------------------------------------
+ - This lab's arithmetic is exact: whole-number quantities times
+    2-decimal money strings, summed with a 2-decimal tax, then quantized
+    to 0.01 - the quantize removes nothing, so no value is silently
+    rounded.
+  - FUTURE items deliberately NOT implemented here: currency conversion
+    (FX), mixed-currency documents, fractional quantities (rejected, not
+    rounded), per-jurisdiction tax rules (VAT/GST/service charge),
+    discount/allocation logic, and rounding conventions for split lines.
+  - SCOPE STATEMENT: this is a fictional training contract for this
+    pipeline only. It must not be presented as universal accounting
+    practice or tax law.
+
+--------------------------------------------------------------------------------
+OBSERVATIONS
+--------------------------------------------------------------------------------
+1. The comparison layer never resolves disagreement for the human: it
+   reports it (total_mismatch) while keeping both numbers side by side.
+2. Unreadable stated totals ("1O0.00" letter O from the teachback transfer
+   case; "1,591.600" comma-grouped receipt) flag as review-needed rather
+   than being silently corrected or dropped.
+3. Presence (missing_fields), type (validate_types) and format
+   (parse_decimal) are three independent gates; the same record can pass
+   one and fail another (shown in 03-schema.txt section B).
+
+--------------------------------------------------------------------------------
+GATE STATUS - D02-T05
+--------------------------------------------------------------------------------
+parse_decimal + targeted test ............. PASS (exit 0)
+compute_total + targeted test ............. PASS (exit 0)
+Hand-worked 708.00 example ................ PASS (matches exactly)
+0.1+0.2 vs Decimal recorded ............... PASS (output above)
+Total comparison (mismatch preserved) ..... PASS (6 comparison rows)
+Rejection of unsupported values ........... PASS (15 rejections above)
+Rounding/currency notes documented ........ PASS (scope statement above)
+Full learner suite ....................... 3/8 OK, 5 later-day exercises
+                                             still NotImplemented (by design)
+================================================================================

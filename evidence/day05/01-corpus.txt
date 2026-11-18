@@ -1,0 +1,90 @@
+D05-T01 - Source manifest and retrieval corpus (ACTUAL OUTPUT, generated 2026-11-17)
+
+--- SOURCE MANIFEST (build_source_manifest()) ---
+{
+  "origin": {
+    "path": "C:\\docpilot-lab\\fixtures\\policies.json",
+    "dataset": "DocPilot fictional policies v1",
+    "record_count": 4,
+    "note": "Fictional teaching corpus; source file/page/section values are fixture labels, not real documents or PDFs."
+  },
+  "license": {
+    "spdx": "CC0-1.0",
+    "statement": "CC0-1.0 dedication as recorded in the fixture file.",
+    "warning": "Teaching policies only. Not accounting, tax or legal rules."
+  },
+  "local_version": {
+    "dataset": "DocPilot fictional policies v1",
+    "file": "policies.json",
+    "sha256": "6381f0f8f7c4ad837f4c6c52cfa62f15a715a18e86041cb280b7b9ca63872950"
+  },
+  "ingestion_date": "2026-11-17",
+  "allowed_use": [
+    "teaching and portfolio demonstration",
+    "local retrieval experiments on this fictional corpus"
+  ],
+  "not_allowed": [
+    "real legal, tax or accounting decisions",
+    "claiming the policies are real organizational rules"
+  ],
+  "evaluator_file": {
+    "path": "fixtures/gold.json",
+    "role": "evaluator-only labels",
+    "read_by": "evaluation/reporting code only",
+    "read_by_retrieval_or_answers": "never"
+  },
+  "disclaimer": "Fictional teaching policies only. Not real legal, tax or accounting rules."
+}
+
+--- CORPUS SIZE: 4 chunks from 4 policies ---
+
+--- CHUNK 1 (full example) ---
+{
+  "chunk_id": "POL-APPROVAL-V2#p1-s1.1",
+  "source_id": "POL-APPROVAL-V2",
+  "text": "Approval threshold: a verified invoice total up to INR 5000.00 may enter the standard human approval queue. Above INR 5000.00 requires special review. Every ledger write requires explicit human approval. This is not permission to pay money.",
+  "locator": {
+    "source_file": "fictional_policy.txt",
+    "page": 1,
+    "section": "1.1",
+    "locator_kind": "fixture label (fictional source metadata; not physical PDF processing)"
+  },
+  "version": 2,
+  "valid_from": "2026-01-01",
+  "valid_until": "2026-12-31",
+  "teaching_disclaimer": "Fictional teaching policies only. Not real legal, tax or accounting rules."
+}
+
+--- CHUNK 2 (full example) ---
+{
+  "chunk_id": "POL-APPROVAL-V1#p1-s1.1",
+  "source_id": "POL-APPROVAL-V1",
+  "text": "Archived approval threshold was INR 10000.00. This old policy is expired and must not authorize a new record.",
+  "locator": {
+    "source_file": "fictional_policy_archive.txt",
+    "page": 1,
+    "section": "1.1",
+    "locator_kind": "fixture label (fictional source metadata; not physical PDF processing)"
+  },
+  "version": 1,
+  "valid_from": "2025-01-01",
+  "valid_until": "2025-12-31",
+  "teaching_disclaimer": "Fictional teaching policies only. Not real legal, tax or accounting rules."
+}
+
+--- ALL CHUNK IDS ---
+  POL-APPROVAL-V2#p1-s1.1  source=POL-APPROVAL-V2  v2  valid 2026-01-01..2026-12-31
+  POL-APPROVAL-V1#p1-s1.1  source=POL-APPROVAL-V1  v1  valid 2025-01-01..2025-12-31
+  POL-EVIDENCE-V1#p2-s2.1  source=POL-EVIDENCE-V1  v1  valid 2026-01-01..2026-12-31
+  POL-PRIVACY-V1#p3-s3.1  source=POL-PRIVACY-V1  v1  valid 2026-01-01..2026-12-31
+
+--- gold.json access guard ---
+ALLOWED_FIXTURE_FILES = {'policies.json'}
+gold.json readable via this loader: False
+mentions of gold.json in rag.py source (comments/constants only, never opened):
+    * fixtures/gold.json is EVALUATOR-ONLY. Nothing in this module opens it;
+    # The ONLY fixture file this module may ever open (T01 guard). gold.json is
+    GOLD_JSON_STATUS: dict[str, str] = {
+    "path": "fixtures/gold.json",
+    Read-only, stdlib json, fixed filename whitelist (gold.json can never be
+    "evaluator_file": GOLD_JSON_STATUS,

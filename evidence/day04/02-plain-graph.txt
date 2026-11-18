@@ -1,0 +1,306 @@
+================================================================================
+D04-T02 - Run the graph logic as ordinary Python first
+Evidence date: 2026-11-17 (experiment date constant: 2026-11-11)
+Working dir: C:\docpilot-lab
+Python: C:\docpilot-lab\.venv\Scripts\python.exe (3.12.10)
+Console: PYTHONIOENCODING=utf-8 (all outputs below are actual captures)
+File changed: C:\docpilot-lab\graph.py (load_node, validate_node,
+              decide_node [temporary selector], finish_node, run_plain,
+              _merge/_event/_tool_observation helpers)
+Fixtures used (IDs actually present in fixtures/documents.json):
+  clean case           : dev-clean-001
+  missing-currency case: dev-missing-currency-003
+================================================================================
+
+--------------------------------------------------------------------------------
+IMPLEMENTATION NOTES (graph.py, as written)
+--------------------------------------------------------------------------------
+load_node    : dispatches {"name": "get_document"} through the Day 3
+               allowlisted dispatcher (gates 1-4 unchanged), then runs the
+               EXISTING ingest.extract_training_text on this run's returned
+               text. The record preserves raw wrapper metadata
+               (source.file/page), policy_id, split, the exact source_text,
+               raw_values, char-spans, evidence objects, extraction notes,
+               and the tool_call_id of the load call (provenance chain).
+               Failure path: structured issue "document_not_found: <code>",
+               record stays None - never a KeyError (probe below).
+validate_node: missing = learner_tasks.missing_fields (presence only).
+               issues  = load failures + NON-SOFT extraction codes
+               (ambiguous_total, duplicate_field, malformed_item_line,
+               unsupported_label, ...) + ingest.validate_types problems +
+               arithmetic (stated != computed via compute_total +
+               parse_decimal, or arithmetic_rejected on ValueError).
+               Soft notes missing_total/empty_value are EXCLUDED from
+               issues - missing_fields already reports the absent field, so
+               no missing datum is silently promoted to a hard issue.
+decide_node  : TEMPORARY deterministic selector (per T02): blocked if
+               emergency_stop or issues, else needs_info if missing, else
+               proposed. Its body is replaced by the tested
+               learner_tasks.choose_next_state in D04-T03.
+finish_node  : builds a human-readable review packet
+               {request_id, document_id, business_status, missing_fields,
+               hard_issues, record_summary, human_summary, approved: False,
+               next_step}. "approved" is unconditionally False; no payment,
+               ledger write or approval exists anywhere in graph.py.
+run_plain     : load -> validate -> decide -> finish. Each node returns a
+               PARTIAL UPDATE; run_plain merges into a NEW dict
+               ({**current, **update}) so the caller's state is untouched.
+               step_count is incremented DELIBERATELY by each node itself
+               (returns state["step_count"] + 1) - exactly one per executed
+               node, identical in the plain and LangGraph runners. Each node
+               appends its node_event to observations (event saved after
+               every node). A max_steps guard stops before scheduling
+               another node (bounded execution, formalized in T05).
+
+DISPLAY NOTE: in the snapshots below, the "record" block is shown in full
+after load_node. validate_node, decide_node and finish_node do NOT return a
+"record" key in their updates, so the record object is byte-identical after
+those nodes; the later snapshots mark it "(unchanged)" instead of repeating
+the same 20 lines. Every other value in every snapshot is verbatim.
+
+--------------------------------------------------------------------------------
+CASE 1 - dev-clean-001 (clean) - BEFORE and AFTER each node (ACTUAL)
+--------------------------------------------------------------------------------
+Command:
+  python C:\Users\kachh\AppData\Local\Temp\opencode\t02_plain_graph.py
+
+-- BEFORE (initial_state) --
+{
+ "status": "new",
+ "step_count": 0,
+ "missing": [],
+ "issues": [],
+ "record": null,
+ "observations": []
+}
+
+-- AFTER load_node (step_count=1) --
+{
+ "status": "new",
+ "step_count": 1,
+ "missing": [],
+ "issues": [],
+ "record": {
+  "document_id": "dev-clean-001",
+  "fields": {
+   "vendor": "Demo Stationery",
+   "invoice_number": "INV-001",
+   "currency": "INR",
+   "tax": "19.00",
+   "total": "119.00",
+   "lines": [
+    {"description": "Notebook", "quantity": "2", "unit_price": "50.00"}
+   ]
+  },
+  "source": {"file": "synthetic_invoice_001.txt", "page": 1},
+  "policy_id": "POL-APPROVAL-V2",
+  "tool_call_id": "req-t02-clean-load-1",
+  "extraction_issue_codes": []
+ },
+ "observations": [
+  {"kind": "tool_observation", "name": "get_document", "status": "ok", "error_code": null},
+  {"kind": "node_event", "node": "load",
+   "detail": "get_document ok; extract_training_text -> 6 non-null fields, 0 extraction note(s)"}
+ ]
+}
+
+-- AFTER validate_node (step_count=2) --
+{
+ "status": "new",
+ "step_count": 2,
+ "missing": [],
+ "issues": [],
+ "record": "(unchanged - identical to AFTER load)",
+ "observations": [
+  ... tool_observation ...,
+  {"kind": "node_event", "node": "load", "detail": "... (same as above)"},
+  {"kind": "node_event", "node": "validate", "detail": "missing=[] issues=[]"}
+ ]
+}
+
+-- AFTER decide_node (step_count=3) --
+{
+ "status": "proposed",
+ "step_count": 3,
+ "missing": [],
+ "issues": [],
+ "record": "(unchanged)",
+ "observations": [
+  ... previous 3 entries ...,
+  {"kind": "node_event", "node": "decide", "detail": "status -> proposed"}
+ ]
+}
+
+-- AFTER finish_node (step_count=4) --
+{
+ "status": "proposed",
+ "step_count": 4,
+ "missing": [],
+ "issues": [],
+ "record": "(unchanged)",
+ "observations": [
+  ... previous 4 entries ...,
+  {"kind": "node_event", "node": "finish",
+   "detail": "review packet built (status=proposed, approved=False)"}
+ ]
+}
+
+Observation (clean): 6 non-null fields, no missing, no issues -> status
+"proposed" after decide; finish built the packet with approved=False.
+Step count after each node: 0 -> 1 -> 2 -> 3 -> 4 (one per node).
+
+--------------------------------------------------------------------------------
+CASE 2 - dev-missing-currency-003 - BEFORE and AFTER each node (ACTUAL)
+--------------------------------------------------------------------------------
+
+-- BEFORE (initial_state) --
+{
+ "status": "new",
+ "step_count": 0,
+ "missing": [],
+ "issues": [],
+ "record": null,
+ "observations": []
+}
+
+-- AFTER load_node (step_count=1) --
+{
+ "status": "new",
+ "step_count": 1,
+ "missing": [],
+ "issues": [],
+ "record": {
+  "document_id": "dev-missing-currency-003",
+  "fields": {
+   "vendor": "Demo Supplies",
+   "invoice_number": "INV-003",
+   "currency": null,
+   "tax": "0.00",
+   "total": "60.00",
+   "lines": [
+    {"description": "Folder", "quantity": "3", "unit_price": "20.00"}
+   ]
+  },
+  "source": {"file": "synthetic_invoice_003.txt", "page": 1},
+  "policy_id": "POL-APPROVAL-V2",
+  "tool_call_id": "req-t02-missing-load-1",
+  "extraction_issue_codes": []
+ },
+ "observations": [
+  {"kind": "tool_observation", "name": "get_document", "status": "ok", "error_code": null},
+  {"kind": "node_event", "node": "load",
+   "detail": "get_document ok; extract_training_text -> 5 non-null fields, 0 extraction note(s)"}
+ ]
+}
+
+-- AFTER validate_node (step_count=2) --
+{
+ "status": "new",
+ "step_count": 2,
+ "missing": ["currency"],
+ "issues": [],
+ "record": "(unchanged - identical to AFTER load; currency is null in fields)",
+ "observations": [
+  ... tool_observation ...,
+  {"kind": "node_event", "node": "load", "detail": "... (same as above)"},
+  {"kind": "node_event", "node": "validate", "detail": "missing=['currency'] issues=[]"}
+ ]
+}
+
+-- AFTER decide_node (step_count=3) --
+{
+ "status": "needs_info",
+ "step_count": 3,
+ "missing": ["currency"],
+ "issues": [],
+ "record": "(unchanged)",
+ "observations": [
+  ... previous 3 entries ...,
+  {"kind": "node_event", "node": "decide", "detail": "status -> needs_info"}
+ ]
+}
+
+-- AFTER finish_node (step_count=4) --
+{
+ "status": "needs_info",
+ "step_count": 4,
+ "missing": ["currency"],
+ "issues": [],
+ "record": "(unchanged)",
+ "observations": [
+  ... previous 4 entries ...,
+  {"kind": "node_event", "node": "finish",
+   "detail": "review packet built (status=needs_info, approved=False)"}
+ ]
+}
+
+Observation (missing currency): extraction found 5 of 6 scalar fields
+(currency is null), the arithmetic still checks out (3 x 20.00 + 0.00 =
+60.00 == stated 60.00 -> NO issue), missing=["currency"] and issues=[]
+demonstrate the required SEPARATION: absent data is requestable, not a
+defect. decide routed to needs_info, not blocked.
+
+--------------------------------------------------------------------------------
+COMPARISON - step-through vs run_plain, and isolation (ACTUAL)
+--------------------------------------------------------------------------------
+  dev-clean-001: status='proposed' missing=[] issues=[] step_count=4 | matches step-through: True
+  dev-missing-currency-003: status='needs_info' missing=['currency'] issues=[] step_count=4 | matches step-through: True
+  run_plain == step-through for both fixtures; input states untouched.
+
+(The "input states untouched" line is an executed assertion: after each
+run_plain call the script asserts the caller's state still has
+status=="new", step_count==0, record is None and observations==[].)
+
+--------------------------------------------------------------------------------
+SAFETY PROBE - failed document retrieval (ACTUAL, no KeyError)
+--------------------------------------------------------------------------------
+Unknown id dev-clean-999 through run_plain:
+{
+ "status": "blocked",
+ "step_count": 4,
+ "missing": [],
+ "issues": ["document_not_found: not_found"],
+ "record": null,
+ "observations": [
+  {"kind": "tool_observation", "name": "get_document", "status": "error",
+   "error_code": "not_found"},
+  {"kind": "node_event", "node": "load",
+   "detail": "get_document failed (not_found): no development document with id 'dev-clean-999'"},
+  {"kind": "node_event", "node": "validate",
+   "detail": "skipped: no record (load failed or was stopped); existing issues preserved"},
+  {"kind": "node_event", "node": "decide", "detail": "status -> blocked"},
+  {"kind": "node_event", "node": "finish",
+   "detail": "review packet built (status=blocked, approved=False)"}
+ ]
+}
+OK: no KeyError; status=blocked; record=None; issue
+"document_not_found: not_found" recorded. validate_node's record-None early
+return is what prevents the crash (the script would have raised and failed
+otherwise - it catches KeyError and re-raises as UNEXPECTED).
+
+--------------------------------------------------------------------------------
+APPROVAL/PAYMENT SAFETY (script assertion, ACTUAL)
+--------------------------------------------------------------------------------
+  APPROVAL/PAYMENT SCAN: no approved=true, no payment output in any final state.
+(final states of all three runs JSON-scanned for "paid",
+"payment_executed" and '"approved": true' - zero hits. finish_node's packet
+always carries approved: False.)
+
+--------------------------------------------------------------------------------
+OBSERVATIONS + GATE STATUS
+--------------------------------------------------------------------------------
+Obs 1: Both required fixtures ran with IDs actually present in
+       fixtures/documents.json (dev-clean-001, dev-missing-currency-003).
+Obs 2: Before/after snapshots captured after EVERY node for both cases;
+       step_count advanced 1 per node (0->4).
+Obs 3: missing vs issues separation proven: missing-currency case has
+       missing=['currency'], issues=[] (arithmetic matched 60.00).
+Obs 4: run_plain results identical to manual step-through for both cases;
+       caller states untouched (asserted).
+Obs 5: Failed load -> structured blocked result, no KeyError.
+Obs 6: No approval/payment output anywhere; approved always False.
+
+Gate status: PASS (two fixtures + failure probe executed, assertions passed)
+Evidence status: plain Python - executed; dispatcher and extractor reused
+unchanged; no framework, no model, no provider.
+================================================================================

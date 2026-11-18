@@ -1,0 +1,53 @@
+{
+  "dataset": "naver-clova-ix/cord-v2",
+  "revision": "7f0115a4b758a71d6473b8d085751692da2fef98",
+  "split": "train",
+  "license": "CC BY 4.0",
+  "source": "https://github.com/clovaai/cord",
+  "attribution": "CORD dataset, Clova AI / NAVER Clova; see original paper and dataset license.",
+  "changes": "First three training images saved as PNG; annotations unchanged.",
+  "items": [
+    {
+      "local_id": "train-ordinal-0000",
+      "source_ordinal": 0,
+      "sha256": "76b9cc9c48cd15bb41b2197aff9f2aebd9f28b51296c5e0d46199f6753def438",
+      "image": "data\\cord_sample\\images\\train-ordinal-0000.png",
+      "annotation_keys": [
+        "dontcare",
+        "gt_parse",
+        "meta",
+        "repeating_symbol",
+        "roi",
+        "valid_line"
+      ]
+    },
+    {
+      "local_id": "train-ordinal-0001",
+      "source_ordinal": 1,
+      "sha256": "17706a425488126e3208486a66484809222d0125704e8e734e2fbf5b9cada406",
+      "image": "data\\cord_sample\\images\\train-ordinal-0001.png",
+      "annotation_keys": [
+        "dontcare",
+        "gt_parse",
+        "meta",
+        "repeating_symbol",
+        "roi",
+        "valid_line"
+      ]
+    },
+    {
+      "local_id": "train-ordinal-0002",
+      "source_ordinal": 2,
+      "sha256": "b2f6fae81294a8f09183b5cadb5132e8d926911861b3c483eefe12fbf507863f",
+      "image": "data\\cord_sample\\images\\train-ordinal-0002.png",
+      "annotation_keys": [
+        "dontcare",
+        "gt_parse",
+        "meta",
+        "repeating_symbol",
+        "roi",
+        "valid_line"
+      ]
+    }
+  ]
+}

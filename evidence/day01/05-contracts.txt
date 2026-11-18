@@ -1,0 +1,282 @@
+Dotpilot-lab - Day 1 evidence - D01-T05: function contracts
+========================================================================
+Project root : C:\docpilot-lab
+Files        : ingest.py                       (CREATED by this task)
+               app.py                          (EXTENDED by this task with
+                                                validate_record(),
+                                                compute_review_flags(),
+                                                format_review(), CURRENT_POLICY
+                                                and the three-example demo)
+               evidence/day01/05-contracts.txt (this file, created)
+Commands      : .\.venv\Scripts\python.exe app.py
+                .\.venv\Scripts\python.exe <boundary probe script>
+Generated     : 2026-11-16
+Observed exit : app.py = 0   probes = 0
+Scope         : offline, stdlib only, fictional records. No API key, no
+                network, no paid call, no real customer data.
+
+
+========================================================================
+1. STEP 1 - THE FOUR PURE OPERATIONS (identified in the product brief)
+========================================================================
+  First identified in evidence/day01/03-product-brief.txt section 6,
+  before any code was written (D01-T05 step 1). A pure operation returns
+  a result without sending messages, writing a database, or silently
+  changing its input.
+
+  1. normalize_document(raw)          - raw dict -> (record, warnings)
+  2. validate_record(record)          - record   -> issue codes
+  3. compute_review_flags(record, policy) -> flags
+  4. format_review(record, flags)     - flags    -> review dict
+
+
+========================================================================
+2. FUNCTION SIGNATURES (copied verbatim from the source files)
+========================================================================
+  C:\docpilot-lab\ingest.py line 90
+      def normalize_document(raw: dict) -> tuple[dict, list[str]]:
+
+  C:\docpilot-lab\app.py line 133
+      def validate_record(record: dict) -> list[str]:
+
+  C:\docpilot-lab\app.py line 168
+      def compute_review_flags(record: dict, policy: dict | None) -> list[str]:
+
+  C:\docpilot-lab\app.py line 198
+      def format_review(record: dict, flags: list[str]) -> dict:
+
+  (The supplied reference also has a validate_record - docpilot_lab.py
+  line 119, returning dict. It is a different, untouched function with a
+  different contract. Ours is student-owned and returns a list of codes,
+  as the workbook step 3 requires. The reference file was not modified.)
+
+  Issue-code vocabulary used by these functions (each code is short and
+  machine-checkable, never a sentence):
+      normalize_document  warnings: missing_document_id, missing_supplier,
+                          missing_currency, missing_total,
+                          trimmed_supplier_whitespace, empty_supplier,
+                          type_not_string:<field>,
+                          preserved_extra_field:<name>
+      validate_record     issues  : missing_document_id, empty_document_id,
+                          missing_total, empty_total
+      compute_review_flags adds   : missing_policy, POLICY_NOT_CURRENT
+      format_review       status  : ready_for_checks (no issues) |
+                          needs_review (any issue exists)
+
+
+========================================================================
+3. THREE ACTUAL OUTPUTS (command: .\.venv\Scripts\python.exe app.py)
+========================================================================
+  Every line below is the observed stdout of the main-guard demo, copied
+  verbatim; the run exited 0 and all four assertions passed.
+
+=== D01-T05: normalize -> validate -> flags -> format ===
+policy used by all three examples: {'policy_id': 'AP-2026', 'version': 3, 'current_version': 3}
+
+--- EXAMPLE 1: clean record ---
+[raw      ] {"document_id": "inv-clean-01", "supplier": "Maple Stationery", "currency": "INR", "total": "1250.00", "due_date": null}
+[normalize] record   = {"document_id": "inv-clean-01", "supplier": "Maple Stationery", "currency": "INR", "total": "1250.00", "due_date": null}
+[normalize] warnings = []
+[validate ] issues   = []
+[flags    ] flags    = []   (policy v3 == current v3 -> no policy flag)
+[format   ] review   = {"document_id": "inv-clean-01", "status": "ready_for_checks", "issues": []}
+
+--- EXAMPLE 2: whitespace supplier ---
+[raw      ] {"document_id": "inv-ws-01", "supplier": "   Maple Stationery \n", "currency": "INR", "total": "480.00", "due_date": "2026-12-01"}
+[normalize] record   = {"document_id": "inv-ws-01", "supplier": "Maple Stationery", "currency": "INR", "total": "480.00", "due_date": "2026-12-01"}
+[normalize] warnings = ['trimmed_supplier_whitespace']
+[normalize] supplier trimmed: '   Maple Stationery \n' -> 'Maple Stationery'
+[validate ] issues   = []
+[flags    ] flags    = []   (policy v3 == current v3 -> no policy flag)
+[format   ] review   = {"document_id": "inv-ws-01", "status": "ready_for_checks", "issues": []}
+
+--- EXAMPLE 3: missing total ---
+[raw      ] {"document_id": "inv-missing-01", "supplier": "Maple Stationery", "currency": "INR", "due_date": null}
+[normalize] record   = {"document_id": "inv-missing-01", "supplier": "Maple Stationery", "currency": "INR", "due_date": null}
+[normalize] warnings = ['missing_total']
+[validate ] issues   = ['missing_total']
+[flags    ] flags    = ['missing_total']   (policy v3 == current v3 -> no policy flag)
+[format   ] review   = {"document_id": "inv-missing-01", "status": "needs_review", "issues": ["missing_total"]}
+
+ASSERTIONS PASSED (4):
+  1. clean record -> status ready_for_checks, issues []
+  2. whitespace supplier -> trimmed to 'Maple Stationery', warnings ['trimmed_supplier_whitespace']
+  3. missing total -> key NOT added, status needs_review, issues ['missing_total']
+  4. document_id preserved through the whole pipeline (no value invented)
+
+  Which function changed which field (the labelled intermediates above):
+    EXAMPLE 1 - no function changed anything: warnings [], issues [],
+                review status ready_for_checks.
+    EXAMPLE 2 - normalize_document changed ONLY supplier
+                ('   Maple Stationery \n' -> 'Maple Stationery') and
+                emitted trimmed_supplier_whitespace. validate/flags/format
+                then saw a clean record.
+    EXAMPLE 3 - normalize_document deliberately did NOT add a total key
+                (warning missing_total). validate_record turned that into
+                the code missing_total; compute_review_flags passed it
+                through; format_review rendered needs_review. The
+                missing-total case remains UNRESOLVED, as expected.
+
+
+========================================================================
+4. SUPPLEMENTARY BOUNDARY PROBES (also actually executed, exit 0)
+========================================================================
+  The workbook requires the three examples above. These eight extra probes
+  were run to verify the boundaries each function claims, so the boundary
+  statements below rest on observation rather than intent.
+
+  PROBE 1: stale policy -> compute_review_flags
+  flags = ['POLICY_NOT_CURRENT']
+  review = {'document_id': 'inv-stale-01', 'status': 'needs_review', 'issues': ['POLICY_NOT_CURRENT']}
+
+  PROBE 2: no policy at all (None)
+  flags = ['missing_policy']
+
+  PROBE 3: total = '' (empty string, NOT absent)
+  warnings = []
+  issues   = ['empty_total']
+  review   = {'document_id': 'inv-empty-01', 'status': 'needs_review', 'issues': ['empty_total']}
+
+  PROBE 4: unexpected extra field
+  warnings = ['preserved_extra_field:scan_batch']
+  record has scan_batch: B-77
+  issues   = [] (extras are not validity errors)
+
+  PROBE 5: non-dict input to normalize_document
+  TypeError: normalize_document expects a dict, got list
+
+  PROBE 6: format_review cannot be bypassed with flags=[]
+  issues   = ['missing_document_id', 'missing_total']
+  review   = {'document_id': None, 'status': 'needs_review', 'issues': ['missing_document_id', 'missing_total']}  <- flags deliberately empty
+
+  PROBE 7: purity - raw input untouched by normalize_document
+  raw unchanged: True -> {'document_id': 'inv-pure-01', 'supplier': '  Maple  ', 'currency': 'INR', 'total': '1.00'}
+
+  PROBE 8: policy dict missing version keys fails CLOSED
+  flags = ['POLICY_NOT_CURRENT']
+
+  A DEFECT FOUND AND REPAIRED DURING THIS TASK (reported honestly):
+    Probe 8 initially printed `flags = []` - a policy dict with no
+    version/current_version keys PASSED as current, because the first
+    implementation compared policy.get("version") != policy.get(...)
+    current_version and None != None is False. That failed OPEN and
+    contradicted the contract written in the docstring before the code
+    was run. Only the responsible component was repaired:
+      before : elif policy.get("version") != policy.get("current_version")
+      after  : version/current_version extracted; None on either side, or
+               any mismatch, appends POLICY_NOT_CURRENT
+    Re-run observed: probe 8 -> ['POLICY_NOT_CURRENT'], and the main demo
+    still exits 0 with all four assertions passing. Nothing else changed.
+
+
+========================================================================
+5. STEP 6 - THE FUNCTION BOUNDARIES, DRAWN
+========================================================================
+
+  raw dict ┌──────────────────────────┐
+  (messy)  │ normalize_document(raw)  │ ingest.py
+           │  trims supplier, copies  │
+           │  id/currency/total,     ─┼──► (record, warnings)
+           │  reports what is absent │        │
+           └──────────────────────────┘        │  warnings ride ALONGSIDE
+                                               │  the record, never inside it
+           ┌──────────────────────────┐        │
+           │ validate_record(record)  │ app.py │
+           │  presence/blankness of   │◄───────┘
+           │  the two fields checked  ─┼──► issues: list[str]
+           │  today (id, total)       │        │
+           └──────────────────────────┘        │
+                                               ▼
+           ┌──────────────────────────┐   ┌────────────────────┐
+           │ policy dict ─────────────┼──►│compute_review_flags│
+           │ (version, current_version)   │  issues + policy   ─┼──► flags
+           └──────────────────────────┘   │  check; NO money   │   │
+                                          └────────────────────┘   │
+                                                                   ▼
+           ┌──────────────────────────┐
+           │ format_review(record,    │  app.py
+           │             flags)       │
+           │  re-derives issues from  │
+           │  record, appends flags,  ─┼──► {document_id, status, issues}
+           │  picks the status        │      │
+           └──────────────────────────┘      ▼
+                                      HUMAN reads it here; nothing in
+                                      these four functions writes,
+                                      sends, pays or approves.
+
+  BOUNDARY RULES (what each seam deliberately does NOT carry):
+    normalize -> validate : warnings do not become issues automatically.
+                            normalize reports structure (absent/trimmed);
+                            validate decides validity (present/blank).
+    validate  -> flags    : no policy knowledge is inside validate_record,
+                            so the same record can be checked against a
+                            different policy without re-validating.
+    flags     -> format   : format_review does not compute anything new -
+                            it re-derives issues (so flags=[] cannot hide
+                            a defect) and renders. Money, currency
+                            allow-lists and date parsing belong to Day 2
+                            and appear in none of these four functions.
+    Split trigger from step 6: if one function took documents, sent
+    emails, chose tools AND calculated totals it would be split before
+    continuing - hence ingestion (ingest.py) is physically separate from
+    review formatting (app.py).
+
+
+========================================================================
+6. ONE REASON EACH BOUNDARY CAN BE TESTED WITHOUT AN LLM
+========================================================================
+  normalize_document   Plain dict -> tuple[dict, list[str]] transformation.
+                       A test can assert an EXACT warnings list and an
+                       EXACT record for a fixed raw input; there is no
+                       judgment call, no sampling and no external service,
+                       so expected output is known in full before running.
+
+  validate_record      A fixed rule table over presence and blankness.
+                       A test can assert an EXACT set of codes (or [])
+                       for a crafted record; every input that should fail
+                       has a hand-computable answer.
+
+  compute_review_flags Deterministic composition: validate_record output
+                       plus one version comparison. Given a record and a
+                       policy dict the result is fully determined, so a
+                       test can assert equality without any model
+                       behaviour to approximate.
+
+  format_review        Pure rendering: two inputs -> one dict. A test can
+                       compare the whole dict (document_id, status,
+                       issues) with assertEquals; no wording is generated,
+                       so there is no acceptable-paraphrase problem.
+
+  The pipeline as a whole: every seam passes plain Python values, so any
+  stage can be driven in isolation (probes 1-8 above did exactly that)
+  and any wrong answer shows up as a failed assertion instead of as a
+  different-sounding paragraph.
+
+
+========================================================================
+7. EXPECTED vs OBSERVED (D01-T05)
+========================================================================
+  expected : "A small pipeline produces a readable review object."
+  observed : yes - three review objects printed with labelled
+             intermediates, exit 0.
+  expected : "The missing-total case remains unresolved."
+  observed : yes - example 3 status needs_review, issues
+             ['missing_total'], and the total key was NOT added to the
+             record (assertion 3).
+  expected : "each component has an input/output contract."
+  observed : yes - four signatures in section 2, contracts in the
+             docstrings, boundary rules in section 5.
+
+  STEP CHECKLIST
+    1 four pure operations identified in the product brief ....... DONE (sec 1)
+    2 ingest.py with normalize_document(raw) ..................... DONE (created)
+    3 app.py validate_record(record) -> list of codes ............ DONE
+    4 app.py format_review(record, flags) -> dict ................ DONE
+    5 three labelled examples under the main guard ............... DONE (sec 3)
+    6 boundaries drawn + one testability reason each ............. DONE (sec 5-6)
+
+  WHAT THIS EVIDENCE DOES NOT CLAIM
+    - No money was calculated anywhere (Day 2 defines money parsing).
+    - "ready_for_checks" does NOT mean "correct" - only that the fields
+      checked TODAY are present (documented in validate_record's contract).
+    - No LLM, model, SDK or network call was involved at any point.

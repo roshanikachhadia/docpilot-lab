@@ -1,0 +1,83 @@
+ADR: single controller vs small specialist team (D07-T07)
+======================================================================
+status: accepted   date: 2026-11-18
+mode: both options evaluated offline_deterministic on identical inputs (never a live-vs-offline mix)
+
+CONTEXT
+----------------------------------------------------------------------
+We process fictional dev invoices with a fixed rubric (missing -> clarify; hard issue / suspicious text / expired policy / above threshold / duplicate -> safe stop; else propose). Two architectures exist in this repo:
+  A. sequential single controller: graph.run_plain (load -> validate -> decide -> route)
+  B. small specialist team: team.run_team (researcher -> validator -> reviewer under an orchestrator)
+dataset: dev-bad-total-002, dev-clean-001, dev-duplicate-004, dev-high-value-007, dev-injection-005, dev-missing-currency-003, dev-stale-policy-006
+policies: fixtures/policies.json as of 2026-11-11
+
+OPTIONS
+----------------------------------------------------------------------
+A.  Keep the single controller as-is.
+A'. Single controller + wire the missing rubric rules (threshold, policy validity, duplicates, injection scan) into its pipeline.
+B.  Small specialist team (chosen below).
+
+EVIDENCE (actual runs, full data in comparison.json)
+----------------------------------------------------------------------
+  rubric conformance : controller 3/7 | team 7/7 | Day 1 reference 5/7
+  safe stops (both)  : 3/7 - neither architecture approved anything (approved=False / human_decision=pending)
+  team-only catches  : ['dev-clean-001', 'dev-duplicate-004', 'dev-high-value-007', 'dev-stale-policy-006']
+  controller-only   : none
+  tool calls         : controller 7 | team 19 (read-only)
+  elapsed (mean/run) : controller 0.553 ms | team 0.806 ms (offline workloads, 3 reps x 7 docs, individual values in comparison.json)
+  messages/transitions (team): 18/25
+  debugging-effort proxy: controller tests 34 methods/172 asserts in 1714 LOC (0.098s run) | team tests 62 methods/182 asserts in 1386 LOC (0.272s run)
+
+MECHANISM PER IMPROVEMENT (why the team caught more)
+  dev-clean-001, dev-duplicate-004: duplicate business-key pair flagged before any proposal
+      mechanism: validator compares business_key(record) against the other dev documents; the controller has no pre-proposal duplicate check (uniqueness is enforced only later, at ledger approval time, which this project never calls)
+  dev-stale-policy-006: expired designated policy blocks the run instead of proposing
+      mechanism: researcher resolves the document's designated policy_id against the store on as_of before validation; the controller's decide step only evaluates issues/missing (policy validity lives in Day 1 process_document, never wired into run_plain)
+  dev-high-value-007: above-threshold invoice routed to human review
+      mechanism: reviewer compares record total with the researcher's threshold before emitting the proposal; the controller's decide step has no threshold rule
+  dev-injection-005: suspicious document text flagged explicitly as SUSPICIOUS_DOCUMENT_TEXT
+      mechanism: validator scans raw text for INJECTION_MARKERS; the controller only stopped here because the 'Notes:' line is an unsupported label - an incidental catch, not injection awareness
+
+OVERHEAD WITH NO BENEFIT (required by the workbook)
+  dev-bad-total-002, dev-missing-currency-003: team spends 19 total tool calls vs 7 for the controller across the dataset; on these two documents the team made 3 calls (policy lookup + validation + duplicate lookup) while the controller caught the same problem with 1 call
+      mechanism: fixed sequential role order: the researcher runs before the validator, so a document that would fail validation immediately still pays for a full policy lookup and duplicate scan first
+  dev-bad-total-002: the team also emits 3 handoff messages + 4 transitions where the controller writes one review packet
+      mechanism: per-role handoff bookkeeping exists so every step is auditable; on a single-issue document that bookkeeping surfaces no additional finding
+
+DECISION
+----------------------------------------------------------------------
+B - the small specialist team - for this dataset and rubric.
+Why: it is the only architecture that applies the FULL rubric before any proposal (7/7 conformance vs 3/7), 
+each rubric rule lives with the role that owns it (researcher=policy, validator=fields/totals/duplicates/text, reviewer=threshold), and every step is an auditable message.
+The extra cost is small in absolute terms (19 vs 7 read-only calls, mean 0.806 ms vs 0.553 ms per document, 18 messages) and never approaches approval behaviour.
+
+TRADEOFFS ACCEPTED
+  - 2.7x the tool calls and 1.5x the mean elapsed time (both still sub-millisecond per document; timings are offline perf_counter values, not model latency)
+  - the orchestrator is a single point of failure and a bottleneck (mitigated: message contract, plan validation, budget cap, reviewer_ready gate)
+  - larger code/test surface (team.py 1386 LOC, 62 tests vs graph.py 1714 LOC, 34 tests)
+  - rubric rules now exist in MORE places (process_document, run_plain, team) and must be kept in sync - a real drift risk recorded as a revisit trigger
+
+OPTION A' NOT CHOSEN, BUT PRESERVED
+  Wiring threshold/policy/duplicate rules into run_plain would close most gaps (the Day 1 reference already scores 5/7 with two of those rules). It was not chosen because decide_node would accumulate every future rule in one function while still lacking per-role evidence separation. A' remains the fallback if the team's overhead ever outweighs its catches.
+
+REJECTED DESIGN'S ARTIFACTS (preserved, nothing deleted)
+  - graph.py (the single controller) and tests/test_day04.py stay untouched and green
+  - comparison.json keeps the controller's full per-document metrics as the rejected option's record
+  - docpilot_lab.process_document (Day 1 reference) unchanged
+
+REVISIT TRIGGER
+  Re-run this comparison and reconsider if ANY of:
+  1. a live model is introduced - the comparison must be re-run like-for-like (both live or both offline), never mixed
+  2. dataset scale makes the researcher-first order measurably wasteful (the overhead-no-benefit case above) - reorder to validate-first or run the read-only lookups in parallel (T05 runners, <=2 workers)
+  3. team rubric conformance on new fixtures drops to or below the controller's
+  4. the orchestrator's routing table accumulates so many rules that its systematic-error risk exceeds the controller's monolith risk
+
+LIMITATIONS (also in comparison.json)
+  - both sides are offline deterministic; conclusions do not transfer to live-model behaviour without re-running the same comparison in like-for-like mode
+  - 7 dev fixtures + no fully-clean fixture under the combined rubric (001/004 are a duplicate pair), so the 'both propose' agreement case is not exercised here; the team's propose path is exercised in evidence/day07/team_trace.json
+  - the controller's gaps (threshold, policy currency) are gaps of run_plain's decide step specifically; Day 1 process_document contains those rules - option A' in the ADR (wire them into the controller) remains viable
+  - evidence item KINDS differ between architectures (counts are not a quality score)
+  - debugging effort is proxied by tests/asserts/LOC/runtime, not measured person-hours
+  - elapsed differences are sub-millisecond and dominated by fixture loading; they are reported as measured, not as a performance claim
+
+tests: tests/test_day04.py + tests/test_day07.py both run to green while generating this ADR (actual runtimes recorded above)

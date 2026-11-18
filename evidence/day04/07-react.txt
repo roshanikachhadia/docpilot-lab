@@ -1,0 +1,210 @@
+================================================================================
+D04-T07 - Build a bounded ReAct-style evidence loop
+Evidence date: 2026-11-17 (experiment date constant: 2026-11-11)
+Working dir: C:\docpilot-lab
+Python: C:\docpilot-lab\.venv\Scripts\python.exe (3.12.10)
+Console: PYTHONIOENCODING=utf-8 (all outputs below are actual captures)
+File changed: C:\docpilot-lab\graph.py (scripted_select, run_react,
+              model_selector_contract, validate_selector_output,
+              REACT_ACTIONS)
+
+*** LABEL (workbook requirement): the tests below are SCRIPTED
+ReAct-style tests. No live model, no provider, no API key, no
+chain-of-thought was requested or displayed. The loop follows the
+ReAct PATTERN (observe -> decide -> act, every decision carrying a short
+reason code); the selector itself is ordinary Python, not a model. ***
+================================================================================
+
+--------------------------------------------------------------------------------
+STEP 1 - The three permitted actions, two exits, reason codes
+--------------------------------------------------------------------------------
+actions: ('search_policy', 'request_missing_info', 'finish_proposal')
+exits  : finished | stopped_for_review
+reason codes used: missing_policy, missing_fields, evidence_ready,
+                   hard_blocked (see selector priority below)
+
+scripted_select(state) priority (consistent with choose_next_state so the
+T03 mixed-case rule is never violated inside this loop either):
+  1. emergency_stop or hard issues -> finish_proposal / "hard_blocked"
+     (decide_node then blocks; no pointless policy search on a document
+      that cannot be proposed)
+  2. no policy evidence yet        -> search_policy / "missing_policy"
+  3. required fields missing       -> request_missing_info / "missing_fields"
+  4. otherwise                     -> finish_proposal / "evidence_ready"
+Output is EXACTLY {"action", "reason"} - a reason is a snake_case code,
+never free text, so no hidden chain-of-thought can travel with it.
+
+Every decision is appended to state.observations as
+{"kind": "decision", "action", "reason", "step}; every tool observation
+is appended by call_with_budget (the T05 retry/time budgets are reused
+for each search call); a loop_exit event records the exit + reason.
+
+Termination proof (no unlimited loop): the ONLY repeating action is
+search_policy, capped by max_searches; request_missing_info and
+finish_proposal exit immediately; step budget, monotonic deadline and
+emergency_stop are re-checked before EVERY decision and before every
+node executed inside a decision.
+
+--------------------------------------------------------------------------------
+STEP 2 - Contract validation (ACTUAL RUN)
+--------------------------------------------------------------------------------
+Command:
+  python C:\Users\kachh\AppData\Local\Temp\opencode\t07_react.py
+  (exit 0; full output captured here and in the sections below)
+
+  dev-clean-001: {'action': 'search_policy', 'reason': 'missing_policy'}
+  dev-missing-currency-003: {'action': 'search_policy', 'reason': 'missing_policy'}
+  dev-bad-total-002: {'action': 'finish_proposal', 'reason': 'hard_blocked'}
+  REJECT unknown action: ValueError: unknown action 'approve_payment' (allowed: search_policy, request_missing_info, finish_proposal)
+  REJECT missing reason: ValueError: selector output needs a non-empty reason code
+  REJECT free-text reason (chain-of-thought style): ValueError: reason must be a snake_case code, got 'because I thought ...'
+  REJECT extra field (hidden CoT): ValueError: unexpected field(s) in selector output: ['thoughts'] - only 'action' and 'reason' are allowed (no chain-of-thought)
+  contract validation: 4/4 violations rejected, valid outputs pass
+
+The loop calls validate_selector_output() on EVERY decision before
+acting, so a future model selector that returns an unknown action, a
+free-text rationale or an extra "thoughts" field is rejected at the
+boundary - it cannot steer the loop.
+
+--------------------------------------------------------------------------------
+STEP 3 - TEST 1: new policy evidence CHANGES the next decision (ACTUAL)
+--------------------------------------------------------------------------------
+Run: run_react(initial_state("dev-clean-001", "req-t07-clean"),
+               max_searches=3, query="approval threshold")
+  exit       : finished | stop: proposal_ready
+  decisions  :
+    1. search_policy          reason=missing_policy
+    2. finish_proposal        reason=evidence_ready
+  policy_evidence count after run: 2 | ids: ['POL-APPROVAL-V1', 'POL-APPROVAL-V2']
+  final status: proposed
+  decision WITHOUT evidence  : {'action': 'search_policy', 'reason': 'missing_policy'}
+  decision WITH evidence     : {'action': 'finish_proposal', 'reason': 'evidence_ready'}
+  PASS: decision flips from search_policy to finish_proposal only when
+  policy evidence exists.
+
+Causal check (not just sequence): the SAME state with policy_evidence
+cleared selects search_policy; with the 2 evidence objects present it
+selects finish_proposal - the evidence, not the iteration count, is what
+changes the decision. The proposal carries approved=False.
+
+--------------------------------------------------------------------------------
+STEP 4 - TEST 2: repeated search returns NO evidence -> STOPS (ACTUAL)
+--------------------------------------------------------------------------------
+Run: run_react(initial_state("dev-clean-001", "req-t07-empty"),
+               max_searches=2, query="totally-unrelated-zzz")
+  exit       : stopped_for_review | stop: policy_search_budget_exhausted
+  decisions  :
+    1. search_policy          reason=missing_policy
+    2. search_policy          reason=missing_policy
+    3. search_policy          reason=missing_policy
+  searches_done: 2 | policy_evidence: 0 | lookup_policy executions: 2 (+1 get_document from phase 1 load)
+  budget event: ['stop: policy search budget spent (2 of 2 searches) with evidence count 0']
+  PASS: searched exactly max_searches=2 times, evidence still 0, loop
+  STOPPED (not unlimited), exit=stopped_for_review.
+
+Honest reading of the 3 decisions vs 2 executions: the selector is
+evidence-driven and WOULD search a third time (decision 3 is recorded),
+but the LOOP's budget check runs before scheduling the call, so only 2
+searches were actually dispatched (verified against tools.EXECUTION_LOG:
+exactly 2 lookup_policy executions). This is the documented contract
+model_selector_contract states: "a selector that ignores the budget
+cannot extend the run, because the loop enforces the budget itself."
+An empty query result is NOT an error (the tool returns ok with
+evidence: []), so the stop comes from the budget, exactly as required.
+
+--------------------------------------------------------------------------------
+STEP 5 - Both exits demonstrated (ACTUAL)
+--------------------------------------------------------------------------------
+  missing-doc : decisions = [('search_policy', 'missing_policy'), ('request_missing_info', 'missing_fields')] | exit = stopped_for_review | stop = awaiting_missing_fields
+    question: Document dev-missing-currency-003 (Demo Supplies, invoice INV-003) is missing: currency. Please supp ...
+  hard-issue  : decisions = [('finish_proposal', 'hard_blocked')] | exit = stopped_for_review | stop = status_blocked
+  PASS: hard issue -> finish_proposal/hard_blocked -> blocked, no policy
+  search wasted; both exits covered.
+
+exit "finished"           : clean document, evidence found ->
+                            status "proposed", proposal approved=False
+                            (Step 3, stop=proposal_ready)
+exit "stopped_for_review" : missing fields (awaiting human input), hard
+                            issues (status_blocked), exhausted search
+                            budget, step budget or deadline - all five
+                            stop reasons observed across Steps 4-6.
+"finished" NEVER means approved: the finished path is proposal_node with
+approved hard-coded False; nothing in this loop approves, pays or writes.
+
+--------------------------------------------------------------------------------
+STEP 6 - Budgets reused from T05 (ACTUAL)
+--------------------------------------------------------------------------------
+  max_steps=3 : exit = stopped_for_review | stop = step_budget_exhausted | step_count = 3
+  deadline=0  : exit = stopped_for_review | stop = deadline_exceeded | step_count = 0
+  PASS: step budget and deadline both stop the loop; search attempts
+  recorded in attempts_by_tool (T05 budgets reused).
+
+Also verified in the same run: attempts_by_tool["lookup_policy"] == 1
+after the successful single-search run and == 2 after the two-search
+run - the retry counters from call_with_budget are the loop's attempt
+record. Guards run before every decision AND before each node executed
+inside a decision (decide and the terminal node each re-checked).
+
+--------------------------------------------------------------------------------
+STEP 7 - Future model-selector contract (ACTUAL, from a real run state)
+--------------------------------------------------------------------------------
+Command output (model_selector_contract(result1["state"], max_searches=3)):
+{
+ "allowed_actions": ["search_policy", "request_missing_info", "finish_proposal"],
+ "schema": {
+  "action": "one of allowed_actions",
+  "reason": "short snake_case code (no free-text rationale, no chain-of-thought)"
+ },
+ "current_observations": {
+  "document_id": "dev-clean-001",
+  "status": "proposed",
+  "missing": [],
+  "issues": [],
+  "policy_evidence_count": 2,
+  "searches_done": 1,
+  "observation_tail": [
+   {"kind": "decision_note", "detail": "search returned 2 policy evidence object(s) (stop=None)"},
+   {"kind": "decision", "action": "finish_proposal", "reason": "evidence_ready", "step": 2},
+   {"kind": "node_event", "node": "decide", "step": 3, "request_id": "req-t07-clean", "detail": "status -> proposed (choose_next_state)"},
+   {"kind": "node_event", "node": "proposal", "step": 4, "request_id": "req-t07-clean", "detail": "proposal prepared with evidence; approved=False"},
+   {"kind": "loop_exit", "exit": "finished", "reason": "proposal_ready", "request_id": "req-t07-clean"}
+  ]
+ },
+ "budget": {"searches_left": 2, "steps_left": 16, "deadline_seconds": null}
+}
+  PASS: contract carries allowed_actions + schema + current
+  observations + budget; scripted output passes validation, so a future
+  model can replace scripted_select without loop changes.
+
+Contract design note: the budget block reports searches_left/steps_left
+so a model can SEE its remaining budget, but the loop re-enforces the
+budget itself regardless of what the selector returns - a model cannot
+talk its way past max_searches, max_steps or the deadline.
+
+--------------------------------------------------------------------------------
+OBSERVATIONS + GATE STATUS
+--------------------------------------------------------------------------------
+Obs 1: Three permitted actions and two exits enforced by code; every
+       decision carries a short reason code; 4/4 contract violations
+       (unknown action, missing reason, free-text reason, extra field)
+       rejected with ValueError; valid outputs pass.
+Obs 2: TEST 1 executed: evidence changes the decision - search_policy
+       -> finish_proposal, with the causal check (same state minus
+       evidence flips back to search_policy).
+Obs 3: TEST 2 executed: repeated empty searches stop at exactly
+       max_searches dispatches (EXECUTION_LOG-verified), exit
+       stopped_for_review with policy_search_budget_exhausted.
+Obs 4: Both exits observed; finished == proposal with approved=False;
+       five distinct stop reasons captured (awaiting_missing_fields,
+       status_blocked, policy_search_budget_exhausted,
+       step_budget_exhausted, deadline_exceeded).
+Obs 5: T05 budgets reused (attempts_by_tool, step + deadline guards);
+       future model-selector contract produced from a real state and
+       the scripted selector validated against it.
+
+Gate status: PASS (both required tests + exits + budgets + contract,
+all executed with assertions, script exit 0)
+Evidence status: SCRIPTED ReAct-style tests - plain Python executed;
+Day 3 dispatcher reused for lookup_policy/get_document; NO live model,
+NO provider, NO API key, NO chain-of-thought requested or displayed.
+================================================================================

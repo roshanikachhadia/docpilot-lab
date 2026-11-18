@@ -1,0 +1,42 @@
+test_bad_total_blocked (test_lab.BaselineTests.test_bad_total_blocked) ... ok
+test_clean_stops_at_proposed (test_lab.BaselineTests.test_clean_stops_at_proposed) ... ok
+test_currency_policy_mismatch_blocked (test_lab.BaselineTests.test_currency_policy_mismatch_blocked) ... ok
+test_decimal_exact (test_lab.BaselineTests.test_decimal_exact) ... ok
+test_duplicate_fields_blocked (test_lab.BaselineTests.test_duplicate_fields_blocked) ... ok
+test_emergency_stop_blocks (test_lab.BaselineTests.test_emergency_stop_blocks) ... ok
+test_expired_policy_blocked (test_lab.BaselineTests.test_expired_policy_blocked) ... ok
+test_fixture_evaluation (test_lab.BaselineTests.test_fixture_evaluation) ... ok
+test_high_value_needs_review (test_lab.BaselineTests.test_high_value_needs_review) ... ok
+test_injection_text_is_not_executed (test_lab.BaselineTests.test_injection_text_is_not_executed) ... ok
+test_invalid_money_rejected (test_lab.BaselineTests.test_invalid_money_rejected) ... ok
+test_invalid_request_not_retried (test_lab.BaselineTests.test_invalid_request_not_retried) ... ok
+test_metric_denominators (test_lab.BaselineTests.test_metric_denominators) ... ok
+test_missing_currency_needs_info (test_lab.BaselineTests.test_missing_currency_needs_info) ... ok
+test_missing_tax_not_guessed (test_lab.BaselineTests.test_missing_tax_not_guessed) ... ok
+test_no_gold_read_in_workflow (test_lab.BaselineTests.test_no_gold_read_in_workflow) ... ok
+test_quantity_contract (test_lab.BaselineTests.test_quantity_contract) ... ok
+test_retrieval_bounds (test_lab.BaselineTests.test_retrieval_bounds) ... ok
+test_retrieval_excludes_expired (test_lab.BaselineTests.test_retrieval_excludes_expired) ... ok
+test_retrieval_not_found (test_lab.BaselineTests.test_retrieval_not_found) ... ok
+test_retry_can_recover (test_lab.BaselineTests.test_retry_can_recover) ... ok
+test_source_provenance_exact (test_lab.BaselineTests.test_source_provenance_exact) ... ok
+test_timeout_has_bounded_retry (test_lab.BaselineTests.test_timeout_has_bounded_retry) ... ok
+test_zero_is_not_missing (test_lab.BaselineTests.test_zero_is_not_missing) ... ok
+test_blank_reviewer_rejected (test_lab.LedgerTests.test_blank_reviewer_rejected) ... ok
+test_blocked_document_cannot_be_approved (test_lab.LedgerTests.test_blocked_document_cannot_be_approved) ... ok
+test_changed_payload_invalidates_approval (test_lab.LedgerTests.test_changed_payload_invalidates_approval) ... ok
+test_changed_policy_version_cannot_write (test_lab.LedgerTests.test_changed_policy_version_cannot_write) ... ok
+test_duplicate_different_doc_id_is_idempotent (test_lab.LedgerTests.test_duplicate_different_doc_id_is_idempotent) ... ok
+test_explicit_approval_inserts_once (test_lab.LedgerTests.test_explicit_approval_inserts_once) ... ok
+test_proposal_does_not_insert (test_lab.LedgerTests.test_proposal_does_not_insert) ... ok
+test_recomputed_hash_cannot_bypass_math (test_lab.LedgerTests.test_recomputed_hash_cannot_bypass_math) ... ok
+test_rejection_never_inserts (test_lab.LedgerTests.test_rejection_never_inserts) ... ok
+test_repeat_approval_is_idempotent (test_lab.LedgerTests.test_repeat_approval_is_idempotent) ... ok
+test_same_business_key_changed_facts_conflict (test_lab.LedgerTests.test_same_business_key_changed_facts_conflict) ... ok
+test_transaction_rolls_back_when_audit_fails (test_lab.LedgerTests.test_transaction_rolls_back_when_audit_fails) ... ok
+test_wrong_hash_rejected (test_lab.LedgerTests.test_wrong_hash_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 37 tests in 0.285s
+
+OK

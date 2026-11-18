@@ -1,0 +1,470 @@
+================================================================================
+D02-T08 - Assemble an inspectable review packet
+Evidence date: 2026-11-16 (experiment date constant: 2026-11-11)
+Working dir: C:\docpilot-lab   PYTHONIOENCODING=utf-8
+================================================================================
+
+IMPLEMENTED (app.py, standard library only)
+  FICTIONAL_MISMATCH_DOC      - main packet document (exercises the warning
+                                total_mismatch: states 700.00, computes 708.00)
+  FICTIONAL_MISSING_TAX_DOC   - variant whose tax line is missing (the
+                                specific-question demonstration)
+  PO_TRAINING_DOC + PO_LABELS + extract_po_text() + build_po_packet()
+                              - the INDEPENDENT purchase-order packet
+  assemble_review_packet()    - pipeline result + "questions" (specific
+                                questions derived from unresolved issues)
+  print_review_packet()       - compact summary FOLLOWED by the JSON
+  run_extraction_pipeline() extended with stated_total and
+  arithmetic_inputs (quote + observed char-span locator each)
+  tests/test_day02.py: 6 new packet tests (30 Day-2 tests total)
+
+--------------------------------------------------------------------------------
+1. THE FINAL PACKET (verbatim output of the packet-only artifact;
+   produced by python t08_packet_only.py -> t08_packet_only.txt, UTF-8)
+--------------------------------------------------------------------------------
+--- INVOICE REVIEW PACKET (main) ---
+document : doc-t08-main    status: needs_review
+source text (char-span offsets below refer to this text):
+  | Vendor: Maple Stationery
+  | Invoice: INV-1001
+  | Currency: INR
+  | Item: Notebook | 2 | 250.00
+  | Item: Pen Set | 1 | 100.00
+  | Tax: 108.00
+  | Total: 700.00
+unresolved issues (1): total_mismatch
+  link -> source evidence for Total: quote '700.00' at char_span[131:137] @ (in-memory text, no file)
+stated_total (source fact)  : 700.00
+computed_total (derived)    : 708.00
+total_mismatch              : True
+arithmetic inputs:
+  - line_item:Notebook: {'quantity': '2', 'unit_price': '250.00'}  quote 'Notebook | 2 | 250.00' @ char_span[63:84]
+  - line_item:Pen Set: {'quantity': '1', 'unit_price': '100.00'}  quote 'Pen Set | 1 | 100.00' @ char_span[91:111]
+  - tax: 108.00  quote '108.00' @ char_span[117:123]
+  formula: sum(quantity * unit_price) + tax (exact Decimal, fictional lab contract)
+questions for the reviewer:
+  ? Which total is correct: the stated '700.00' or the computed '708.00'? Compare both against the original document and confirm with the vendor.
+JSON:
+{
+  "document_id": "doc-t08-main",
+  "normalized_fields": {
+    "vendor": "Maple Stationery",
+    "invoice_number": "INV-1001",
+    "currency": "INR",
+    "tax": "108.00",
+    "total": "700.00",
+    "lines": [
+      { "description": "Notebook", "quantity": "2", "unit_price": "250.00" },
+      { "description": "Pen Set",  "quantity": "1", "unit_price": "100.00" }
+    ]
+  },
+  "field_evidence": [
+    { "field": "vendor", "value": "Maple Stationery", "document_id": "doc-t08-main",
+      "locator": { "kind": "char_span", "start": 8,  "end": 24,  "source_path": null },
+      "quote": "Maple Stationery" },
+    { "field": "invoice_number", "value": "INV-1001", "document_id": "doc-t08-main",
+      "locator": { "kind": "char_span", "start": 34, "end": 42,  "source_path": null },
+      "quote": "INV-1001" },
+    { "field": "total", "value": "700.00", "document_id": "doc-t08-main",
+      "locator": { "kind": "char_span", "start": 131, "end": 137, "source_path": null },
+      "quote": "700.00" }
+  ],
+  "computed_values": {
+    "stated_total": "700.00",
+    "computed_total": "708.00",
+    "total_mismatch": true,
+    "arithmetic_inputs": [
+      { "name": "line_item:Notebook", "value": { "quantity": "2", "unit_price": "250.00" },
+        "quote": "Notebook | 2 | 250.00",
+        "locator": { "kind": "char_span", "start": 63, "end": 84, "source_path": null } },
+      { "name": "line_item:Pen Set", "value": { "quantity": "1", "unit_price": "100.00" },
+        "quote": "Pen Set | 1 | 100.00",
+        "locator": { "kind": "char_span", "start": 91, "end": 111, "source_path": null } },
+      { "name": "tax", "value": "108.00", "quote": "108.00",
+        "locator": { "kind": "char_span", "start": 117, "end": 123, "source_path": null } }
+    ]
+  },
+  "issues": [ "total_mismatch" ],
+  "status": "needs_review",
+  "questions": [
+    "Which total is correct: the stated '700.00' or the computed '708.00'? Compare both against the original document and confirm with the vendor."
+  ]
+}
+
+--- INVOICE REVIEW PACKET (missing tax) ---
+document : doc-t08-notax    status: needs_review
+source text (char-span offsets below refer to this text):
+  | Vendor: Maple Stationery
+  | Invoice: INV-1002
+  | Currency: INR
+  | Item: Notebook | 2 | 250.00
+  | Total: 590.00
+unresolved issues (1): tax_missing_for_total
+stated_total (source fact)  : 590.00
+computed_total (derived)    : None
+total_mismatch              : None
+arithmetic inputs:
+  - line_item:Notebook: {'quantity': '2', 'unit_price': '250.00'}  quote 'Notebook | 2 | 250.00' @ char_span[63:84]
+  arithmetic: NOT run - a required input is missing (see issues/questions)
+questions for the reviewer:
+  ? Provide the missing tax amount or an explicit zero-tax statement.
+(JSON: field_evidence vendor/invoice_number/total all verified,
+ "tax": null, "issues": ["tax_missing_for_total"], "status": "needs_review",
+ "questions": ["Provide the missing tax amount or an explicit zero-tax
+ statement."]; full JSON printed by python app.py and reproducible with
+ t08_packet_only.py)
+
+--- PURCHASE ORDER REVIEW PACKET ---
+document : doc-t08-po    status: ready
+source text (char-span offsets below refer to this text):
+  | Vendor: Maple Stationery
+  | PO: PO-1001
+  | Currency: INR
+  | Item: Chair | 4 | 1250.00
+  | Delivery date: 2026-12-05
+  | Total: 5000.00
+unresolved issues: (none)
+stated_total (source fact)  : 5000.00
+computed_total (derived)    : 5000.00
+total_mismatch              : False
+arithmetic inputs:
+  - line_item:Chair: {'quantity': '4', 'unit_price': '1250.00'}  quote 'Chair | 4 | 1250.00' @ char_span[57:76]
+  formula: sum(quantity * unit_price), tax NOT applied (purchase order)
+JSON (key parts; full JSON in t08_packet_only.txt):
+  "normalized_fields": { "vendor": "Maple Stationery", "po_number": "PO-1001",
+    "currency": "INR", "tax": null, "total": "5000.00",
+    "delivery_date": "2026-12-05", "lines": [...] }
+  "field_evidence": vendor (char_span[8:24]), po_number (char_span[29:36]),
+    total (char_span[110:117]) - each with quote, document_id "doc-t08-po",
+    source_path null; all verify clean
+  "computed_values": { stated_total "5000.00", computed_total "5000.00",
+    total_mismatch false, formula "... tax NOT applied (purchase order)" }
+  "issues": [], "status": "ready", "questions": []
+
+Requirement mapping (step 1):
+  document_id / normalized_fields / field_evidence / computed_values /
+  issues / status  - all six keys present, plus "questions" (step 2:
+  missing information written as a specific question, not a bare code).
+  The main document exercises a WARNING: status needs_review with
+  total_mismatch.
+
+Requirement mapping (step 2):
+  - stated_total and computed_total shown SEPARATELY (700.00 vs 708.00;
+    never merged, stated never overwritten)
+  - arithmetic inputs included WITH provenance references (each input has
+    its source quote and observed char-span locator)
+  - missing input -> specific question: "Provide the missing tax amount
+    or an explicit zero-tax statement." (missing-tax variant above; tax
+    is never assumed zero - computed_total stays None)
+
+Requirement mapping (step 3): compact human-readable summary first, then
+the JSON of the whole packet. From the packet alone a reviewer can
+identify the document (id + source text), the unresolved issue
+(total_mismatch + link) and the evidence (quotes + spans) without
+reading internal code.
+
+--------------------------------------------------------------------------------
+2. COLD-READER TEST (step 4) - hide the code, open ONLY the packet
+--------------------------------------------------------------------------------
+Method: the packet-only artifact (t08_packet_only.txt) was produced and
+read as the ONLY input; the answers below were formed from that file
+alone. (Honesty: same session, same author - a genuine second-person
+read was not available; mitigation: answers must appear in the packet
+text, and two gaps found this way were FIXED, not explained away.)
+
+THE THREE QUESTIONS AND THEIR ANSWERS (final packet):
+  Q1 Where did the total come from?
+     A: Two totals, both visible with provenance:
+        - stated_total 700.00 is a SOURCE FACT: the source text line
+          "Total: 700.00", evidenced by quote '700.00' at
+          char_span[131:137] of the printed source text.
+        - computed_total 708.00 is DERIVED by the printed formula
+          sum(quantity * unit_price) + tax from three inputs, each with
+          its own quote and span: Notebook 2 x 250.00 [63:84],
+          Pen Set 1 x 100.00 [91:111], tax 108.00 [117:123].
+        (arithmetic: 500.00 + 100.00 + 108.00 = 708.00 - checkable from
+         the packet itself)
+  Q2 Did the arithmetic match?
+     A: No. total_mismatch = True; stated 700.00 vs computed 708.00
+        (an 8.00 disagreement). Both values remain visible; neither
+        replaced the other.
+  Q3 What remains unknown?
+     A: Which total is correct. The packet states it as the question:
+        "Which total is correct: the stated '700.00' or the computed
+        '708.00'? Compare both against the original document and confirm
+        with the vendor." - i.e. the unknown includes the NEXT
+        INFORMATION NEEDED, not just a flag.
+        (missing-tax variant: unknown = the tax amount; question asks
+        for the amount OR an explicit zero-tax statement.)
+
+GAPS FOUND BY THE COLD READ (step 4: improve the packet, do not add a
+confident sentence) - BEFORE/AFTER:
+  Gap 1: char_span[131:137] was unexplained - the reader could not tell
+    WHICH text the offsets index (source_path was null only deep in the
+    JSON). FIX: the link line now ends "@ (in-memory text, no file)".
+  Gap 2: the reader never saw the SOURCE DOCUMENT itself, so a quote
+    like '700.00' had no visible context ("Total: 700.00" line).
+    FIX: the summary now prints the full source text under the header,
+    labelled "char-span offsets below refer to this text".
+  Cosmetic: the PO formula had a double space; now "sum(quantity *
+    unit_price), tax NOT applied (purchase order)".
+  AFTER the fixes the three answers above are each answerable from the
+  packet text alone (verified by re-reading the final artifact).
+  Regression after the fixes: python -m unittest tests.test_day02 ->
+  Ran 30 tests, OK, exit 0; python app.py -> exit 0.
+
+--------------------------------------------------------------------------------
+3. BREAK-IT (workbook breakIt): hide the issue list, show only "Looks good"
+--------------------------------------------------------------------------------
+  Command: python t08_breakit.py
+
+  BREAK-IT VERSION (issue list hidden):
+  document : doc-t08-main
+  Looks good
+
+  WHAT IS LOST (same calculations underneath - nothing changed):
+    - the document is routed to review (status needs_review) - hidden
+    - the single unresolved issue (total_mismatch) - hidden
+    - stated 700.00 vs computed 708.00 (an 8.00 disagreement) - hidden
+    - the evidence link to the source line 'Total: 700.00' - hidden
+    - the arithmetic inputs (2x250.00, 1x100.00, tax 108.00) - hidden
+    - the question that tells the reviewer what to do next - hidden
+  Underlying calculations: IDENTICAL in both versions (packet untouched).
+  Reviewer's decision basis: 'Looks good' asserts confidence the data
+  does not support.
+
+  Observation: the numbers did not change - only their visibility did.
+  The break-it version loses the disagreement, the provenance and the
+  next action: a reviewer would act on the document without ever knowing
+  the stated total disagrees with the line-item arithmetic by 8.00.
+  fixHint confirmed: the summary must expose the most important
+  uncertainty and link it to evidence; polished wording must not
+  outrank inspectability.
+
+--------------------------------------------------------------------------------
+4. ACCEPTANCE SCENARIOS (step 5) - D02-S01..S04 status
+--------------------------------------------------------------------------------
+S01 Empty text needs another route: DONE in D02-T01 - classify_input on
+    image-like/blank input returns needs_ocr (documented review route),
+    never a fabricated record (evidence: 01-input-inventory.txt, 10
+    routing cases; OCR itself never run - recorded as such).
+S02 Missing required vendor: DONE in D02-T03 - whitespace-only vendor is
+    in the missing list BEFORE and after normalization; packet cannot
+    claim ready (evidence: 03-schema.txt section A +
+    test_whitespace_only_vendor_is_missing green; also case 3 of the
+    eight-case table).
+S03 Exact arithmetic with disagreement: DONE - hand calc 2x250.00 +
+    1x100.00 + 108.00 = 708.00, program 708.00, document states 700.00,
+    total_mismatch routes to review with BOTH totals visible (evidence:
+    05-money.txt section 4, 07-error-table.txt section 8, and the main
+    packet above).
+S04 Evidence from another document: DONE - evidence.document_id
+    "doc-from-another-pipeline" vs pipeline id rejected with
+    evidence_document_id_mismatch; original source unchanged (evidence:
+    07-error-table.txt section 8 + test_mismatched_document_id_is_rejected).
+
+--------------------------------------------------------------------------------
+5. BOTH CHECKPOINTS (step 5) - D02-Q01 and D02-Q02 answers
+--------------------------------------------------------------------------------
+HONESTY: answers were NOT taken blind - the workbook answer key was
+visible (same as Day 1's stated note). Recorded as comprehension checks,
+not as a blind exam.
+
+D02-Q01 "Extracted is not verified":
+  Q1-1 safest next interpretation of no useful extracted text -> option 2
+       "It may need OCR or another supported route; record the
+       limitation." (empty extraction does not prove the document is
+       empty)
+  Q1-2 honest locator for a JSON fixture with no PDF pages -> option 1
+       "The actual JSON path and source record ID." (invented page
+       numbers make provenance misleading - matches our char_span +
+       source_path rule)
+  Q1-3 vendor is a non-empty list -> option 1 "It may pass a simple
+       presence check but fail the required string type." (presence and
+       type are separate gates - matches validate_types)
+  Q1-4 two different Grand total values -> option 3 "Preserve both
+       candidate spans and flag ambiguity." (matches ambiguous_total)
+
+D02-Q02 "Numbers and trustworthy outputs":
+  Q2-1 best construction for a decimal input amount -> option 1
+       "Decimal('0.10')" (constructed from the validated source string,
+       never through float)
+  Q2-2 computed vs stated disagree -> option 2 "Both totals, calculation
+       evidence and a mismatch issue." (exactly what the main packet
+       shows)
+  Q2-3 valid JSON matching schema - still unproven -> option 0 "Whether
+       the fields are supported by the source." (syntax/shape != factual
+       grounding; needs evidence)
+  Q2-4 four handcrafted response fixtures tested - accurate report ->
+       option 1 "The four handcrafted parser cases produced the
+       recorded outcomes." (parser fixtures do not measure live-model
+       accuracy or prove injection immunity - stated in 06)
+
+--------------------------------------------------------------------------------
+6. TEACHBACK (step 5): extracted vs normalized vs calculated vs inferred
+--------------------------------------------------------------------------------
+(explained without notes - written here from memory of the code's
+behavior, then checked against the code)
+
+  EXTRACTED: a value moved out of the source text at an OBSERVED span,
+    unchanged. Example: the quote '700.00' at char_span[131:137] of the
+    main document - it is the document's own claim. Extraction can be
+    wrong about the paper (OCR/transcription limit) but it never edits
+    what it copies.
+
+  NORMALIZED: the same fact after boundary cleanup, with the raw form
+    kept beside it. Example: "    Maple Stationery   " -> vendor
+    "Maple Stationery" (trimmed once, at the boundary), or Day 1's
+    "supplier" renamed to canonical "vendor". The fact is unchanged;
+    only its shape is canonical, and raw_values/quotes keep the original
+    visible so the cleanup is never silent.
+
+  CALCULATED: a value the CODE produced from other values - it exists
+    nowhere in the document. Example: computed_total 708.00 =
+    2x250.00 + 1x100.00 + 108.00, shown with its formula and its inputs'
+    provenance. A calculated value never overwrites the stated one; the
+    pair is always displayed together and disagreement becomes an issue.
+
+  INFERRED: a value nobody stated and nothing computed - a guess filled
+    in where information is absent. Examples this lab deliberately never
+    does: assuming tax = 0 when the tax line is missing (we ask
+    instead), picking one of two conflicting totals, inventing a vendor
+    for a blurred receipt header, or generating a plausible page number.
+    Inference is what the "questions" list exists to prevent: missing
+    stays missing until a human supplies it.
+
+--------------------------------------------------------------------------------
+7. INDEPENDENT TRANSFER PACKET (step 6) - fictional purchase order
+--------------------------------------------------------------------------------
+  Packet: section 1, "PURCHASE ORDER REVIEW PACKET" (status ready).
+  DIFFERENT OPTIONAL FIELD: delivery_date ("Delivery date: 2026-12-05")
+  - the invoice card's optional date field is due_date; this packet
+  features delivery_date instead, populated from the PO's own label set
+  (PO_LABELS).
+  SAME EVIDENCE RULES preserved: five-key evidence objects
+  (field, value, document_id, locator, quote), observed char spans
+  (text[start:end] == quote, verified by verify_evidence -> []),
+  source_path null with no invented page number, ambiguity handling
+  (conflicting totals -> ambiguous_total, no winner), first-span rule
+  for non-total fields.
+  INVOICE-SPECIFIC CALCULATION DELIBERATELY NOT REUSED:
+    learner_tasks.compute_total(lines, tax) - the invoice contract that
+    ADDS a tax line - was NOT used for the purchase order. A PO in this
+    fictional contract carries no tax line, so the PO runs only
+    sum(quantity * unit_price) (4 x 1250.00 = 5000.00, exact Decimal)
+    and the packet prints its own formula:
+    "sum(quantity * unit_price), tax NOT applied (purchase order)".
+    The invoice formula is never printed for the PO (and vice versa:
+    print_review_packet reads the formula from the packet itself).
+  ALSO DIFFERENT (business rules): required fields are vendor,
+  po_number, currency, total - an invoice_number is NOT demanded of a
+  purchase order; an unknown PO label ("Approver: Mr. Rao") fails
+  CLEARLY as unsupported_label (test_po_unknown_label_fails_clearly).
+
+  TRANSFER ANSWER (workbook: why can a PO and an invoice share
+  provenance infrastructure but require different business rules?):
+  Provenance is about WHERE a value came from - a char span, a quote, a
+  document id, a verifier that re-reads the source - and that machinery
+  is domain-independent: both packets use the same five-key evidence,
+  the same verify_evidence, the same presence/type gates, the same
+  summary+JSON display. Business rules are about WHAT must be true for
+  the document to be acceptable - which fields are required, which
+  labels exist, whether tax applies, which arithmetic is legal - and
+  those differ per domain (invoice_number vs po_number, due_date vs
+  delivery_date, +tax vs subtotal-only). Sharing provenance while
+  keeping rules separate is exactly why the pipeline is layered:
+  swapping the rule layer (extract_po_text/build_po_packet) leaves the
+  evidence layer untouched.
+
+--------------------------------------------------------------------------------
+8. TUTOR PROMPT (workbook): reviewer sees only the packet
+--------------------------------------------------------------------------------
+Three questions whose answers should be visible (all answered in
+section 2 from the packet alone):
+  1. Where did the total come from? -> source quote + span vs inputs +
+     formula, both printed.
+  2. Did the arithmetic match? -> total_mismatch True, 700.00 vs 708.00.
+  3. What remains unknown? -> the printed question naming both candidate
+     totals and the next step.
+WEAKEST EVIDENCE LINK (identified honestly):
+  Every locator in these packets has source_path: null - the "source"
+  is an in-memory Python string constant, not a stored file. The spans
+  and quotes verify against that string, but a reviewer cannot
+  independently retrieve an original artifact to re-check them (the
+  packet says so: "@ (in-memory text, no file)"). For real inputs the
+  link is stronger (dev fixtures fill
+  C:\docpilot-lab\fixtures\documents.json; the R18 transcript carries
+  source sha256 + transcript sha256). Second-weakest, general limit:
+  verify_evidence proves the quote exists in OUR source text - if that
+  text were OCR or a manual transcription, it can faithfully reproduce a
+  misread of the paper (documented in 04-provenance.txt). Evidence
+  supports traceability, not infallibility.
+
+--------------------------------------------------------------------------------
+9. TESTS AND REGRESSIONS (actual)
+--------------------------------------------------------------------------------
+  python -m unittest tests.test_day02  -> Ran 30 tests, OK, exit 0
+      (6 new: required keys+questions; stated/computed separate;
+      arithmetic-input provenance; missing-tax specific question; PO
+      optional field + rules + evidence; PO unknown label fails clearly)
+  python -m unittest tests.test_day01  -> Ran 6 tests, OK, exit 0
+  learner Day-2 trio (missing_fields/parse_decimal/compute_total)
+                                      -> Ran 3 tests, OK, exit 0
+  python app.py                        -> exit 0 (all demos, incl. the
+                                          three T08 packets)
+  t07_cases.py                         -> 8/8 predictions matched
+                                          (T08 changes did not disturb T07)
+
+  A real bug was caught and fixed during T08 by the provenance test:
+  arithmetic-input locators initially started at the UNTRIMMED raw value
+  but ended by the trimmed quote length, so text[start:end] != quote
+  (' Notebook | 2 | 250.0' != 'Notebook | 2 | 250.00'). Fixed by
+  locating the trimmed quote itself (text.find(quote)) in BOTH packet
+  builders; test_arithmetic_inputs_carry_provenance now green.
+
+--------------------------------------------------------------------------------
+10. STEP CHECKLIST - D02-T08
+--------------------------------------------------------------------------------
+  1 review dictionary (6 keys) + fictional doc with a warning ... DONE
+  2 stated/computed separate + input provenance + specific
+    question ................................................. DONE (sec 1)
+  3 compact summary followed by JSON ......................... DONE (sec 1)
+  4 five-minute cold-reader test, improve packet if needed .... DONE (sec 2,
+    two gaps found and fixed, answers now packet-derivable)
+  5 acceptance scenarios + both checkpoints + teachback
+    (extracted/normalized/calculated/inferred) .............. DONE (sec 4-6)
+  6 independent PO packet, different optional field, note the
+    invoice-specific calc not reused ........................ DONE (sec 7)
+
+--------------------------------------------------------------------------------
+GATE STATUS - D02-T08
+--------------------------------------------------------------------------------
+Review dictionary with the six required keys .... PASS (+ questions key)
+Fictional doc exercises >=1 warning ............. PASS (total_mismatch)
+stated_total vs computed_total separate ......... PASS
+Arithmetic inputs with provenance references .... PASS (quote+span each)
+Specific question for missing information ....... PASS (missing-tax text)
+Compact summary then JSON ....................... PASS
+Cold-reader 3 answers derivable from packet ..... PASS (after 2 fixes)
+breakIt comparison recorded ..................... PASS (sec 3)
+Acceptance scenarios S01-S04 .................... PASS (sec 4)
+Checkpoints Q01 + Q02 answered (not blind) ..... PASS (sec 5, stated)
+Teachback 4 value kinds explained ............... PASS (sec 6)
+Independent PO packet, different optional field . PASS (delivery_date)
+Evidence rules preserved on the PO .............. PASS (tests green)
+Invoice-specific calc noted as not reused ....... PASS (+tax not applied)
+Unknown PO label fails clearly .................. PASS (test)
+Regression after all changes .................... PASS (30+6+3, app 0)
+
+WHAT THIS EVIDENCE DOES NOT CLAIM
+  - The cold reader was not a different person: same session, same
+    author. Mitigation stated in section 2 (packet-only artifact, both
+    gaps fixed rather than explained away).
+  - Checkpoints were not taken blind (answer key visible) - stated.
+  - The fictional documents are invented lab fixtures; "ready" on the PO
+    packet means nothing about real purchase orders.
+  - No holdout record, no evaluator_gold file, no real customer data and
+    no model output participated anywhere in this task.
+  - The in-memory packets have no source file behind their locators
+    (source_path null) - the weakest link is stated, not hidden.
+================================================================================

@@ -1,0 +1,71 @@
+D07-T06 - framework mapping: plain Python vs AutoGen vs Gemini adapter
+======================================================================
+mode labels: offline_simulation=EXECUTED; installed_not_executed=none (nothing installed); live_executed=none; not_run=live chats (blocker below); blocked=none
+
+OFFICIAL DOCS ACTUALLY READ (this session):
+  https://microsoft.github.io/autogen/stable/user-guide/agentchat-user-guide/index.html  (read 2026-11-18)
+    - AgentChat is the high-level API over autogen-core
+    - team patterns: Swarm, SelectorGroupChat, RoundRobinGroupChat, GraphFlow
+  https://microsoft.github.io/autogen/stable/user-guide/agentchat-user-guide/swarm.html  (read 2026-11-18)
+    - agents hand off via HandoffMessage; AssistantAgent takes a handoffs=[...] argument
+    - speaker each turn = target of the most recent HandoffMessage (localized decision, no central orchestrator)
+    - participants broadcast into one shared message context
+    - handoffs are produced through the model's tool-calling capability; parallel tool calling can emit several handoffs at once - docs say set parallel_tool_calls=False to avoid it
+    - termination examples: HandoffTermination(target=...) | TextMentionTermination('TERMINATE')
+  https://microsoft.github.io/autogen/stable/user-guide/agentchat-user-guide/tutorial/termination.html  (read 2026-11-18)
+    - 11 built-in TerminationCondition classes (MaxMessage, TextMention, TokenUsage, Timeout, Handoff, SourceMatch, External, StopMessage, TextMessage, FunctionCall, Functional)
+    - conditions combine with & and | operators; stateful, auto-reset after each run()
+    - called with the delta sequence of messages since last call
+  https://ai.google.dev/gemini-api/docs/openai  (read 2026-11-18)
+    - Gemini is reachable through the OpenAI SDK by changing three lines: api_key=GEMINI_API_KEY, base_url='https://generativelanguage.googleapis.com/v1beta/openai/', model=<gemini model>
+    - chat.completions.create with messages; function calling supported (tools=)
+    - requires the `openai` package (not installed here)
+
+COURSE RECIPES INSPECTED (workbook JSON, code not executed):
+  R09 AutoGen handoff: Swarm replay with ReplayChatCompletionClient (no live model), HandoffMessage visible, stops via MaxMessageTermination|TextMentionTermination; steps ask to break the target name and explain the failure from the trace.
+  R10 Gemini adapter: TextProvider Protocol with generate(text); MockProvider offline; GeminiProvider uses the openai package against generativelanguage.googleapis.com/v1beta/openai/ with GEMINI_API_KEY from the environment, gated by DOCPILOT_LIVE=1.
+
+MAPPING TABLE
+----------------------------------------------------------------------
+Concern                   | Plain Python (team.py)            | AutoGen (AgentChat)           | Framework handles | We still validate
+----------------------------------------------------------------------
+Researcher/Validator/Reviewer| roles in run_team (code)          | AssistantAgent('researcher'...)| agent runtime + scheduling| role names, sender/recipient, statuses
+Message contract          | make_message/validate_message (9 fields)| HandoffMessage/TextMessage envelopes| message typing + broadcast context| document_id, run_id, evidence provenance
+Who speaks next           | orchestrator routing table (deterministic)| HandoffMessage target / SelectorGroupChat| speaker selection each turn| reviewer_ready() gate before reviewer
+Handoff visibility        | explicit recipient on every message| handoffs=[...] + transfer tool call| transfer_* tool plumbing| failed/blocked handoff must stay visible
+Stop conditions           | stop_reason + final status in code| TerminationCondition (MaxMessage, TextMention, Handoff, ...)| condition combinators & and |, auto-reset| budget cap, safe-stop routing, human_decision=pending
+Tool permissions          | ALLOWED_TOOLS + tools.dispatch allowlist| per-agent tools=[...] registration| tool call plumbing + results| dispatcher gates: envelope/allowlist/args BEFORE invoke
+Budgets                   | calls_used <= budget in run_team  | TokenUsageTermination (needs reported usage)| token accounting when provider reports it| our call-count budget enforced in code
+Approval                  | none - human is the only approver | HumanInTheLoop / handoff to 'user'| pause/resume for user input| no approve/ledger tool exists in either allowlist
+----------------------------------------------------------------------
+
+generate(messages, tools, budget) INTERFACE:
+  returns {text, tool_calls, usage, error, termination};
+  FixtureAdapter implements it deterministically offline (same shape a live adapter returns).
+  usage unit for the fixture is WORDS (labelled), never a fabricated token count.
+
+OFFLINE SIMULATION TRACE (executed this session):
+  request: approval threshold INR
+  turns: 2, tool_requests: [{'id': 'call-1', 'name': 'lookup_policy', 'args': {'query': 'approval threshold INR'}, 'executed': True}],
+  tool_results status: ok,
+  usage: {'tool_calls_used': 1, 'budget': 3, 'turns': 2, 'unit': 'counts'}, termination: stop
+  final message roles: ['user', 'assistant', 'tool']
+
+FRAMEWORK TRACE vs PLAIN-PYTHON TRACE (actual, both executed):
+  team handoff keys: ['sender', 'recipient', 'task_id', 'status', 'payload', 'evidence_ids', 'errors', 'document_id', 'run_id']
+  loop message keys: ['content', 'role', 'tool_call_id', 'tool_calls']
+  team messages=3 stop=stop_reason + final status set by code; actual stop_reason='review_complete'
+  loop messages=3 stop=termination field from generate(); actual termination='stop'
+  same shape: {'request': 'tool_calls[] with id/name/args  <->  FunctionCall', 'result': 'tool result message with tool_call_id  <->  FunctionExecutionResult', 'next_speaker': 'orchestrator code  <->  HandoffMessage target', 'stop': 'stop_reason  <->  TerminationCondition stop_reason', 'difference_we_keep': "our side re-validates every request/result/message through the dispatcher and message contract; the replay trusts the model's tool call to be well-formed until execution"}
+
+WHY NO LIVE RUN (exact, observed):
+  not_run: AutoGen two-role live handoff chat (course R09 with a real provider)
+    reason: no autogen/autogen_core/autogen_agentchat/autogen_ext module is importable (ModuleNotFoundError captured in environment_versions.txt) and no credential env var is present; Day 1 rule requires asking before installing packages - not installed, not requested
+  not_run: Gemini live call (course R10)
+    reason: no openai or google-genai module importable and GEMINI_API_KEY absent; no key was requested, read or written
+  installed_not_executed: none - no AutoGen/Gemini/openai distribution exists in this environment to install-skip; every probe is a ModuleNotFoundError (exact errors in environment_versions.txt).
+  live_executed: none.
+  blocked: none - nothing is blocked by policy; the run is simply not attempted without deps+credentials, and Day 1 rules forbid installing packages or creating credentials without asking first.
+  no package was installed, no key was requested or read, no paid API call was made.
+
+LIVE-CLAIM CRITERION: a live claim requires a real provider performing tool-request -> validated execution -> tool-result -> final-response with provider-reported usage. Today's loop has that SHAPE but runs on the fixture adapter, so it is labelled offline_simulation only.

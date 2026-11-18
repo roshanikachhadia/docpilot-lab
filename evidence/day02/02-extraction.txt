@@ -1,0 +1,179 @@
+================================================================================
+D02-T02 - Extract a tiny labelled text format
+Evidence date: 2026-11-16 (experiment date constant: 2026-11-11)
+Working dir: C:\docpilot-lab   Python: .venv\Scripts\python.exe (3.12.10)
+PYTHONIOENCODING=utf-8
+================================================================================
+
+IMPLEMENTED
+  ingest.py:
+    - extract_training_text(text, document_id)  (documented labels only)
+    - extract_fixture_record(record)            (doc_id -> document_id adapter)
+    - DOCUMENTED_LABELS / SCALAR_FIELDS constants
+  tests/test_day02.py: 7 student-written tests (supplied test_learner.py untouched)
+
+DOCUMENTED LABELS (the only ones parsed): Vendor, Invoice -> invoice_number,
+Currency, Item (split on "|"), Tax, Total. All other labels -> issue
+"unsupported_label", value never invented. Money stays strings (no float).
+Missing labelled value -> None. Conflicting duplicate Total -> ambiguous_total
+with BOTH candidate values and BOTH observed spans; fields["total"] = None
+(never last-value-wins). Original source text preserved byte-for-byte under
+"source_text"; untrimmed raw values kept under "raw_values".
+
+--------------------------------------------------------------------------------
+COMMAND 1 - the four required cases (actual output, script t02_evidence.py)
+--------------------------------------------------------------------------------
+  python C:\Users\kachh\AppData\Local\Temp\opencode\t02_evidence.py
+
+CASE 1 - ordinary input (fictional training input from the task)
+  "document_id": "doc-t02-ordinary",
+  "source_text": "Vendor: Maple Stationery\nInvoice: INV-1001\nCurrency: INR\nItem: Notebook | 2 | 250.00\nTax: 90.00\nTotal: 590.00",
+  "fields": {
+    "vendor": "Maple Stationery",
+    "invoice_number": "INV-1001",
+    "currency": "INR",
+    "tax": "90.00",
+    "total": "590.00",
+    "lines": [ { "description": "Notebook", "quantity": "2", "unit_price": "250.00" } ]
+  },
+  "raw_values": { "vendor": " Maple Stationery", "invoice_number": " INV-1001",
+                  "currency": " INR", "items": [" Notebook | 2 | 250.00"],
+                  "tax": " 90.00", "total": " 590.00" },
+  "spans": { "vendor": [[8,24]], "invoice_number": [[34,42]],
+             "currency": [[53,56]], "tax": [[90,95]], "total": [[103,109]] },
+  "issues": []
+
+CASE 2 - extra spaces (fields trimmed, raw_values keep the spaces)
+  "fields": { "vendor": "Maple Stationery", "invoice_number": "INV-1001",
+              "currency": "INR", "tax": "90.00", "total": "590.00",
+              "lines": [ { "description": "Notebook", "quantity": "2",
+                           "unit_price": "250.00" } ] },
+  "raw_values": { "vendor": "    Maple Stationery   ",
+                  "invoice_number": "  INV-1001", "currency": " INR  ",
+                  "items": ["   Notebook | 2 | 250.00  "],
+                  "tax": " 90.00", "total": "   590.00  " },
+  "issues": []
+  (source_text equals the messy input byte-for-byte; money never converted)
+
+CASE 3 - missing Total line
+  "fields": { ..., "total": null, ... }
+  "spans": { ..., "total": [] }
+  "issues": [ { "code": "missing_total",
+                "detail": "no 'Total:' label found in the source text",
+                "spans": [] } ]
+
+CASE 4 - duplicate conflicting totals (both candidates + spans kept)
+  "fields": { ..., "total": null, ... }
+  "issues": [ { "code": "ambiguous_total",
+                "detail": "conflicting Total values; no winner chosen",
+                "spans": [[103,109],[117,123]],
+                "candidates": ["590.00", "610.00"] } ]
+  span check: source_text[103:109] == '590.00' -> True
+  span check: source_text[117:123] == '610.00' -> True
+  (missing_total did NOT fire - totals exist, they conflict; no winner chosen,
+   so this is NOT last-value-wins and NOT first-value-wins either)
+
+--------------------------------------------------------------------------------
+COMMAND 2 - development fixture adaptation (doc_id -> document_id)
+--------------------------------------------------------------------------------
+  dev-clean-001 -> extract_fixture_record():
+    "document_id": "dev-clean-001",
+    "fields": { "vendor": "Demo Stationery", "invoice_number": "INV-001",
+                "currency": "INR", "tax": "19.00", "total": "119.00",
+                "lines": [ {"description":"Notebook","quantity":"2",
+                            "unit_price":"50.00"} ] },
+    "issues": [],
+    "source_metadata": { "split": "dev",
+                         "source": {"file": "synthetic_invoice_001.txt",
+                                    "page": 1},
+                         "policy_id": "POL-APPROVAL-V2" }
+  (input record NOT mutated - verified by test_dev_fixture_adaptation)
+
+  HONEST CORRECTION: the evidence script's banner called dev-duplicate-004
+  "a REAL ambiguous_total in the dev set" - that label was an ASSUMPTION from
+  the doc_id name and it is WRONG. Actual output:
+    dev-duplicate-004 text is identical to dev-clean-001 (single
+    "Total: 119.00"), source = {"file": "copied_invoice_001.txt", "page": 1},
+    result "issues": [] - no duplicate Total label exists in its text.
+  Observation: this fixture is a document-level duplicate (same content,
+  different source file), not a duplicate-label document. The ambiguous_total
+  behaviour is therefore proven on the fictional Case 4 above, and a test
+  (test_conflicting_duplicate_totals_are_ambiguous) pins it.
+
+  Safety check (test_holdout_records_are_rejected): extract_fixture_record()
+  raises ValueError for any record whose split != "dev", so a holdout record
+  can never flow into the parser. Holdout content was never read.
+
+--------------------------------------------------------------------------------
+COMMAND 3 - R18 step 6: CORD manual transcription -> learner parser
+--------------------------------------------------------------------------------
+  (transcript produced in D02-T01 via ingestion_adapter.py, human_manual_transcription)
+  python <t02_evidence.py>  (final section)
+
+  "document_id": "cord-train-ordinal-0002",
+  "fields": { "vendor": null, "invoice_number": null, "currency": null,
+              "tax": null, "total": null, "lines": null },
+  "issues": [
+    { "code": "unsupported_label", "detail": "label '[illegible' is not documented", "spans": [[0,10]] },
+    { "code": "unsupported_label", "detail": "label '[illegible' is not documented", "spans": [[40,50]] },
+    { "code": "unsupported_label", "detail": "label '[illegible' is not documented", "spans": [[76,86]] },
+    { "code": "unsupported_label", "detail": "label '[illegible' is not documented", "spans": [[505,515]] },
+    { "code": "missing_total", "detail": "no 'Total:' label found in the source text", "spans": [] }
+  ]
+
+  Observations (R18 step 6 satisfied):
+  - CORD receipt labels/layout/language are NOT forced into the fictional
+    invoice schema: every unsupported field stays missing (None).
+  - The receipt's "Total       334,000" line has NO colon, so it is not a
+    documented "Total:" labelled line and is deliberately not extracted -
+    no value is guessed for it.
+  - Blurred-region markers became unsupported_label issues, not fields.
+
+--------------------------------------------------------------------------------
+COMMAND 4 - the four required tests (+ malformed-item, fixture, holdout-guard)
+--------------------------------------------------------------------------------
+  cd C:\docpilot-lab
+  python -m unittest tests.test_day02 -v
+
+  test_conflicting_duplicate_totals_are_ambiguous ... ok
+  test_dev_fixture_adaptation ... ok
+  test_extra_spaces_are_trimmed_raw_kept ... ok
+  test_holdout_records_are_rejected ... ok
+  test_malformed_item_line_creates_issue ... ok
+  test_missing_total_creates_missing_total ... ok
+  test_ordinary_input ... ok
+  ----------------------------------------------------------------------
+  Ran 7 tests in 0.001s
+  OK
+  python exit code: 0
+
+  The four workbook-required cases map to: test_ordinary_input (1),
+  test_extra_spaces_are_trimmed_raw_kept (2),
+  test_missing_total_creates_missing_total (3),
+  test_conflicting_duplicate_totals_are_ambiguous (4).
+  Additional coverage: malformed Item line -> malformed_item_line issue with
+  the observed span and NO half-built item; dev fixture adaptation; holdout
+  rejection guard.
+
+--------------------------------------------------------------------------------
+OBSERVATIONS
+--------------------------------------------------------------------------------
+1. Parsing is span-based: every extracted value carries its observed
+   character span, so evidence can point at real offsets instead of
+   remembered text (foundation for D02-T04).
+2. Raw vs normalized are stored side by side - trimming is visible, never
+   silent.
+3. Ambiguity is preserved, not resolved: two conflicting totals produce a
+   question for a human, not a number.
+4. A real receipt transcription parses to "everything missing" - which is
+   the correct answer for an unsupported format, not a parser failure.
+
+--------------------------------------------------------------------------------
+GATE STATUS - D02-T02
+--------------------------------------------------------------------------------
+Four required extraction cases ......... PASS (output above + 4 tests green)
+Malformed item issue ................... PASS
+Fixture adaptation + metadata .......... PASS
+Holdout guard .......................... PASS (raises ValueError; no holdout read)
+CORD feed-through (R18 step 6) ......... PASS (unsupported stays missing)
+================================================================================

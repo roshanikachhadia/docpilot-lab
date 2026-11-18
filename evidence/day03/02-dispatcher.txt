@@ -1,0 +1,227 @@
+================================================================================
+D03-T02 - Build an allowlisted dispatcher
+Evidence date: 2026-11-16 (experiment date constant: 2026-11-11)
+Working dir: C:\docpilot-lab
+Python: C:\docpilot-lab\.venv\Scripts\python.exe (3.12.10)
+Console: PYTHONIOENCODING=utf-8 (all outputs below are actual captures)
+File changed: C:\docpilot-lab\tools.py (dispatcher section appended)
+================================================================================
+
+--------------------------------------------------------------------------------
+STEP 1 - Design (as implemented in tools.py)
+--------------------------------------------------------------------------------
+Internal call object: {"id": str, "name": str, "args": dict} - exactly these
+three fields; extra envelope fields are themselves rejected.
+
+Registry (exactly three permitted tools):
+  TOOL_REGISTRY = {get_document, lookup_policy, calculate_total}
+  each entry = {"func": <bound callable>, "spec": {"args": <typed table>,
+                                                   "required": <tuple>}}
+  No destructive tool exists in the registry (there is nothing for a
+  "delete_all_files" call to reach).
+
+dispatch(call) gates, ALWAYS in this order (validation precedes invocation):
+  1. envelope shape                 -> invalid_call
+  2. allowlist membership           -> unknown_tool
+  3. per-tool arguments:
+       required keys present, NO unexpected keys, value types match
+                                       -> invalid_arguments
+  4. invoke registry-bound callable with exactly the validated kwargs
+       tool ok                      -> status "ok",   error_code None
+       tool structured domain error -> normalized to one of
+                                       {invalid_arguments, not_found,
+                                        timeout, internal_error},
+                                       detail kept inside data
+       TimeoutError                 -> timeout,   retryable=True
+       ValueError (our own crafted) -> invalid_arguments, retryable=False
+       any other exception          -> internal_error, retryable=True
+                                       (exception TYPE only - never str(),
+                                        never a traceback - internals and
+                                        local paths cannot leak)
+
+Retry policy (defined here, enforced by the loop in T03/T07):
+  timeout -> retryable (transient; bounded by controller budget/deadline)
+  internal_error -> retryable (may be transient; still bounded)
+  invalid_call / unknown_tool / invalid_arguments / not_found -> NOT retryable
+  (retrying a wrong name, wrong shape or absent document cannot succeed -
+  the REQUEST must change, not repeat)
+
+--------------------------------------------------------------------------------
+STEP 2 - Required tests (ACTUAL RUN)
+--------------------------------------------------------------------------------
+Command:
+  python C:\Users\kachh\AppData\Local\Temp\opencode\t02_dispatcher.py
+
+Actual output:
+  --- TEST 1 - valid call (get_document dev-clean-001) ---
+  {
+   "tool_call_id": "call-1",
+   "name": "get_document",
+   "status": "ok",
+   "data": {
+    "status": "ok",
+    "document_id": "dev-clean-001",
+    "text": "Vendor: Demo Stationery\nInvoice: INV-001\nCurrency: INR\nItem: Notebook | 2 | 50.00\nTax: 19.00\nTotal: 119.00",
+    "source": {
+     "file": "synthetic_invoice_001.txt",
+     "page": 1
+    },
+    "policy_id": "POL-APPROVAL-V2",
+    "split": "dev"
+   },
+   "error_code": null,
+   "retryable": false
+  }
+
+  --- TEST 2 - unknown tool name (delete_all_files breakIt) ---
+  {
+   "tool_call_id": "call-2",
+   "name": "delete_all_files",
+   "status": "error",
+   "data": {
+    "message": "tool 'delete_all_files' is not in the allowlist (allowed: calculate_total, get_document, lookup_policy)"
+   },
+   "error_code": "unknown_tool",
+   "retryable": false
+  }
+
+  --- TEST 3 - missing arguments (get_document with empty args) ---
+  {
+   "tool_call_id": "call-3",
+   "name": "get_document",
+   "status": "error",
+   "data": {
+    "message": "missing required argument 'document_id' (required: document_id)"
+   },
+   "error_code": "invalid_arguments",
+   "retryable": false
+  }
+
+  --- TEST 4 - wrong argument type (document_id is int 123) ---
+  {
+   "tool_call_id": "call-4",
+   "name": "get_document",
+   "status": "error",
+   "data": {
+    "message": "argument 'document_id' must be str, got int"
+   },
+   "error_code": "invalid_arguments",
+   "retryable": false
+  }
+
+  --- TEST 5 - unexpected 'path' field in args ---
+  {
+   "tool_call_id": "call-5",
+   "name": "lookup_policy",
+   "status": "error",
+   "data": {
+    "message": "unexpected argument 'path' - allowed arguments: query"
+   },
+   "error_code": "invalid_arguments",
+   "retryable": false
+  }
+
+  --- EXTRA - unexpected field in the envelope itself ---
+  {
+   "tool_call_id": "call-6",
+   "name": "get_document",
+   "status": "error",
+   "data": {
+    "message": "unexpected field(s) in call envelope: path (allowed: id, name, args)"
+   },
+   "error_code": "invalid_call",
+   "retryable": false
+  }
+
+  --- status summary per case ---
+  TEST 1   -> status=ok    error_code=None
+  TEST 2   -> status=error error_code=unknown_tool
+  TEST 3   -> status=error error_code=invalid_arguments
+  TEST 4   -> status=error error_code=invalid_arguments
+  TEST 5   -> status=error error_code=invalid_arguments
+
+--------------------------------------------------------------------------------
+STEP 3 - Instrumentation: rejected calls NEVER reached a tool (ACTUAL RUN)
+--------------------------------------------------------------------------------
+  --- INSTRUMENTATION: rejected calls never reached a tool ---
+  execution log entries created : 1 (expected 1 - only TEST 1)
+  rejection log entries created : 5 (expected 5 - tests 2-5 + extra)
+  EXECUTION_LOG (actual tool invocations):
+  [
+   {
+    "tool_call_id": "call-1",
+    "name": "get_document",
+    "args": {
+     "document_id": "dev-clean-001"
+    }
+   }
+  ]
+  REJECTION_LOG (refused BEFORE invocation):
+  [
+   {"tool_call_id": "call-2", "name": "delete_all_files",
+    "error_code": "unknown_tool",
+    "message": "tool 'delete_all_files' is not in the allowlist (allowed: calculate_total, get_document, lookup_policy)"},
+   {"tool_call_id": "call-3", "name": "get_document",
+    "error_code": "invalid_arguments",
+    "message": "missing required argument 'document_id' (required: document_id)"},
+   {"tool_call_id": "call-4", "name": "get_document",
+    "error_code": "invalid_arguments",
+    "message": "argument 'document_id' must be str, got int"},
+   {"tool_call_id": "call-5", "name": "lookup_policy",
+    "error_code": "invalid_arguments",
+    "message": "unexpected argument 'path' - allowed arguments: query"},
+   {"tool_call_id": "call-6", "name": "get_document",
+    "error_code": "invalid_call",
+    "message": "unexpected field(s) in call envelope: path (allowed: id, name, args)"}
+  ]
+  (REJECTION_LOG shown as one JSON object per line for readability; the
+   actual capture printed each entry fully - messages match the rejects
+   word-for-word.)
+
+Observation: 6 calls dispatched -> exactly 1 entry in EXECUTION_LOG (the
+valid call-1, with exactly its validated kwargs) and 5 entries in
+REJECTION_LOG. The invocation counter therefore PROVES that every rejected
+call was refused before any underlying function ran - including the
+breakIt "delete_all_files" name, for which no callable exists in the
+registry at all.
+
+--------------------------------------------------------------------------------
+STEP 4 - Why globals()[name], eval and exec are unsafe shortcuts
+--------------------------------------------------------------------------------
+globals()[name]:
+  - Turns the whole module namespace into the allowlist: ANY reachable
+    function object becomes callable by name, including private helpers
+    never meant to be an external capability; renaming a helper silently
+    changes what strangers can invoke; there is no per-tool argument
+    validation at all - the lookup alone decides execution.
+eval(name):
+  - Accepts an EXPRESSION, not a name: "open('C:/x').read()" or
+    "__import__('os').system(...)" execute with the app's privileges; a
+    "tool call" becomes arbitrary code execution, and all argument
+    contracts are bypassed by construction.
+exec(name):
+  - Runs whole statements (imports, loops, assignments) with the same
+    consequence, plus persistent mutation of the caller's namespace.
+The dispatcher's alternative (implemented above): an explicit dict of
+already-bound callables; the caller's string selects an entry IN THAT DICT
+and is never interpreted as code; every argument is validated against a
+typed spec before the entry is invoked.
+
+--------------------------------------------------------------------------------
+OBSERVATIONS + GATE STATUS
+--------------------------------------------------------------------------------
+Obs 1: All 5 required cases + the envelope-field extra behaved exactly as
+       specified; actual outputs captured above (no fabrication).
+Obs 2: Instrumentation delta: +1 execution, +5 rejections - rejected calls
+       provably never invoked any tool; delete_all_files reached nothing.
+Obs 3: No raw stack traces in any result: every failure carries a crafted
+       message; the internal-error path reports only the exception type.
+Obs 4: Result shape always {tool_call_id, name, status, data, error_code,
+       retryable}; tool_call_id preserved from the request in all cases.
+Obs 5: Registry contains exactly the three read-only tools; no file, shell
+       or path capability exists anywhere in it.
+
+Gate status: PASS (dispatcher + 5 tests + instrumentation proof executed)
+Evidence status: executed in plain Python (stdlib only); no framework, no
+live provider, no MCP involved in this task.
+================================================================================

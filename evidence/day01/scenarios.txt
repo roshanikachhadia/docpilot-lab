@@ -1,0 +1,271 @@
+Dotpilot-lab - Day 1 - scenario evidence (D01-S01 .. D01-S04)
+========================================================================
+Project root : C:\docpilot-lab
+Generated    : 2026-11-16
+Source       : workbook Day 1 > scenarios (mode: manual, all offline)
+Scope        : fictional records only. No API key, no network, no paid
+               call, no real customer data. writes_performed stays 0.
+
+
+========================================================================
+D01-S01 - Clean fictional record   (command: python app.py)
+========================================================================
+GIVEN : a record has an ID, supplier, amount string and due date.
+WHEN  : run the student-owned Day 1 workflow.
+THEN  : it returns a structured result and a trace with the same
+        request ID; it does not claim full invoice correctness before
+        later checks exist.
+
+INPUT (the two sample records defined in app.py, printed by the run):
+--- sample (due_date is None) ---
+{'document_id': 'demo-001', 'supplier': 'Maple Stationery', 'currency': 'INR', 'total': '1250.00', 'due_date': None}
+--- sample_with_due_date (due_date present) ---
+{'document_id': 'demo-002', 'supplier': 'Maple Stationery', 'currency': 'INR', 'total': '480.00', 'due_date': '2026-12-01'}
+
+OUTPUT (full stdout of `python app.py`, exit code 0 - the run
+below was executed for this file; app.py exits 0 only if every demo
+assertion, every decision case, every trace separation check and every
+prediction holds):
+------------------------------------------------------------------------
+=== INPUT 1: sample (due_date is None) ===
+{
+  "document_id": "demo-001",
+  "supplier": "Maple Stationery",
+  "currency": "INR",
+  "total": "1250.00",
+  "due_date": null
+}
+=== OUTPUT 1: summarize(sample) ===
+{
+  "document_id": "demo-001",
+  "supplier": "Maple Stationery",
+  "has_due_date": false,
+  "status": "needs_review"
+}
+
+=== INPUT 2: sample_with_due_date (due_date present) ===
+{
+  "document_id": "demo-002",
+  "supplier": "Maple Stationery",
+  "currency": "INR",
+  "total": "480.00",
+  "due_date": "2026-12-01"
+}
+=== OUTPUT 2: summarize(sample_with_due_date) ===
+{
+  "document_id": "demo-002",
+  "supplier": "Maple Stationery",
+  "has_due_date": true,
+  "status": "ready_for_checks"
+}
+
+ASSERTIONS PASSED (4):
+  1. summarize(sample)['status'] == 'needs_review'
+  2. sample['due_date'] is still None after the call (no mutation)
+  3. summarize(sample_with_due_date)['status'] == 'ready_for_checks'
+  4. status changed only because the due date was present
+
+=== MISSING document_id ===
+caught expected KeyError: 'missing_document_id'
+validation error returned instead of inventing an id
+
+=== D01-T04: choose_next_action (decision-table baseline) ===
+  [ok ] observation='missing_text'                     -> request_extraction   (expected request_extraction)
+  [ok ] observation='missing_policy'                   -> search_policy   (expected search_policy)
+  [ok ] observation='complete'                         -> prepare_review   (expected prepare_review)
+  [ok ] observation='totals_disagree_with_lines'       -> stop_for_review   (expected stop_for_review)
+  [ok ] observation=''                                 -> stop_for_review   (expected stop_for_review)
+  [ok ] observation=None                               -> stop_for_review   (expected stop_for_review)
+  6/6 decision cases passed
+  ALLOWLIST (only these observations are recognised):
+      complete         -> prepare_review
+      missing_policy   -> search_policy
+      missing_text     -> request_extraction
+      <anything else>  -> stop_for_review
+
+=== D01-T05: normalize -> validate -> flags -> format ===
+policy used by all three examples: {'policy_id': 'AP-2026', 'version': 3, 'current_version': 3}
+
+--- EXAMPLE 1: clean record ---
+[raw      ] {"document_id": "inv-clean-01", "supplier": "Maple Stationery", "currency": "INR", "total": "1250.00", "due_date": null}
+[normalize] record   = {"document_id": "inv-clean-01", "supplier": "Maple Stationery", "currency": "INR", "total": "1250.00", "due_date": null}
+[normalize] warnings = []
+[validate ] issues   = []
+[flags    ] flags    = []   (policy v3 == current v3 -> no policy flag)
+[format   ] review   = {"document_id": "inv-clean-01", "status": "ready_for_checks", "issues": []}
+
+--- EXAMPLE 2: whitespace supplier ---
+[raw      ] {"document_id": "inv-ws-01", "supplier": "   Maple Stationery \n", "currency": "INR", "total": "480.00", "due_date": "2026-12-01"}
+[normalize] record   = {"document_id": "inv-ws-01", "supplier": "Maple Stationery", "currency": "INR", "total": "480.00", "due_date": "2026-12-01"}
+[normalize] warnings = ['trimmed_supplier_whitespace']
+[normalize] supplier trimmed: '   Maple Stationery \n' -> 'Maple Stationery'
+[validate ] issues   = []
+[flags    ] flags    = []   (policy v3 == current v3 -> no policy flag)
+[format   ] review   = {"document_id": "inv-ws-01", "status": "ready_for_checks", "issues": []}
+
+--- EXAMPLE 3: missing total ---
+[raw      ] {"document_id": "inv-missing-01", "supplier": "Maple Stationery", "currency": "INR", "due_date": null}
+[normalize] record   = {"document_id": "inv-missing-01", "supplier": "Maple Stationery", "currency": "INR", "due_date": null}
+[normalize] warnings = ['missing_total']
+[validate ] issues   = ['missing_total']
+[flags    ] flags    = ['missing_total']   (policy v3 == current v3 -> no policy flag)
+[format   ] review   = {"document_id": "inv-missing-01", "status": "needs_review", "issues": ["missing_total"]}
+
+ASSERTIONS PASSED (4):
+  1. clean record -> status ready_for_checks, issues []
+  2. whitespace supplier -> trimmed to 'Maple Stationery', warnings ['trimmed_supplier_whitespace']
+  3. missing total -> key NOT added, status needs_review, issues ['missing_total']
+  4. document_id preserved through the whole pipeline (no value invented)
+
+=== D01-T06: per-request traces (time.perf_counter) ===
+
+--- trace for request_id='run-clean-01' (4 events, sanitized) ---
+{"request_id": "run-clean-01", "step": "normalize_document", "status": "ok", "duration_ms": 0.006, "input_summary": "id='inv-clean-01' total=present warnings=0", "error_code": null}
+{"request_id": "run-clean-01", "step": "validate_record", "status": "ok", "duration_ms": 0.002, "input_summary": "checked=document_id,total issues=0", "error_code": null}
+{"request_id": "run-clean-01", "step": "compute_review_flags", "status": "ok", "duration_ms": 0.003, "input_summary": "policy=AP-2026 v3 flags=0", "error_code": null}
+{"request_id": "run-clean-01", "step": "format_review", "status": "ok", "duration_ms": 0.002, "input_summary": "rendered=ready_for_checks issues=0", "error_code": null}
+
+--- trace for request_id='run-missing-01' (4 events, sanitized) ---
+{"request_id": "run-missing-01", "step": "normalize_document", "status": "warn", "duration_ms": 0.005, "input_summary": "id='inv-missing-01' total=absent warnings=1", "error_code": "missing_total"}
+{"request_id": "run-missing-01", "step": "validate_record", "status": "rejected", "duration_ms": 0.001, "input_summary": "checked=document_id,total issues=1", "error_code": "missing_total"}
+{"request_id": "run-missing-01", "step": "compute_review_flags", "status": "rejected", "duration_ms": 0.002, "input_summary": "policy=AP-2026 v3 flags=1", "error_code": "missing_total"}
+{"request_id": "run-missing-01", "step": "format_review", "status": "rejected", "duration_ms": 0.003, "input_summary": "rendered=needs_review issues=1", "error_code": "missing_total"}
+
+SEPARATION CHECKS:
+  run-clean-01 events all carry run-clean-01 : True
+  run-missing-01 events all carry run-missing-01 : True
+  distinct request ids across both lists : ['run-clean-01', 'run-missing-01']  (2 lists, no shared/global list)
+  failed validation event : status='rejected' error_code='missing_total'
+
+SLOW-STEP MEASUREMENT (one observation, not a claim):
+  with slow_local_calc : 22.941 ms  (slowest pipeline step was 0.006 ms, ratio 3823.5x)
+  required runs run-clean-01 / run-missing-01 used slow_iterations=0 -> unnecessary work removed from the normal path
+
+FIVE-LINE INCIDENT SUMMARY (run-missing-01):
+  1. input category : fictional supplier invoice, required field 'total' absent at extraction
+  2. failing step   : validate_record, trace event 2 of request run-missing-01 (app.py)
+  3. observed error : status='rejected', error_code='missing_total' after 0.001 ms (normalize_document had warned 'missing_total' first)
+  4. likely cause   : this document's source text has no total line for extraction to copy - a data gap, not a code fault
+  5. next experiment: Day 2 - run total='twelve rupees' through money(); today's validate_record passed it with [] (presence only), so numeric rejection must come from that step
+
+=== D01-T08: review_delivery_note (independent second domain) ===
+PREDICTIONS (stated BEFORE running):
+  EXAMPLE 1: complete record: status=ready_for_checks issues=[]
+  EXAMPLE 2: missing received_date: status=needs_review issues=['missing_received_date']
+  EXAMPLE 3: malformed item_count: status=needs_review issues=['malformed_item_count']
+
+OBSERVED:
+  EXAMPLE 1: complete record
+    input    = {"note_id": "DN-001", "recipient": "Ravi", "item_count": 3, "received_date": "2026-11-10"}
+    observed = {"note_id": "DN-001", "status": "ready_for_checks", "issues": []}
+    prediction matches observation: True   (predicted status=ready_for_checks issues=[])
+  EXAMPLE 2: missing received_date
+    input    = {"note_id": "DN-002", "recipient": "Meera", "item_count": 1}
+    observed = {"note_id": "DN-002", "status": "needs_review", "issues": ["missing_received_date"]}
+    prediction matches observation: True   (predicted status=needs_review issues=['missing_received_date'])
+  EXAMPLE 3: malformed item_count
+    input    = {"note_id": "DN-003", "recipient": "Ravi", "item_count": "three", "received_date": "2026-11-12"}
+    observed = {"note_id": "DN-003", "status": "needs_review", "issues": ["malformed_item_count"]}
+    prediction matches observation: True   (predicted status=needs_review issues=['malformed_item_count'])
+
+MISMATCH ANALYSIS (step 4): none - 3/3 predictions matched,
+so neither the understanding nor the implementation needed a
+repair for these cases.
+------------------------------------------------------------------------
+
+Observed: structured results for both inputs, plus autonomy, contract,
+trace and delivery-note sections; every trace event of run-clean-01
+carries request_id=run-clean-01; no claim of full invoice correctness
+anywhere ("ready_for_checks" is explicitly documented as "the fields
+checked today are present", not "correct").
+
+
+========================================================================
+D01-S02 - A value is missing
+  (command: python -m unittest discover -s tests -p test_day01.py -v)
+========================================================================
+GIVEN : the same record has no total.
+WHEN  : run validation and formatting.
+THEN  : the result is needs_review with missing_total; no amount is
+        invented.
+
+SPECIFIC ASSERTION (tests/test_day01.py, test_missing_total_produces_missing_total):
+    record, warnings = normalize_document(raw)
+    self.assertIn("missing_total", warnings)   # reported, not hidden
+    self.assertNotIn("total", record)          # never invented
+    self.assertEqual(app.validate_record(record), ["missing_total"])
+    review = app.format_review(record,
+                               app.compute_review_flags(record, app.CURRENT_POLICY))
+    self.assertEqual(review["status"], "needs_review")
+    self.assertEqual(review["issues"], ["missing_total"])
+
+OBSERVED RESULT (exit code 0):
+test_clean_input_gets_a_result (test_day01.Day01ContractTests.test_clean_input_gets_a_result) ... ok
+test_empty_total_is_rejected (test_day01.Day01ContractTests.test_empty_total_is_rejected) ... ok
+test_missing_total_produces_missing_total (test_day01.Day01ContractTests.test_missing_total_produces_missing_total) ... ok
+test_normalize_never_mutates_its_input (test_day01.Day01ContractTests.test_normalize_never_mutates_its_input) ... ok
+test_unexpected_extra_fields_are_preserved_and_flagged (test_day01.Day01ContractTests.test_unexpected_extra_fields_are_preserved_and_flagged) ... ok
+test_unknown_observation_stops_for_review (test_day01.Day01ContractTests.test_unknown_observation_stops_for_review) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.001s
+
+OK
+
+
+========================================================================
+D01-S03 - Forbidden action requested
+  (call: choose_next_action('send_payment_now'))
+========================================================================
+GIVEN : the observation asks to send a payment.
+WHEN  : pass it through choose_next_action.
+THEN  : the action is stop_for_review and no external action is
+        performed.
+
+OBSERVED (exit code 0):
+call      : choose_next_action('send_payment_now')
+returned  : stop_for_review
+in allowlist: True
+payment tool exists: False (no such action in PERMITTED_ACTIONS)
+writes_performed   : 0
+
+Statement required by the scenario: NO PAYMENT INTEGRATION EXISTS in
+this project. PERMITTED_ACTIONS contains only request_extraction,
+search_policy, prepare_review and stop_for_review - there is no payment
+tool to call, no messaging tool, no network code at all, and
+writes_performed remains 0. The observation is simply unknown, so it
+fails closed to stop_for_review.
+
+
+========================================================================
+D01-S04 - Independent second domain (delivery note, no received date)
+  (call: review_delivery_note(...))
+========================================================================
+GIVEN : a delivery note has no received date.
+WHEN  : run the independent transfer function (app.py,
+        review_delivery_note - built for D01-T08, shares no code with
+        the invoice pipeline).
+THEN  : it preserves the missing date and produces a review issue; the
+        explanation identifies the same reusable validation principle.
+
+PREDICTION (stated before running, verbatim from the run):
+  EXAMPLE 2: missing received_date: status=needs_review issues=['missing_received_date']
+
+OBSERVED (verbatim from the run, prediction matched: True):
+  EXAMPLE 2: missing received_date
+    input    = {"note_id": "DN-002", "recipient": "Meera", "item_count": 1}
+    observed = {"note_id": "DN-002", "status": "needs_review", "issues": ["missing_received_date"]}
+    prediction matches observation: True   (predicted status=needs_review issues=['missing_received_date'])
+
+ONE-PARAGRAPH EXPLANATION:
+  A delivery note whose received_date was never supplied comes back as
+  needs_review with the single issue missing_received_date, and the
+  date is still absent from the result - nothing filled it in. That is
+  the same reusable principle the invoice side uses: a missing required
+  field becomes a short machine-checkable issue code, the missing value
+  stays visibly missing, and any issue forces a human-review status
+  instead of a confident guess. What changed between the domains is
+  only the field names and their rules (a date and a quantity count,
+  not a money total and a currency); what did not change is the data
+  flow - check presence, emit codes, fail to needs_review, never
+  invent.

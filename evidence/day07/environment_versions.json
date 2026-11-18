@@ -1,0 +1,205 @@
+{
+  "task": "D07-T06",
+  "mode": "observed_environment_probe",
+  "generated_from": "live probes of this environment (actual output)",
+  "python": {
+    "version": "3.12.10",
+    "executable": "C:\\docpilot-lab\\.venv\\Scripts\\python.exe",
+    "implementation": "CPython"
+  },
+  "import_probes": [
+    {
+      "module": "autogen",
+      "importable": false,
+      "version": null,
+      "error": "ModuleNotFoundError: No module named 'autogen'"
+    },
+    {
+      "module": "autogen_core",
+      "importable": false,
+      "version": null,
+      "error": "ModuleNotFoundError: No module named 'autogen_core'"
+    },
+    {
+      "module": "autogen_agentchat",
+      "importable": false,
+      "version": null,
+      "error": "ModuleNotFoundError: No module named 'autogen_agentchat'"
+    },
+    {
+      "module": "autogen_ext",
+      "importable": false,
+      "version": null,
+      "error": "ModuleNotFoundError: No module named 'autogen_ext'"
+    },
+    {
+      "module": "google.genai",
+      "importable": false,
+      "version": null,
+      "error": "ModuleNotFoundError: No module named 'google'"
+    },
+    {
+      "module": "google.generativeai",
+      "importable": false,
+      "version": null,
+      "error": "ModuleNotFoundError: No module named 'google'"
+    },
+    {
+      "module": "openai",
+      "importable": false,
+      "version": null,
+      "error": "ModuleNotFoundError: No module named 'openai'"
+    },
+    {
+      "module": "anthropic",
+      "importable": false,
+      "version": null,
+      "error": "ModuleNotFoundError: No module named 'anthropic'"
+    },
+    {
+      "module": "aisuite",
+      "importable": false,
+      "version": null,
+      "error": "ModuleNotFoundError: No module named 'aisuite'"
+    }
+  ],
+  "distribution_probes": [
+    {
+      "distribution": "autogen",
+      "installed": false,
+      "version": null
+    },
+    {
+      "distribution": "autogen-core",
+      "installed": false,
+      "version": null
+    },
+    {
+      "distribution": "autogen-agentchat",
+      "installed": false,
+      "version": null
+    },
+    {
+      "distribution": "autogen-ext",
+      "installed": false,
+      "version": null
+    },
+    {
+      "distribution": "pyautogen",
+      "installed": false,
+      "version": null
+    },
+    {
+      "distribution": "google-genai",
+      "installed": false,
+      "version": null
+    },
+    {
+      "distribution": "google-generativeai",
+      "installed": false,
+      "version": null
+    },
+    {
+      "distribution": "openai",
+      "installed": false,
+      "version": null
+    },
+    {
+      "distribution": "anthropic",
+      "installed": false,
+      "version": null
+    },
+    {
+      "distribution": "aisuite",
+      "installed": false,
+      "version": null
+    },
+    {
+      "distribution": "langgraph",
+      "installed": true,
+      "version": "1.2.22"
+    },
+    {
+      "distribution": "langchain-core",
+      "installed": true,
+      "version": "1.8.1"
+    }
+  ],
+  "credential_env_presence": [
+    {
+      "variable": "GEMINI_API_KEY",
+      "present": false
+    },
+    {
+      "variable": "GOOGLE_API_KEY",
+      "present": false
+    },
+    {
+      "variable": "GENAI_API_KEY",
+      "present": false
+    },
+    {
+      "variable": "OPENAI_API_KEY",
+      "present": false
+    },
+    {
+      "variable": "ANTHROPIC_API_KEY",
+      "present": false
+    },
+    {
+      "variable": "DOCPILOT_GEMINI_MODEL",
+      "present": false
+    },
+    {
+      "variable": "DOCPILOT_LIVE",
+      "present": false
+    },
+    {
+      "variable": "DOCPILOT_AISUITE_LIVE",
+      "present": false
+    }
+  ],
+  "course_recipes_inspected": [
+    {
+      "id": "R09",
+      "title": "AutoGen handoff",
+      "day": 7,
+      "explanation": "A handoff changes which agent speaks next. This Swarm replay makes the handoff message visible and limits team execution instead of assuming more agents produce better answers.",
+      "steps": [
+        "Use the AgentChat environment from R08. Save as autogen_handoff.py.",
+        "Run it and identify the HandoffMessage from router to reviewer.",
+        "Break the target name or remove a replay response; explain the failure using the trace.",
+        "Compare against R08 using the same task. For a real provider, first test tool-calling support and prevent unintended parallel handoffs; do not infer those capabilities from this replay."
+      ],
+      "imports_in_code": null,
+      "code_import_lines": [
+        "import asyncio",
+        "from autogen_core import FunctionCall",
+        "from autogen_core.models import CreateResult, RequestUsage",
+        "from autogen_agentchat.agents import AssistantAgent",
+        "from autogen_agentchat.conditions import MaxMessageTermination, TextMentionTermination",
+        "from autogen_agentchat.teams import Swarm",
+        "from autogen_ext.models.replay import ReplayChatCompletionClient"
+      ]
+    },
+    {
+      "id": "R10",
+      "title": "Gemini provider adapter",
+      "day": 7,
+      "explanation": "Keep the rest of DocPilot independent of a provider SDK. The mandatory path uses a fake adapter; the optional live path uses Google's documented OpenAI-compatible endpoint for one text-only smoke test.",
+      "steps": [
+        "Save as provider_adapter.py and run it without setting DOCPILOT_LIVE. No package or key is needed for the mock path.",
+        "Optional only: install openai in a separate environment; set GEMINI_API_KEY securely and set DOCPILOT_GEMINI_MODEL to a currently available model from your provider account.",
+        "Set DOCPILOT_LIVE=1 only after approving the provider's data policy and a small spending limit. Use the fictional text in this recipe, never private documents.",
+        "Run once and record the real provider/model, latency, response, usage when available, and errors. Passing text chat does not establish tool calling, vision, JSON-schema, or AutoGen compatibility."
+      ],
+      "imports_in_code": null,
+      "code_import_lines": [
+        "import os",
+        "from typing import Protocol",
+        "from openai import OpenAI"
+      ]
+    }
+  ],
+  "network": "not used for any probe in this file"
+}

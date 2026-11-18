@@ -1,0 +1,161 @@
+================================================================================
+D04-T01 - Design the graph state
+Evidence date: 2026-11-17 (experiment date constant: 2026-11-11)
+Working dir: C:\docpilot-lab
+Python: C:\docpilot-lab\.venv\Scripts\python.exe (3.12.10)
+Console: PYTHONIOENCODING=utf-8 (all outputs below are actual captures)
+File created: C:\docpilot-lab\graph.py (DocState TypedDict + initial_state)
+================================================================================
+
+--------------------------------------------------------------------------------
+STEP 1 - DocState TypedDict (as implemented)
+--------------------------------------------------------------------------------
+Nine required-by-workbook fields, all with simple JSON-friendly types:
+  request_id:str  document_id:str  record:dict|None  missing:list[str]
+  issues:list[str]  observations:list[dict]  status:str  step_count:int
+  emergency_stop:bool
+Documented OPTIONAL fields (NotRequired, filled by initial_state anyway so
+new runs always start complete):
+  attempts_by_tool:dict  max_steps:int  deadline_seconds:float|None
+  started_monotonic:float|None          (D04-T05 budgets)
+  policy_evidence:list  searches_done:int  (D04-T07 evidence loop)
+The full field documentation lives in graph.py's DocState docstring,
+including the explicit list of things a state must NEVER contain:
+API keys/tokens/env values, any OTHER document's text, holdout content,
+and any approval/payment result.
+
+Missing vs issues (kept strictly separate, per workbook):
+  missing = required field ABSENT (vendor, invoice_number, currency,
+            total) -> can be REQUESTED from a human; not a defect alone.
+  issues  = HARD problems (type errors, conflicts, malformed lines,
+            total mismatch, load failure) -> BLOCK a proposal.
+  A missing field is never automatically copied into issues.
+
+--------------------------------------------------------------------------------
+STEP 2 - Four-node graph, drawn + field table (from graph.py)
+--------------------------------------------------------------------------------
+        START
+          |
+          v
+   +--------------+   reads : request_id, document_id, emergency_stop
+   |  load_node   |   writes: record, observations (tool observation +
+   +--------------+           node event), step_count, status(on failure)
+          |
+          v
+   +----------------+  reads : record, issues, observations
+   | validate_node  |  writes: missing, issues, observations, step_count
+   +----------------+  (record is None -> safe no-lookup path, no KeyError)
+          |
+          v
+   +---------------+   reads : missing, issues, emergency_stop
+   |  decide_node  |   writes: status, observations, step_count
+   +---------------+   (business status only - NOT a node name)
+          |
+          v
+   +--------------+   reads : record, status, missing, issues
+   | finish_node  |    writes: review (human-readable packet),
+   +--------------+             observations, step_count
+          |
+          v
+         END
+
+FIELD TABLE (node | reads | updates)
+  load      | request_id, document_id        | record, observations, step_count
+  validate  | record, issues, observations   | missing, issues, observations,
+            |                                |   step_count
+  decide    | missing, issues, emergency_stop| status, observations, step_count
+  finish    | record, status, missing, issues| review, observations, step_count
+
+Design rules recorded with the drawing:
+  * node name != business status: "decide" is a node, its OUTPUT status is
+    a business value (new/needs_info/proposed/blocked). The T03 routing
+    map is where the two vocabularies are explicitly translated.
+  * nodes return PARTIAL updates (new dicts); they never mutate the state
+    object they receive. Only run_plain (T02) merges, into a NEW state.
+
+--------------------------------------------------------------------------------
+STEP 3 - State isolation test (ACTUAL RUN)
+--------------------------------------------------------------------------------
+Command:
+  python C:\Users\kachh\AppData\Local\Temp\opencode\t01_state.py
+
+Actual output (key sections, verbatim):
+  --- state A (initial) ---
+  {
+   "request_id": "req-A",
+   "document_id": "dev-clean-001",
+   "record": null,
+   "missing": [],
+   "issues": [],
+   "observations": [],
+   "status": "new",
+   "step_count": 0,
+   "emergency_stop": false,
+   "attempts_by_tool": {},
+   "max_steps": 20,
+   "deadline_seconds": null,
+   "started_monotonic": null,
+   "policy_evidence": [],
+   "searches_done": 0
+  }
+  --- state B (initial) ---
+  (identical shape; request_id "req-B", document_id
+   "dev-missing-currency-003" - every list/dict empty and fresh)
+
+  --- after modifying ONLY state A ---
+  state A: status='blocked' step_count=3 emergency_stop=True missing=['currency'] issues=['total_mismatch'] obs=1
+  state B: status='new' step_count=0 emergency_stop=False missing=[] issues=[] obs=0
+
+  ISOLATION ASSERTIONS PASSED: 6 value checks + 5 identity checks + 1 fresh-state check
+  DocState keys (15): ['attempts_by_tool', 'deadline_seconds', 'document_id', 'emergency_stop', 'issues', 'max_steps', 'missing', 'observations', 'policy_evidence', 'record', 'request_id', 'searches_done', 'started_monotonic', 'status', 'step_count']
+  NODE_NAMES: ('load', 'validate', 'decide', 'finish')
+  forbidden-looking keys in state schema: NONE
+  initial_state reads NO environment variables (os.environ unchanged)
+  DocState is TypedDict: True | __annotations__ count: 15
+  REQUIRED-9 present: True
+  DONE
+
+What the assertions actually proved (12 total):
+  value checks (6)   : state B's status/step_count/emergency_stop/missing/
+                       issues/observations stayed at their initial values
+                       after A was heavily modified.
+  identity checks (5): A.observations is not B.observations; same for
+                       missing, issues, attempts_by_tool; a third state C
+                       created afterwards was still empty - no shared or
+                       cached list objects anywhere.
+  fresh-state check  : initial_state returns a completely fresh object
+                       every call.
+  environment check  : dict(os.environ) identical before/after
+                       initial_state - the constructor performs NO env
+                       lookups, so no key/token can enter state this way.
+
+--------------------------------------------------------------------------------
+STEP 4 - Fields that must never appear (documented + scanned)
+--------------------------------------------------------------------------------
+Forbidden in state (from the DocState docstring, enforced by the scan in
+the script):
+  * API keys / tokens / passwords / environment variable values
+  * text or record of any OTHER document (state carries ONE document_id)
+  * holdout content (unreachable: get_document's id map is dev-only)
+  * approval or payment results (no node may produce one)
+Script result: "forbidden-looking keys in state schema: NONE" (scanned all
+15 schema key names for api_key/apikey/token/secret/password/GEMINI/OPENAI/
+holdout substrings). Values are limited to str/int/bool/None/list/dict of
+the same simple types - JSON-serializable by construction (needed by
+snapshot_state in T06).
+
+--------------------------------------------------------------------------------
+OBSERVATIONS + GATE STATUS
+--------------------------------------------------------------------------------
+Obs 1: DocState contains exactly the nine required fields plus six
+       documented optional budget/evidence fields.
+Obs 2: initial_state() builds fresh containers on every call; two states
+       diverge independently under mutation (12 assertions passed).
+Obs 3: No env access, no key-shaped schema fields, one document per state.
+Obs 4: Four nodes drawn with explicit read/write tables; node name and
+       business status kept as separate vocabularies.
+
+Gate status: PASS (isolation test executed, all assertions passed)
+Evidence status: plain Python - executed; no framework, no model, no
+provider involved in this task.
+================================================================================

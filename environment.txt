@@ -1,0 +1,87 @@
+environment.txt - Dotpilot-lab observed environment
+============================================================
+Workbook step : Start here > 6. SDK environments and reproducibility
+Generated     : 2026-11-16 08:44:03
+Project root  : C:\docpilot-lab
+Project name  : Dotpilot-lab
+
+[interpreter actually used]
+sys.executable : C:\docpilot-lab\.venv\Scripts\python.exe
+sys.prefix     : C:\docpilot-lab\.venv
+sys.version    : 3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]
+venv source    : reused the pre-existing C:\docpilot-lab\.venv (no new virtual environment was created)
+
+[python -m pip --version]
+pip 25.0.1 from C:\docpilot-lab\.venv\Lib\site-packages\pip (python 3.12)
+
+[python -m pip freeze]
+(empty: no third-party distributions installed in this environment yet)
+
+[python --version]
+Python 3.12.10
+
+SCOPE / HONESTY NOTES
+------------------------------------------------------------
+1. Recorded only from the environment actually used to run these checks.
+2. No tokens, API keys, PATH values or environment-variable dumps are
+   included, per the workbook's explicit prohibition.
+3. This file records package presence/versions only. It is not evidence
+   that any recipe, framework, OCR step or live model call has run.
+4. Recipe package versions are appended below only AFTER that recipe's
+   smoke test succeeds (workbook: 'record installed versions only after
+   observing success').
+
+============================================================
+APPENDED AFTER RECIPE R01 SMOKE TEST SUCCEEDED (2026-11-16)
+============================================================
+Recipe        : R01 - "Use Hugging Face datasets for a small offline sample"
+Packages     : datasets + pillow (installed only; no langchain, no SDK)
+Smoke command: $env:DOCPILOT_CORD_REVISION='7f0115a4b758a71d6473b8d085751692da2fef98'
+               .\.venv\Scripts\python.exe cord_subset.py
+Observed      : exit 0
+               "Downloaded 3 TRAIN examples to data\cord_sample"
+               "Labels are evaluator-only; no agent was run."
+Output tree   : data\cord_sample\manifest.json (1601 bytes)
+               data\cord_sample\images\train-ordinal-0000.png (1397344)
+               data\cord_sample\images\train-ordinal-0001.png (1611221)
+               data\cord_sample\images\train-ordinal-0002.png (250797)
+               data\cord_sample\evaluator_gold\train-ordinal-0000.json (55767)
+               data\cord_sample\evaluator_gold\train-ordinal-0001.json (16994)
+               data\cord_sample\evaluator_gold\train-ordinal-0002.json (17073)
+Dataset      : naver-clova-ix/cord-v2 @ verified revision
+               7f0115a4b758a71d6473b8d085751692da2fef98
+               (HEAD of main, "Update dataset_infos.json", 2022-07-19,
+                license cc-by-4.0; revision confirmed via the HF API
+                before downloading)
+Note         : the first download attempt logged DNS retries
+               (getaddrinfo failed) and succeeded on retry; no other
+               recipe (R17 included) has been run. R17 still requires
+               an approved live experiment.
+
+[python -m pip freeze - after R01]
+anyio==4.16.0
+click==8.5.1
+colorama==0.4.6
+datasets==5.2.0
+dill==0.4.1
+filelock==4.2.10
+fsspec==2026.9.0
+h11==0.16.0
+hf-xet==1.8.0
+httpcore2==2.16.0
+httpx2==2.16.0
+huggingface_hub==2.4.0
+idna==3.20
+multiprocess==0.70.19
+numpy==2.5.5
+packaging==26.3
+pandas==3.1.1
+pillow==13.0.0
+pyarrow==26.0.1
+python-dateutil==4.0.0
+PyYAML==6.0.3
+tqdm==4.70.1
+truststore==0.10.5
+typing_extensions==4.16.0
+tzdata==2026.6
+xxhash==4.1.0

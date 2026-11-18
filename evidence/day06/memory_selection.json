@@ -1,0 +1,303 @@
+{
+  "mode": "deterministic_fixture",
+  "artifact": "memory_selection",
+  "generated_on": "2026-11-18",
+  "rules": {
+    "selectable_status": "active only",
+    "excluded_statuses": [
+      "rejected",
+      "superseded",
+      "retired"
+    ],
+    "default_limit": 2,
+    "order": "lesson_id ascending (deterministic)",
+    "rejected_lessons": "kept in the store with their reason, never returned by select_lessons at any limit",
+    "content_policy": "lessons carry NO supplier names, invoice numbers, document ids, evaluator data or contact data - only generic process advice"
+  },
+  "initial_state_probes": [
+    {
+      "probe_id": "P1-extraction-limit2",
+      "context_tag": "extraction",
+      "limit": 2,
+      "selected_ids": [
+        "L1",
+        "L2"
+      ],
+      "selected_statuses": [
+        "active"
+      ],
+      "expected_ids": [
+        "L1",
+        "L2"
+      ],
+      "only_active": true,
+      "match": true,
+      "rejected_in_selection": [],
+      "retired_in_selection": [],
+      "superseded_in_selection": []
+    },
+    {
+      "probe_id": "P2-citations-limit2",
+      "context_tag": "citations",
+      "limit": 2,
+      "selected_ids": [
+        "L3",
+        "L4"
+      ],
+      "selected_statuses": [
+        "active"
+      ],
+      "expected_ids": [
+        "L3",
+        "L4"
+      ],
+      "only_active": true,
+      "match": true,
+      "rejected_in_selection": [],
+      "retired_in_selection": [],
+      "superseded_in_selection": []
+    },
+    {
+      "probe_id": "P3-routing-limit2",
+      "context_tag": "routing",
+      "limit": 2,
+      "selected_ids": [
+        "L6",
+        "L7"
+      ],
+      "selected_statuses": [
+        "active"
+      ],
+      "expected_ids": [
+        "L6",
+        "L7"
+      ],
+      "only_active": true,
+      "match": true,
+      "rejected_in_selection": [],
+      "retired_in_selection": [],
+      "superseded_in_selection": []
+    },
+    {
+      "probe_id": "P4-citations-limit10-rejected-guard",
+      "context_tag": "citations",
+      "limit": 10,
+      "selected_ids": [
+        "L3",
+        "L4"
+      ],
+      "selected_statuses": [
+        "active"
+      ],
+      "expected_ids": [
+        "L3",
+        "L4"
+      ],
+      "only_active": true,
+      "match": true,
+      "rejected_in_selection": [],
+      "retired_in_selection": [],
+      "superseded_in_selection": []
+    },
+    {
+      "probe_id": "P5-extraction-limit10-rejected-guard",
+      "context_tag": "extraction",
+      "limit": 10,
+      "selected_ids": [
+        "L1",
+        "L2"
+      ],
+      "selected_statuses": [
+        "active"
+      ],
+      "expected_ids": [
+        "L1",
+        "L2"
+      ],
+      "only_active": true,
+      "match": true,
+      "rejected_in_selection": [],
+      "retired_in_selection": [],
+      "superseded_in_selection": []
+    },
+    {
+      "probe_id": "P6-routing-limit10-superseded-guard",
+      "context_tag": "routing",
+      "limit": 10,
+      "selected_ids": [
+        "L6",
+        "L7",
+        "L9"
+      ],
+      "selected_statuses": [
+        "active"
+      ],
+      "expected_ids": [
+        "L6",
+        "L7",
+        "L9"
+      ],
+      "only_active": true,
+      "match": true,
+      "rejected_in_selection": [],
+      "retired_in_selection": [],
+      "superseded_in_selection": []
+    }
+  ],
+  "error_probes": [
+    {
+      "call": "raised ValueError",
+      "message": "context_tag must be a non-empty str",
+      "expected": "ValueError",
+      "match": true
+    },
+    {
+      "call": "raised ValueError",
+      "message": "context_tag must be a non-empty str",
+      "expected": "ValueError",
+      "match": true
+    },
+    {
+      "call": "raised ValueError",
+      "message": "limit must be a positive int",
+      "expected": "ValueError",
+      "match": true
+    },
+    {
+      "call": "raised ValueError",
+      "message": "limit must be a positive int",
+      "expected": "ValueError",
+      "match": true
+    },
+    {
+      "call": "returned",
+      "result": [],
+      "expected": "empty list",
+      "match": true
+    }
+  ],
+  "lifecycle": {
+    "supersede": {
+      "superseded": {
+        "lesson_id": "L7",
+        "context_tag": "routing",
+        "lesson": "A total above the policy threshold becomes needs_review, never an approval.",
+        "status": "superseded",
+        "source": "D05 threshold comparison",
+        "superseded_by": "L12",
+        "reason": "superseded by L12"
+      },
+      "added": {
+        "lesson_id": "L12",
+        "context_tag": "routing",
+        "lesson": "Never raise a threshold question above the human approval rule: the queue is for review, not for paying.",
+        "status": "active",
+        "supersedes": "L7",
+        "source": "D06 supersede demo"
+      }
+    },
+    "retire": {
+      "lesson_id": "L6",
+      "context_tag": "routing",
+      "lesson": "Status must follow record facts: missing data -> needs_info, mismatch or stale policy -> blocked.",
+      "status": "retired",
+      "source": "D06 status_suggestion feedback",
+      "reason": "retired: its status vocabulary drifted from the Day 6 check codes; superseded in practice by L9 + L12"
+    },
+    "final_state_probes": [
+      {
+        "probe_id": "P7-routing-after-lifecycle",
+        "context_tag": "routing",
+        "limit": 2,
+        "selected_ids": [
+          "L12",
+          "L9"
+        ],
+        "expected_ids": [
+          "L12",
+          "L9"
+        ],
+        "match": true,
+        "note": "L6 retired and L7 superseded - neither can be selected anymore; the store keeps their text for the record. Order is plain lesson_id ascending, so 'L12' < 'L9' as strings - deterministic, and the limit=2 cap keeps the two newest applicable lessons"
+      },
+      {
+        "probe_id": "P8-all-rejected-retired-superseded-excluded",
+        "context_tag": "ALL",
+        "limit": 100,
+        "selected_ids": [
+          "L1",
+          "L12",
+          "L2",
+          "L3",
+          "L4",
+          "L9"
+        ],
+        "expected_statuses": [
+          "active"
+        ],
+        "rejected_in_selection": [],
+        "retired_in_selection": [],
+        "superseded_in_selection": [],
+        "match": true,
+        "note": "with limit=100 every selectable lesson is returned; L5/L10 (rejected), L6/L7/L8 (retired/superseded) and L11 (retired) are still absent - a rejected lesson is never selected"
+      }
+    ]
+  },
+  "forbidden_data_scan": {
+    "initial": {
+      "patterns_checked": [
+        "demo stationery",
+        "demo supplies",
+        "inv-0",
+        "dev-clean",
+        "dev-bad",
+        "dev-missing",
+        "dev-duplicate",
+        "dev-injection",
+        "dev-stale",
+        "dev-high",
+        "gold",
+        "holdout",
+        "@"
+      ],
+      "matches": [],
+      "pass": true
+    },
+    "final": {
+      "patterns_checked": [
+        "demo stationery",
+        "demo supplies",
+        "inv-0",
+        "dev-clean",
+        "dev-bad",
+        "dev-missing",
+        "dev-duplicate",
+        "dev-injection",
+        "dev-stale",
+        "dev-high",
+        "gold",
+        "holdout",
+        "@"
+      ],
+      "matches": [],
+      "pass": true
+    }
+  },
+  "reflection_vs_reflexion": {
+    "reflection": "within-run: look at THIS draft's feedback, revise it once, then stop with an honest reason. That is check_draft + revise_draft + run_reflection (max_revisions=1): the loop ends inside the same task that started it.",
+    "reflexion": "cross-run: keep verbal lessons from earlier episodes and retrieve them for LATER tasks. This lab only implements a minimal, hand-curated version of that idea: memory_list / select_lessons serve active lessons by context tag.",
+    "boundary": "nothing here writes a lesson automatically - no model generates self-talk and every entry is curated and reviewable; rejected lessons stay visible with their reason but are never served, and superseded/retired lessons keep their text for the record while leaving selection. So: reflection is real and executed; reflexion is a small, auditable lookup table, not an agent writing to itself.",
+    "why_not_full_reflexion": "full Reflexion needs a language model to produce and score verbal feedback; this lab runs offline deterministic_fixture code with no model, so we store only lessons a human would sign."
+  },
+  "summary": {
+    "initial_probes_match": true,
+    "initial_probes_only_active": true,
+    "error_probes_match": true,
+    "final_probes_match": true,
+    "rejected_never_selected": true,
+    "retired_never_selected": true,
+    "superseded_never_selected": true,
+    "forbidden_data_clean": true,
+    "all_pass": true
+  }
+}

@@ -1,0 +1,331 @@
+================================================================================
+D03-T07 - Practice safe execution and failure handling
+Evidence date: 2026-11-16 (experiment date constant: 2026-11-11)
+Working dir: C:\docpilot-lab
+Python: C:\docpilot-lab\.venv\Scripts\python.exe (3.12.10)
+Console: PYTHONIOENCODING=utf-8 (all outputs below are actual captures)
+Files created: C:\docpilot-lab\mcp_contract.py (Recipe R05, verbatim)
+File changed : C:\docpilot-lab\app.py (run_calls_bounded,
+               _demo_safe_execution_t07; main calls it last - exit 0)
+================================================================================
+
+--------------------------------------------------------------------------------
+STEP 1 - Named Python functions only (project scan, ACTUAL)
+--------------------------------------------------------------------------------
+Command:
+  python C:\Users\kachh\AppData\Local\Temp\opencode\t07_scan.py
+  (scans C:\docpilot-lab\*.py, excludes .venv/data dirs; marks CODE vs
+  COMMENT hits; then shows the dispatcher's execution line)
+
+Actual output:
+  PROJECT .py SCAN (excluding .venv and data dirs; comments counted separately)
+    run_private.py:3 [CODE] subprocess: import subprocess
+    run_private.py:19 [CODE] subprocess: subprocess.run([sys.executable, str(script)], env=child_env, check=True)
+    tools.py:308 [COMMENT] eval(: #   eval(name) additionally lets the caller submit an EXPRESSION, not a
+    tools.py:309 [COMMENT] __import__: #   name - "open('C:/x').read()", "__import__('os').system(...)" - so a
+    tools.py:311 [COMMENT] exec(: #   exec(name) runs whole statements (loops, imports, assignments) with the
+  total matches in project .py: 5
+  Dispatcher call path check (tools.py dispatch execution line):
+    tools.py:486: result = entry["func"](**args)          # exact validated kwargs
+
+Findings (honest, file by file):
+  - eval/exec/__import__ in tools.py are COMMENT text explaining why those
+    shortcuts are unsafe - no code occurrence anywhere in the project.
+  - run_private.py (PRE-EXISTING from earlier work, NOT part of Day 3 and
+    NOT on the dispatcher path) uses subprocess once: it launches a FIXED
+    script name ("built_in_analytics.py" - a constant, not a
+    caller-supplied path), requires a hidden key entry, a model id, and a
+    typed "RUN" confirmation before doing anything. It has never been
+    executed here (no API key, no paid calls). Preserved unchanged.
+  - The dispatcher executes ONLY entry["func"](**args): a callable looked
+    up in the registry dict by an allowlisted name, with validated kwargs.
+    No eval, no exec, no shell, no filesystem path parameter exists in the
+    call path. Tool inputs are ids, queries, arithmetic values - never
+    source code, commands or paths.
+
+--------------------------------------------------------------------------------
+STEP 2 - Normalized error categories + retry policy (tools.py dispatch)
+--------------------------------------------------------------------------------
+PRE-EXECUTION rejections (validation BEFORE any invocation):
+  invalid_call        - envelope not a dict / missing or bad id/name/args /
+                        unexpected envelope field      retryable: NO
+  unknown_tool        - name not in the allowlist      retryable: NO
+  invalid_arguments   - missing / wrong type / unexpected argument key,
+                        args not a dict                 retryable: NO
+NORMALIZED execution categories (T07 set; tool-specific codes like
+unsupported_currency / conflicting_currency are normalized into these and
+keep their detail inside data.message):
+  invalid_arguments   - tool rejected its input (ValueError path)
+                                            retryable: NO (change the request)
+  not_found           - id not in the dev fixture map
+                                            retryable: NO (retry cannot
+                                            create the document)
+  timeout             - TimeoutError raised by a tool
+                                            retryable: YES (transient by
+                                            nature; bounded by budget/
+                                            deadline - never unbounded)
+  internal_error      - any other exception (type name only in message)
+                                            retryable: YES (may be
+                                            transient; still bounded by
+                                            budget/deadline)
+All six categories + ok were ACTIVELY PRODUCED (T02 tests, T03 traces,
+T06 cases, and the controlled tests below).
+
+--------------------------------------------------------------------------------
+STEP 3 - Reference command: SIMULATED timeout (ACTUAL)
+--------------------------------------------------------------------------------
+Command:
+  python docpilot_lab.py simulate timeout
+Exit code: 0
+Actual output (LABELED SIMULATED - deterministic teaching injection, not a
+real network timeout, no service contacted):
+  {
+    "mode": "deterministic teaching reference; no LLM, OCR, network or real payment",
+    "status": "blocked",
+    "attempts": 3,
+    "reason": "retry_budget_exhausted",
+    "trace": [
+      { "attempt": 1, "outcome": "timeout" },
+      { "attempt": 2, "outcome": "timeout" },
+      { "attempt": 3, "outcome": "timeout" }
+    ]
+  }
+Observation: the reference shows a retry budget ending in "blocked", not
+infinite retries - the same principle as our loop_limit/budget stops.
+
+--------------------------------------------------------------------------------
+STEP 4 - Controlled TimeoutError test tool (ACTUAL, no network delays)
+--------------------------------------------------------------------------------
+Command:
+  python C:\Users\kachh\AppData\Local\Temp\opencode\t07_safe.py
+
+Actual output:
+  production registry (DEFAULT, used by T03/T04/T06 runs): ['calculate_total', 'get_document', 'lookup_policy']
+  test-only registry adds: ['boom_tool', 'flaky_clock']
+
+  --- ATTEMPT 1 - controlled TimeoutError -> normalized timeout, retryable=True ---
+  {
+   "tool_call_id": "t07-flaky-1",
+   "name": "flaky_clock",
+   "status": "error",
+   "data": {
+    "message": "timeout: simulated upstream timeout (controlled test, no network delay)"
+   },
+   "error_code": "timeout",
+   "retryable": true
+  }
+
+  --- ATTEMPT 2 - same call retried once (policy: timeout is retryable) -> ok ---
+  {
+   "tool_call_id": "t07-flaky-1",
+   "name": "flaky_clock",
+   "status": "ok",
+   "error_code": null,
+   "retryable": false,
+   "data": {
+    "status": "ok",
+    "echo": "dev-clean-001",
+    "attempts": 2
+   }
+  }
+
+  --- INTERNAL ERROR - exception message contains a fake secret path; the result must not ---
+  {
+   "tool_call_id": "t07-boom",
+   "name": "boom_tool",
+   "status": "error",
+   "data": {
+    "message": "internal error (RuntimeError) inside tool 'boom_tool'"
+   },
+   "error_code": "internal_error",
+   "retryable": true
+  }
+
+  --- CATEGORY MAP - all outcomes actually produced above/below ---
+  { "ok": "T03/T06 traces", "invalid_arguments": "T02 tests 3-5",
+    "not_found": "T03 TRACE 2 / T06 CASE 2",
+    "timeout": {"attempt": "error", "error_code": "timeout", "retryable": true},
+    "internal_error": {"error_code": "internal_error", "retryable": true,
+                       "message": "internal error (RuntimeError) inside tool 'boom_tool'"},
+    "unknown_tool / invalid_call (pre-execution rejections)": "T02 tests 2 and extra" }
+
+  assertion passed: default TOOL_REGISTRY still contains EXACTLY the three read-only tools
+
+How the test tool enters without weakening production:
+  dispatch(call, registry=...) is a documented TEST-ONLY seam; every
+  production call (T03 controller, T04 adapter chain, T06 gather_context,
+  T07 bounded runner) uses the DEFAULT registry. The assertion above
+  proves the default still contains exactly get_document, lookup_policy,
+  calculate_total - no destructive tool exists in it. flaky_clock raises
+  TimeoutError on its FIRST call only (simulated by raising, not by
+  waiting - no real network delay); attempt 2 with the SAME tool_call_id
+  succeeds, demonstrating the retryable policy end-to-end. boom_tool's
+  message contained a fake local path - the envelope carries only the
+  exception TYPE, proving no internal text leaks.
+
+--------------------------------------------------------------------------------
+STEP 5 - Call budget, deadline, monotonic measurement (ACTUAL)
+--------------------------------------------------------------------------------
+Command:
+  python C:\docpilot-lab\app.py        (T07 section; whole run exit 0)
+
+  --- RUN A: 3 valid calls, call_budget=2, deadline=5s ---
+  {
+   "calls": [
+    {"tool_call_id": "t07-1", "name": "get_document", "status": "ok",
+     "error_code": null, "duration_ms": 0.212},
+    {"tool_call_id": "t07-2", "name": "get_document", "status": "ok",
+     "error_code": null, "duration_ms": 0.19}
+   ],
+   "stop": {
+    "reason": "call_budget_exhausted",
+    "detail": "budget of 2 call(s) used; refusing to dispatch 't07-3'"
+   },
+   "dispatched": 2,
+   "elapsed_ms": 0.0
+  }
+  instrumentation: EXECUTION_LOG grew by 2 (expected 2 - the 3rd call was stopped BEFORE dispatch)
+
+  --- RUN B: deadline_seconds=0.0 (expired before first call) ---
+  {
+   "calls": [],
+   "stop": {
+    "reason": "deadline_exceeded",
+    "detail": "deadline of 0.0s reached before dispatching 't07-1'"
+   },
+   "dispatched": 0,
+   "elapsed_ms": 0.0
+  }
+  instrumentation: EXECUTION_LOG grew by 0 (expected 0 - nothing was dispatched)
+
+  --- RUN C: clock probe (actual measurements) ---
+    time.monotonic() around sleep(0.05): 0.0620s  (observed tick granularity ~15.6 ms on this machine)
+    time.perf_counter() around sleep(0.05): 0.050918s
+    => budget/deadline checks use time.monotonic() (monotonic, required); per-call durations use time.perf_counter() because monotonic quantizes sub-tick calls to 0.0 ms.
+    No parallel-speed claim is made anywhere: no branch timing was measured for T06.
+
+Observations:
+  - STOP BEFORE dispatch: run A's 3rd call never reached the dispatcher
+    (EXECUTION_LOG +2, not +3); run B's deadline stopped even the 1st call
+    (EXECUTION_LOG +0). The checks are PRE-dispatch, not post-hoc.
+  - Real measurement caveat, discovered and measured honestly: this
+    machine's time.monotonic() ticks at ~15.6 ms (RUN C: 0.0620 s around a
+    0.05 s sleep), so an in-process sub-tick call reports EXACTLY 0.0 -
+    the earlier 0.0 ms durations were real readings, not placeholders.
+    Decision: STOP decisions (budget/deadline) stay on time.monotonic()
+    as the required monotonic control clock; per-call durations are
+    reported with time.perf_counter() (0.212/0.19 ms) for resolution.
+    elapsed_ms 0.0 in runs A/B is the same honest quantization.
+  - No speed or parallelism claim is made anywhere without timing evidence.
+
+--------------------------------------------------------------------------------
+THREAT NOTE - why Python or a container is NOT a complete guarantee
+--------------------------------------------------------------------------------
+Running inside Python gives NO sandbox: any reachable module can be
+imported by existing code paths, memory and files of the process are the
+process's own, and a single future mistake (an eval, an unvalidated
+string passed to a shell, a path parameter) re-opens everything -
+allowlists and validation are application rules, not OS enforcement.
+A container narrows the blast radius but is not a complete security
+guarantee either: the kernel and container runtime are shared attack
+surface, images carry supply-chain risk, default configurations often
+run as root with broad mounts and network egress, and resource limits
+do not stop data exfiltration. Additional restrictions this lab's design
+ASSUMES and a deployment would have to ENFORCE:
+  - read-only SQL: parse and allow SELECT-only statements (reject
+    multiple statements, semicolons, ATTACH/PRAGMA/load_extension), use a
+    read-only DB user with no write/file/network functions, cap rows and
+    statement time, never string-concatenate identifiers.
+  - DataFrame operations: restrict which functions/imports are callable,
+    forbid eval/exec and string-lambda apply, bound memory and runtime,
+    deny filesystem/network access from the frame path, treat the frame
+    as untrusted data, not code.
+  - code-generation agents: never interpret model output directly -
+    run generated code only in an isolated sandbox with no secrets,
+    no network, least-privilege credentials, human review of the plan,
+    and hard time/resource limits; treat the generator as untrusted input.
+  - general: least privilege (our three tools are read-only by
+    construction), explicit human approval for any write/external action
+    (policy text: every ledger write requires human approval), and no
+    caller-supplied paths anywhere in the executable path.
+
+--------------------------------------------------------------------------------
+STEP 6 - Recipe R05 MCP contract (ACTUAL, offline)
+--------------------------------------------------------------------------------
+Command:
+  python C:\docpilot-lab\mcp_contract.py
+Exit code: 0
+Actual output:
+  {
+    "tools": [
+      {
+        "name": "get_receipt",
+        "description": "Read one approved fictional receipt by ID; no writes.",
+        "inputSchema": {
+          "type": "object",
+          "properties": { "doc_id": { "type": "string" } },
+          "required": [ "doc_id" ],
+          "additionalProperties": false
+        }
+      }
+    ]
+  }
+  {"content": [{"type": "text", "text": "TOTAL: 118.50 INR"}], "isError": false}
+  DENIED: document not allowlisted
+  DENIED: invalid argument keys
+
+Inspection of the four required aspects:
+  tool name      : "get_receipt"
+  description    : "Read one approved fictional receipt by ID; no writes."
+  inputSchema    : object; properties.doc_id: string; required [doc_id];
+                   additionalProperties false (extra keys impossible)
+  result content : {"content": [{"type":"text","text":"TOTAL: 118.50 INR"}],
+                   "isError": false} - content-list result shape
+Tests (as run by the script itself):
+  valid ID ("R1")            -> content returned, isError false
+  unknown/path ID ("../private") -> DENIED: document not allowlisted
+                   (a traversal string is just an unknown id - NO file read)
+  extra argument (execute)   -> DENIED: invalid argument keys
+                   (fail-closed on unexpected fields)
+
+MCP boundary sketch:
+  client (host)
+    -> advertised tool contract: {name, description, inputSchema}
+       (what the SERVER DECLARES it offers - advertisement only)
+    -> server implementation: call_tool(name, arguments)
+       - manual validation mirrors the schema (schema alone is NOT
+         enforcement - the recipe's own troubleshooting says so)
+       - an in-memory APPROVED dict, never a filesystem path
+       - returns content-list result or raises -> isError
+  Nothing in this sketch opened a transport: no SDK, no handshake, no
+  stdio/HTTP session, no host permissions, no version negotiation.
+
+Live-server status: NOT TESTED. This is a CONTRACT SIMULATION only (the
+mcp package is not installed in .venv; no MCP server was started, no
+client connected). A real integration would additionally need
+SDK/transport lifecycle tests, client permissions, version negotiation
+and tool-result validation - none of which were executed.
+
+--------------------------------------------------------------------------------
+OBSERVATIONS + GATE STATUS
+--------------------------------------------------------------------------------
+Obs 1: Project scan: zero eval/exec/shell in code on the dispatcher path;
+       execution line is a registry lookup with validated kwargs.
+Obs 2: Simulated timeout reference ran (exit 0), labeled SIMULATED.
+Obs 3: Controlled TimeoutError-once tool: attempt 1 -> timeout
+       retryable=True, attempt 2 (same call id) -> ok; boom_tool proved
+       internal messages don't leak; default registry still exactly 3 tools.
+Obs 4: Budget stop (+2 executions for budget 2) and deadline stop (+0)
+       both proven by instrumentation BEFORE dispatch.
+Obs 5: Clock probe measured the ~15.6 ms monotonic granularity on this
+       machine and the design records it instead of hiding it.
+Obs 6: R05 ran offline: 1 description, 1 valid result, 2 DENIED lines.
+
+Gate status: PASS (simulated timeout, controlled test, bounded runs,
+R05 contract all executed and captured)
+Evidence status: dispatcher/timeout/budget - mock-executed (plain Python,
+controlled raises, no network); reference timeout - SIMULATED; R05 - mock-
+executed offline contract simulation; MCP SDK/server - not-run (mcp not
+installed, live-server-NOT-tested stated explicitly); no model or provider
+involved.
+================================================================================

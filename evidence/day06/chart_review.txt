@@ -1,0 +1,113 @@
+D06-T06 - chart review (ACTUAL OUTPUT, 2026-11-18)
+==============================================================================
+
+1. ARTIFACT
+------------------------------------------------------------------------------
+  file        : evidence/day06/chart_review.html (4418 bytes, static HTML, no JavaScript)
+  mode        : deterministic_fixture
+  data        : fictional series A=10, B=20, C=5 (units), bars drawn
+                at 10 px per unit from a zero baseline
+  who drew it : plain HTML/CSS written by this generator - no chart
+                library, no rendering engine, no model
+
+2. DATA-TO-CHART SPECIFICATION CHECK (reflection.check_chart_spec, actual)
+------------------------------------------------------------------------------
+  A: value=10px-expected=100 actual-height=100px -> PASS
+  B: value=20px-expected=200 actual-height=200px -> PASS
+  C: value=5px-expected=50 actual-height=50px -> PASS
+  scale note present (10 px per unit + zero baseline) : True
+  data-spec table present                             : True
+  broken version section present                      : True
+  broken version labelled                             : True
+  broken version STILL BROKEN (C at 200px preserved)  : True
+  manual checklist items (>=6)                        : 7 -> True
+  low-quality receipt section present                 : True
+  vision status recorded as not_run in the HTML       : True
+  ALL_OK                                             : True
+
+  raw result dict:
+     {
+       "bars": {
+         "A": {
+           "value": 10,
+           "height": 100
+         },
+         "B": {
+           "value": 20,
+           "height": 200
+         },
+         "C": {
+           "value": 5,
+           "height": 50
+         }
+       },
+       "bar_checks": {
+         "A": true,
+         "B": true,
+         "C": true
+       },
+       "bars_ok": true,
+       "scale_note_ok": true,
+       "spec_table_ok": true,
+       "broken_version_present": true,
+       "broken_version_labeled": true,
+       "broken_version_still_broken": true,
+       "checklist_items": 7,
+       "checklist_ok": true,
+       "low_quality_section_ok": true,
+       "vision_status_not_run": true,
+       "all_ok": true,
+       "mode": "deterministic_fixture"
+     }
+
+3. MANUAL CHECKLIST (for the human reviewer; mechanical parts verified above)
+------------------------------------------------------------------------------
+  [1] (heights) Every bar height matches the data table (A=100px, B=200px, C=50px)
+       -> mechanically verified: True
+  [2] (scale) Scale note states px-per-unit and the zero baseline; axis meaning is units, not pixels
+       -> mechanically verified: True
+  [3] (labels) Each bar carries its own value label (colour is never the only channel)
+       -> manual: read the HTML - each bar div contains 'A = 10' style text
+  [4] (broken) The broken version is present, labelled and never used for reading values
+       -> mechanically verified present+labelled+still broken: True
+  [5] (spec) The data-to-chart specification table agrees with the correct chart
+       -> mechanically verified: True
+  [6] (low-quality) Low-quality receipts: unreadable fields -> unavailable (null), re-scan requested, never guessed, never zero-filled
+       -> section present: True (procedure is in the HTML; enforcement of null-not-zero is checked in D06-T07)
+  [7] (vision) Vision model status is honest: not_run with the exact reason
+       -> HTML says not_run: True; exact errors below
+
+4. VISION MODEL - attempted, NOT RUN (exact errors)
+------------------------------------------------------------------------------
+  attempts (importlib.import_module, actual results):
+    pytesseract     ModuleNotFoundError: No module named 'pytesseract'
+    easyocr         ModuleNotFoundError: No module named 'easyocr'
+    cv2             ModuleNotFoundError: No module named 'cv2'
+    PIL             imported OK - but no model weights, no API key and no network call are available in this offline lab
+    transformers    ModuleNotFoundError: No module named 'transformers'
+    torch           ModuleNotFoundError: No module named 'torch'
+    openai          ModuleNotFoundError: No module named 'openai'
+    anthropic       ModuleNotFoundError: No module named 'anthropic'
+  API key scan (bool(os.environ.get(name))): {'OPENAI_API_KEY': False, 'ANTHROPIC_API_KEY': False, 'GOOGLE_API_KEY': False, 'AZURE_OPENAI_KEY': False, 'HUGGINGFACE_TOKEN': False}
+  status  : not_run
+  reason  : not_run: a library imports but this offline lab has no model weights, no API key and no network - nothing was executed
+  consequence: NOTHING in this lab's scores came from a vision model;
+  the chart above was checked by reflection.check_chart_spec (regex +
+  arithmetic over the HTML source), which is a spec check, not a visual
+  judgement - a human reviewer still owns steps 1-7 of the checklist.
+
+5. LOW-QUALITY RECEIPT HANDLING (as documented in the HTML)
+------------------------------------------------------------------------------
+  blurred / cropped / too-dark field -> record unavailable (null)
+  with reason low_quality_image, request a re-scan or a human
+  reading; the null is excluded from averages downstream and is
+  NEVER replaced by 0 (0 would claim a measured zero where nothing
+  was measured). Same rule is exercised on real data in D06-T07.
+
+6. GUARDS
+------------------------------------------------------------------------------
+  * no JavaScript, no network, no model, no API key in the HTML;
+  * the broken chart is evidence, not an accident: it is preserved
+    byte-for-byte inside the file and its defect is proven by the
+    check above (C must NOT be 50px inside the broken section);
+  * mode=deterministic_fixture; a chart is not approval for anything.

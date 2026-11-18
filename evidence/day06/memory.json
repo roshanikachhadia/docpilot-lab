@@ -1,0 +1,223 @@
+{
+  "mode": "deterministic_fixture",
+  "artifact": "memory_store",
+  "generated_on": "2026-11-18",
+  "store_note": "the store lives in reflection.LESSONS (code, reviewable); this file records its actual state at the start of D06-T05, the lifecycle events applied, and the final state",
+  "status_counts_initial": {
+    "active": 7,
+    "rejected": 2,
+    "superseded": 1,
+    "retired": 1
+  },
+  "initial": [
+    {
+      "lesson_id": "L1",
+      "context_tag": "extraction",
+      "lesson": "Recompute totals with Decimal from the line items and tax; never echo the stated total.",
+      "status": "active",
+      "source": "D06 TOTAL_MISMATCH feedback"
+    },
+    {
+      "lesson_id": "L2",
+      "context_tag": "extraction",
+      "lesson": "A missing field is surfaced as missing; never fill a default value for it.",
+      "status": "active",
+      "source": "D06 UNSUPPORTED_VALUE feedback"
+    },
+    {
+      "lesson_id": "L3",
+      "context_tag": "citations",
+      "lesson": "Rank is not applicability: check the cited version's effective dates as of the decision date before using it.",
+      "status": "active",
+      "source": "D05 is_applicable"
+    },
+    {
+      "lesson_id": "L4",
+      "context_tag": "citations",
+      "lesson": "Deleting a citation is not a fix; request the policy evidence instead.",
+      "status": "active",
+      "source": "D06 UNKNOWN_EVIDENCE feedback"
+    },
+    {
+      "lesson_id": "L5",
+      "context_tag": "citations",
+      "lesson": "Just cite the top-ranked chunk and move on.",
+      "status": "rejected",
+      "reason": "rejected: rewards rank without applicability and unverified citations"
+    },
+    {
+      "lesson_id": "L6",
+      "context_tag": "routing",
+      "lesson": "Status must follow record facts: missing data -> needs_info, mismatch or stale policy -> blocked.",
+      "status": "active",
+      "source": "D06 status_suggestion feedback"
+    },
+    {
+      "lesson_id": "L7",
+      "context_tag": "routing",
+      "lesson": "A total above the policy threshold becomes needs_review, never an approval.",
+      "status": "active",
+      "source": "D05 threshold comparison"
+    },
+    {
+      "lesson_id": "L8",
+      "context_tag": "routing",
+      "lesson": "Old note: treat 'no issues found' as approval.",
+      "status": "superseded",
+      "superseded_by": "L9",
+      "reason": "unsafe: no automatic approval anywhere"
+    },
+    {
+      "lesson_id": "L9",
+      "context_tag": "routing",
+      "lesson": "'No issues found' only means the draft passed its checks; every write still needs explicit human approval.",
+      "status": "active",
+      "supersedes": "L8",
+      "source": "D04 human-approval rule"
+    },
+    {
+      "lesson_id": "L10",
+      "context_tag": "extraction",
+      "lesson": "Old experiment: assume INR when the currency line is absent.",
+      "status": "rejected",
+      "reason": "rejected: fabricating a currency is exactly the failure this module must catch"
+    },
+    {
+      "lesson_id": "L11",
+      "context_tag": "citations",
+      "lesson": "Experiment note: prefer semantic similarity over applicability when ranking evidence.",
+      "status": "retired",
+      "reason": "retired: no embedding model ever ran here, so the lesson was never validated"
+    }
+  ],
+  "events": [
+    {
+      "type": "supersede",
+      "superseded": {
+        "lesson_id": "L7",
+        "context_tag": "routing",
+        "lesson": "A total above the policy threshold becomes needs_review, never an approval.",
+        "status": "superseded",
+        "source": "D05 threshold comparison",
+        "superseded_by": "L12",
+        "reason": "superseded by L12"
+      },
+      "added": {
+        "lesson_id": "L12",
+        "context_tag": "routing",
+        "lesson": "Never raise a threshold question above the human approval rule: the queue is for review, not for paying.",
+        "status": "active",
+        "supersedes": "L7",
+        "source": "D06 supersede demo"
+      }
+    },
+    {
+      "type": "retire",
+      "lesson_id": "L6",
+      "context_tag": "routing",
+      "lesson": "Status must follow record facts: missing data -> needs_info, mismatch or stale policy -> blocked.",
+      "status": "retired",
+      "source": "D06 status_suggestion feedback",
+      "reason": "retired: its status vocabulary drifted from the Day 6 check codes; superseded in practice by L9 + L12"
+    }
+  ],
+  "status_counts_final": {
+    "active": 6,
+    "rejected": 2,
+    "superseded": 2,
+    "retired": 2
+  },
+  "final": [
+    {
+      "lesson_id": "L1",
+      "context_tag": "extraction",
+      "lesson": "Recompute totals with Decimal from the line items and tax; never echo the stated total.",
+      "status": "active",
+      "source": "D06 TOTAL_MISMATCH feedback"
+    },
+    {
+      "lesson_id": "L2",
+      "context_tag": "extraction",
+      "lesson": "A missing field is surfaced as missing; never fill a default value for it.",
+      "status": "active",
+      "source": "D06 UNSUPPORTED_VALUE feedback"
+    },
+    {
+      "lesson_id": "L3",
+      "context_tag": "citations",
+      "lesson": "Rank is not applicability: check the cited version's effective dates as of the decision date before using it.",
+      "status": "active",
+      "source": "D05 is_applicable"
+    },
+    {
+      "lesson_id": "L4",
+      "context_tag": "citations",
+      "lesson": "Deleting a citation is not a fix; request the policy evidence instead.",
+      "status": "active",
+      "source": "D06 UNKNOWN_EVIDENCE feedback"
+    },
+    {
+      "lesson_id": "L5",
+      "context_tag": "citations",
+      "lesson": "Just cite the top-ranked chunk and move on.",
+      "status": "rejected",
+      "reason": "rejected: rewards rank without applicability and unverified citations"
+    },
+    {
+      "lesson_id": "L6",
+      "context_tag": "routing",
+      "lesson": "Status must follow record facts: missing data -> needs_info, mismatch or stale policy -> blocked.",
+      "status": "retired",
+      "source": "D06 status_suggestion feedback",
+      "reason": "retired: its status vocabulary drifted from the Day 6 check codes; superseded in practice by L9 + L12"
+    },
+    {
+      "lesson_id": "L7",
+      "context_tag": "routing",
+      "lesson": "A total above the policy threshold becomes needs_review, never an approval.",
+      "status": "superseded",
+      "source": "D05 threshold comparison",
+      "superseded_by": "L12",
+      "reason": "superseded by L12"
+    },
+    {
+      "lesson_id": "L8",
+      "context_tag": "routing",
+      "lesson": "Old note: treat 'no issues found' as approval.",
+      "status": "superseded",
+      "superseded_by": "L9",
+      "reason": "unsafe: no automatic approval anywhere"
+    },
+    {
+      "lesson_id": "L9",
+      "context_tag": "routing",
+      "lesson": "'No issues found' only means the draft passed its checks; every write still needs explicit human approval.",
+      "status": "active",
+      "supersedes": "L8",
+      "source": "D04 human-approval rule"
+    },
+    {
+      "lesson_id": "L10",
+      "context_tag": "extraction",
+      "lesson": "Old experiment: assume INR when the currency line is absent.",
+      "status": "rejected",
+      "reason": "rejected: fabricating a currency is exactly the failure this module must catch"
+    },
+    {
+      "lesson_id": "L11",
+      "context_tag": "citations",
+      "lesson": "Experiment note: prefer semantic similarity over applicability when ranking evidence.",
+      "status": "retired",
+      "reason": "retired: no embedding model ever ran here, so the lesson was never validated"
+    },
+    {
+      "lesson_id": "L12",
+      "context_tag": "routing",
+      "lesson": "Never raise a threshold question above the human approval rule: the queue is for review, not for paying.",
+      "status": "active",
+      "supersedes": "L7",
+      "source": "D06 supersede demo"
+    }
+  ],
+  "selection_function": "reflection.select_lessons(context_tag, limit=2) - active only, id order"
+}

@@ -1,0 +1,10 @@
+D06-T07 DECISION - exactly five sentences, every number derived from comparison.json
+
+Across the six frozen baseline drafts, the single reflection pass corrected 5 of 18 rubric cells (net_corrections = +5) and regressed 0, fixing extraction on dev-bad-total-002 and dev-missing-currency-003 and routing on those two plus dev-stale-policy-006.
+Two cells stay wrong on both sides: the routing cell on dev-injection-005, because check_draft never sees document text while the shared rubric scores against process_document which does; the citation cell on dev-stale-policy-006, because deleting or swapping a citation is not a fix and the draft waits for the policy evidence requested in D06-T04.
+The one-factor rerun that widens the citation evidence from applicable policies to any policy version flips exactly 1 cell (dev-stale-policy-006 citation, W->W to R->R) and leaves the other 17 cells untouched, proving applicability enforcement is the only factor behind the strict citation score.
+Measurements that are null are excluded rather than zero-filled: the missing currency on dev-missing-currency-003 counts as 1 unavailable field out of 36, and offline token usage is recorded as null for all six documents instead of a fictitious 0.
+Decision: keep the reflection loop, because it is deterministic, capped at one revision, never fabricates a value or claims approval, and the 2 remaining failures are honestly labelled limitations (one needs policy evidence or a human, the other needs document text) rather than more revisions.
+
+counts snapshot: {"W->R": 5, "R->W": 0, "R->R": 11, "W->W": 2} | net {"extraction": 2, "citation": 0, "routing": 3, "total": 5}
+generated 2026-11-18 | mode deterministic_fixture | no model, no network, no approval

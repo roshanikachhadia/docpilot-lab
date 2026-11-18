@@ -1,0 +1,340 @@
+{
+  "task": "D07-T04",
+  "mode": "offline_deterministic",
+  "module": "team.py (resolve_findings, disagreement_findings)",
+  "rules_in_order": [
+    "hard validation failure -> block_for_human_review (no majority vote can override it)",
+    "conflicting applicable approved policies -> human_review",
+    "finding without evidence -> needs_clarification",
+    "wording finding -> rewrite_with_supported_wording",
+    "exactly one applicable approved policy -> adopt_authoritative_source (authority order, not recency)",
+    "otherwise -> needs_clarification"
+  ],
+  "authority_order": [
+    "approved_policy",
+    "draft",
+    "webpage"
+  ],
+  "case_count": 7,
+  "all_expected_decisions_matched": true,
+  "cases": [
+    {
+      "case": "hard_validation_failure_beats_2_to_1_majority",
+      "why": "2 findings favour POL-A, 1 favours POL-B (a 2-to-1 majority), but the validator's TOTAL_MISMATCH is a hard failure - there is no majority vote over it",
+      "expected_decision": "block_for_human_review",
+      "actual_decision": "block_for_human_review",
+      "matches_expected": true,
+      "unresolved_conflicts": [
+        {
+          "kind": "validation_failure",
+          "finding_ids": [
+            "v4"
+          ],
+          "source_ids": [
+            "TOTAL_MISMATCH"
+          ],
+          "timestamps": [
+            "2026-11-11T10:03:00Z"
+          ]
+        },
+        {
+          "kind": "policy_conflict",
+          "policy_ids": [
+            "POL-A",
+            "POL-B"
+          ],
+          "finding_ids": [
+            "v1",
+            "v2",
+            "v3"
+          ],
+          "timestamps": [
+            "2026-11-11T10:00:00Z",
+            "2026-11-11T10:01:00Z",
+            "2026-11-11T10:02:00Z"
+          ]
+        }
+      ],
+      "required_human_action": "Fix the failed validation before any decision; no vote can override it.",
+      "supporting_evidence_ids": [
+        "validation:TOTAL_MISMATCH"
+      ],
+      "excluded_sources": [],
+      "findings_kept_separate": [
+        {
+          "finding_id": "v1",
+          "source_id": "POL-A",
+          "timestamp": "2026-11-11T10:00:00Z"
+        },
+        {
+          "finding_id": "v2",
+          "source_id": "POL-A",
+          "timestamp": "2026-11-11T10:01:00Z"
+        },
+        {
+          "finding_id": "v3",
+          "source_id": "POL-B",
+          "timestamp": "2026-11-11T10:02:00Z"
+        },
+        {
+          "finding_id": "v4",
+          "source_id": "TOTAL_MISMATCH",
+          "timestamp": "2026-11-11T10:03:00Z"
+        }
+      ],
+      "finding_count": 4
+    },
+    {
+      "case": "conflicting_applicable_policies",
+      "why": "two different approved policies both applicable as of the fixture date - a human must choose",
+      "expected_decision": "human_review",
+      "actual_decision": "human_review",
+      "matches_expected": true,
+      "unresolved_conflicts": [
+        {
+          "kind": "policy_conflict",
+          "policy_ids": [
+            "POL-APPROVAL-V2",
+            "POL-OTHER"
+          ],
+          "finding_ids": [
+            "c1",
+            "c2"
+          ],
+          "timestamps": [
+            "2026-11-11T09:00:00Z",
+            "2026-11-11T09:05:00Z"
+          ]
+        }
+      ],
+      "required_human_action": "A human must choose between conflicting applicable policies.",
+      "supporting_evidence_ids": [
+        "ev-v2",
+        "ev-other"
+      ],
+      "excluded_sources": [],
+      "findings_kept_separate": [
+        {
+          "finding_id": "c1",
+          "source_id": "POL-APPROVAL-V2",
+          "timestamp": "2026-11-11T09:00:00Z"
+        },
+        {
+          "finding_id": "c2",
+          "source_id": "POL-OTHER",
+          "timestamp": "2026-11-11T09:05:00Z"
+        }
+      ],
+      "finding_count": 2
+    },
+    {
+      "case": "authority_order_current_approved_beats_old_draft",
+      "why": "approved current policy outranks an old draft; the old draft is excluded by authority order, not merged",
+      "expected_decision": "adopt_authoritative_source",
+      "actual_decision": "adopt_authoritative_source",
+      "matches_expected": true,
+      "unresolved_conflicts": [],
+      "required_human_action": "Adopt POL-APPROVAL-V2 (authority order, not recency); human approval is still required before action.",
+      "supporting_evidence_ids": [
+        "ev-v2"
+      ],
+      "excluded_sources": [
+        {
+          "finding_id": "a2",
+          "source_id": "OLD-DRAFT",
+          "timestamp": "2026-11-10T09:00:00Z",
+          "reason": "authority_order:draft"
+        }
+      ],
+      "findings_kept_separate": [
+        {
+          "finding_id": "a1",
+          "source_id": "POL-APPROVAL-V2",
+          "timestamp": "2026-11-11T09:00:00Z"
+        },
+        {
+          "finding_id": "a2",
+          "source_id": "OLD-DRAFT",
+          "timestamp": "2026-11-10T09:00:00Z"
+        }
+      ],
+      "finding_count": 2
+    },
+    {
+      "case": "newest_webpage_is_not_authoritative",
+      "why": "the webpage finding has the NEWEST timestamp but webpage authority never beats an approved policy; recency is not authority",
+      "expected_decision": "adopt_authoritative_source",
+      "actual_decision": "adopt_authoritative_source",
+      "matches_expected": true,
+      "unresolved_conflicts": [],
+      "required_human_action": "Adopt POL-APPROVAL-V2 (authority order, not recency); human approval is still required before action.",
+      "supporting_evidence_ids": [
+        "ev-p"
+      ],
+      "excluded_sources": [
+        {
+          "finding_id": "w2",
+          "source_id": "webpage:vendor-portal",
+          "timestamp": "2026-11-17T23:59:00Z",
+          "reason": "authority_order:webpage"
+        }
+      ],
+      "findings_kept_separate": [
+        {
+          "finding_id": "w1",
+          "source_id": "POL-APPROVAL-V2",
+          "timestamp": "2026-01-01T00:00:00Z"
+        },
+        {
+          "finding_id": "w2",
+          "source_id": "webpage:vendor-portal",
+          "timestamp": "2026-11-17T23:59:00Z"
+        }
+      ],
+      "finding_count": 2
+    },
+    {
+      "case": "missing_evidence_requires_clarification",
+      "why": "a policy claim with zero evidence ids cannot support any decision",
+      "expected_decision": "needs_clarification",
+      "actual_decision": "needs_clarification",
+      "matches_expected": true,
+      "unresolved_conflicts": [
+        {
+          "kind": "missing_evidence",
+          "finding_ids": [
+            "m1"
+          ],
+          "source_ids": [
+            "POL-A"
+          ],
+          "timestamps": [
+            "2026-11-11T09:00:00Z"
+          ]
+        }
+      ],
+      "required_human_action": "Supply the missing evidence before deciding (findings without sources cannot support a decision).",
+      "supporting_evidence_ids": [],
+      "excluded_sources": [],
+      "findings_kept_separate": [
+        {
+          "finding_id": "m1",
+          "source_id": "POL-A",
+          "timestamp": "2026-11-11T09:00:00Z"
+        }
+      ],
+      "finding_count": 1
+    },
+    {
+      "case": "wording_finding_requests_supported_rewrite",
+      "why": "only a wording disagreement remains after evidence is settled",
+      "expected_decision": "rewrite_with_supported_wording",
+      "actual_decision": "rewrite_with_supported_wording",
+      "matches_expected": true,
+      "unresolved_conflicts": [
+        {
+          "kind": "wording",
+          "finding_ids": [
+            "r1"
+          ],
+          "source_ids": [
+            "review-note-1"
+          ],
+          "timestamps": [
+            "2026-11-11T09:00:00Z"
+          ]
+        }
+      ],
+      "required_human_action": "Rewrite the wording so it matches the supported evidence.",
+      "supporting_evidence_ids": [
+        "ev-r"
+      ],
+      "excluded_sources": [],
+      "findings_kept_separate": [
+        {
+          "finding_id": "r1",
+          "source_id": "review-note-1",
+          "timestamp": "2026-11-11T09:00:00Z"
+        }
+      ],
+      "finding_count": 1
+    },
+    {
+      "case": "disagreement_fixture_policyA_vs_policyB_plus_total_mismatch",
+      "why": "the workbook fixture: policy A vs policy B AND a hard validator TOTAL_MISMATCH; findings stay separate",
+      "expected_decision": "block_for_human_review",
+      "actual_decision": "block_for_human_review",
+      "matches_expected": true,
+      "unresolved_conflicts": [
+        {
+          "kind": "validation_failure",
+          "finding_ids": [
+            "f3"
+          ],
+          "source_ids": [
+            "TOTAL_MISMATCH"
+          ],
+          "timestamps": [
+            "2026-11-11T09:06:00Z"
+          ]
+        },
+        {
+          "kind": "policy_conflict",
+          "policy_ids": [
+            "POL-APPROVAL-V1",
+            "POL-APPROVAL-V2"
+          ],
+          "finding_ids": [
+            "f1",
+            "f2"
+          ],
+          "timestamps": [
+            "2026-11-11T09:00:00Z",
+            "2026-11-11T09:05:00Z"
+          ]
+        },
+        {
+          "kind": "wording",
+          "finding_ids": [
+            "f4"
+          ],
+          "source_ids": [
+            "review-note-1"
+          ],
+          "timestamps": [
+            "2026-11-11T09:07:00Z"
+          ]
+        }
+      ],
+      "required_human_action": "Fix the failed validation before any decision; no vote can override it.",
+      "supporting_evidence_ids": [
+        "validation:TOTAL_MISMATCH"
+      ],
+      "excluded_sources": [],
+      "findings_kept_separate": [
+        {
+          "finding_id": "f1",
+          "source_id": "POL-APPROVAL-V2",
+          "timestamp": "2026-11-11T09:00:00Z"
+        },
+        {
+          "finding_id": "f2",
+          "source_id": "POL-APPROVAL-V1",
+          "timestamp": "2026-11-11T09:05:00Z"
+        },
+        {
+          "finding_id": "f3",
+          "source_id": "TOTAL_MISMATCH",
+          "timestamp": "2026-11-11T09:06:00Z"
+        },
+        {
+          "finding_id": "f4",
+          "source_id": "review-note-1",
+          "timestamp": "2026-11-11T09:07:00Z"
+        }
+      ],
+      "finding_count": 4
+    }
+  ],
+  "tests": "tests/test_day07.py TestDisagreementResolution - 10 tests, all pass (actual run this session)"
+}

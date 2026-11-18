@@ -1,0 +1,326 @@
+Dotpilot-lab - Day 1 evidence - D01-T07: regression testing and error analysis
+========================================================================
+Project root : C:\docpilot-lab
+File         : tests/test_day01.py  (CREATED by this task - student-owned)
+               app.py               (temporarily DELIBERATELY BROKEN for
+                                     step 3, then repaired in step 6;
+                                     final state is the repaired one)
+               evidence/day01/07-debugging.txt (this file, created)
+Commands     : .\.venv\Scripts\python.exe -m unittest discover -s tests
+               -p test_day01.py -v          (the required command, run 4x)
+               .\.venv\Scripts\python.exe -m unittest tests.test_day01
+               .Day01ContractTests.test_empty_total_is_rejected -v
+               (targeted rerun after the repair)
+               plus reference/learner runs recorded separately below
+Generated    : 2026-11-16
+Scope        : offline, stdlib only, fictional records. No API key, no
+               network, no paid call, no real customer data. The supplied
+               reference files were NOT modified (their SHA256 baselines
+               are re-verified in the Day 1 final report).
+
+TEST FILE RULES OBSERVED (step 1)
+  - unittest, created in tests/test_day01.py
+  - imports ONLY student-owned functions: `import app`,
+    `from ingest import normalize_document`
+  - NEVER imports docpilot_lab or learner_tasks
+  - counts are kept SEPARATE from the supplied reference suite (step 2)
+
+
+========================================================================
+1. RUN A - THE THREE STARTER TESTS (step 1) - transcript, verbatim
+========================================================================
+test_clean_input_gets_a_result (test_day01.Day01ContractTests.test_clean_input_gets_a_result) ... ok
+test_missing_total_produces_missing_total (test_day01.Day01ContractTests.test_missing_total_produces_missing_total) ... ok
+test_unknown_observation_stops_for_review (test_day01.Day01ContractTests.test_unknown_observation_stops_for_review) ... ok
+----------------------------------------------------------------------
+Ran 3 tests in 0.000s
+OK
+  observed exit: 0   |   test count: 3 (student suite)
+
+
+========================================================================
+2. RUN B - THE DELIBERATE FAILURE (step 3) - exact failure, verbatim
+========================================================================
+DEFECT INTRODUCED ON PURPOSE in app.py, validate_record(): the branch
+    elif isinstance(record["total"], str) and not record["total"].strip():
+        issues.append("empty_total")
+was REMOVED, i.e. the function now accepts an empty total string, exactly
+as the task instructs ("Deliberately change validate_record so it accepts
+an empty total string").
+
+TEST ADDED AT THE SAME TIME: test_empty_total_is_rejected, asserting
+validate_record({... "total": ""}) == ["empty_total"].
+
+OBSERVED TRANSCRIPT (exit=1):
+test_clean_input_gets_a_result (test_day01.Day01ContractTests.test_clean_input_gets_a_result) ... ok
+test_empty_total_is_rejected (test_day01.Day01ContractTests.test_empty_total_is_rejected) ... FAIL
+test_missing_total_produces_missing_total (test_day01.Day01ContractTests.test_missing_total_produces_missing_total) ... ok
+test_unknown_observation_stops_for_review (test_day01.Day01ContractTests.test_unknown_observation_stops_for_review) ... ok
+
+======================================================================
+FAIL: test_empty_total_is_rejected (test_day01.Day01ContractTests.test_empty_total_is_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\docpilot-lab\tests\test_day01.py", line 100, in test_empty_total_is_rejected
+    self.assertEqual(app.validate_record(record), ["empty_total"])
+AssertionError: Lists differ: [] != ['empty_total']
+
+Second list contains 1 additional elements.
+First extra element 0:
+'empty_total'
+
+- []
++ ['empty_total']
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+FAILED (failures=1)
+
+  INTERPRETATION: the test CAN detect the defect we care about - it does
+  not pass because the code is plausible, it fails because the observed
+  output differs from the required output. The other three tests kept
+  passing, which already suggests the break is local to the empty-string
+  branch.
+
+
+========================================================================
+3. RUN C - SIX TESTS, STILL BROKEN (step 4 added while defect present)
+========================================================================
+Tests 5 (extra fields) and 6 (purity) were added while the defect was
+still in place, to prove the new tests are independent of it:
+
+test_clean_input_gets_a_result ... ok
+test_empty_total_is_rejected ... FAIL
+test_missing_total_produces_missing_total ... ok
+test_normalize_never_mutates_its_input ... ok
+test_unexpected_extra_fields_are_preserved_and_flagged ... ok
+test_unknown_observation_stops_for_review ... ok
+----------------------------------------------------------------------
+Ran 6 tests in 0.001s
+FAILED (failures=1)          (exit=1)
+
+  Exactly ONE failure, still the empty-total one: the defect is isolated
+  to the branch removed in step 3, and no other test is collateral damage.
+
+
+========================================================================
+4. THE FIX (step 6) - only the responsible component was changed
+========================================================================
+  Component responsible : app.py -> validate_record()  (one branch)
+  NOT touched           : tests/test_day01.py (the assertion was right),
+                          ingest.py, format_review, compute_review_flags,
+                          choose_next_action, the reference kit.
+
+  before (broken):
+      if "total" not in record or record["total"] is None:
+          issues.append("missing_total")
+      # DELIBERATE DEFECT ... the empty-string branch was removed ...
+
+  after (repaired):
+      if "total" not in record or record["total"] is None:
+          issues.append("missing_total")
+      elif isinstance(record["total"], str) and not record["total"].strip():
+          # REPAIR (D01-T07 step 6): this branch was restored verbatim; it
+          # is the ONLY change made to fix the deliberate defect above.
+          issues.append("empty_total")
+
+  Nothing else in any file changed in response to the failure. The test
+  was not weakened, skipped or deleted - the code was fixed.
+
+
+========================================================================
+5. RUN D - TARGETED RERUN, THEN ALL DAY 1 TESTS (step 6)
+========================================================================
+Targeted rerun (project root C:\docpilot-lab):
+  test_empty_total_is_rejected (tests.test_day01.Day01ContractTests.test_empty_total_is_rejected) ... ok
+  ----------------------------------------------------------------------
+  Ran 1 test in 0.000s
+  OK                                       observed exit: 0
+
+All Day 1 tests (required command, verbatim transcript):
+test_clean_input_gets_a_result (test_day01.Day01ContractTests.test_clean_input_gets_a_result) ... ok
+test_empty_total_is_rejected (test_day01.Day01ContractTests.test_empty_total_is_rejected) ... ok
+test_missing_total_produces_missing_total (test_day01.Day01ContractTests.test_missing_total_produces_missing_total) ... ok
+test_normalize_never_mutates_its_input (test_day01.Day01ContractTests.test_normalize_never_mutates_its_input) ... ok
+test_unexpected_extra_fields_are_preserved_and_flagged (test_day01.Day01ContractTests.test_unexpected_extra_fields_are_preserved_and_flagged) ... ok
+test_unknown_observation_stops_for_review (test_day01.Day01ContractTests.test_unknown_observation_stops_for_review) ... ok
+----------------------------------------------------------------------
+Ran 6 tests in 0.000s
+OK                                         observed exit: 0
+
+  BEFORE / AFTER, side by side:
+    before : Ran 6 tests ... FAILED (failures=1)   exit 1
+    after  : Ran 6 tests ... OK                    exit 0
+
+
+========================================================================
+6. COUNTS KEPT SEPARATE (step 2) - final verification runs
+========================================================================
+  student suite  : -p test_day01.py    -> Ran 6 tests, OK,        exit 0
+  reference suite: -p test_lab.py      -> Ran 37 tests, OK,       exit 0
+  learner suite  : -p test_learner.py  -> Ran 8 tests,
+                                          FAILED (errors=8),      exit 1
+                                          (expected: the 8 learner
+                                           TODOs are unfinished by
+                                           design - unchanged)
+  selftest       : docpilot_lab.py selftest -> OK,                exit 0
+  demo           : app.py (full main guard) -> exit 0
+
+  The 6 student tests are NOT part of the reference's 37, and the
+  reference's 37 are not counted as Day 1 student work. Nothing failed
+  unexpectedly in any of these runs.
+
+
+========================================================================
+7. ERROR TAXONOMY (step 5) - five classes, examples from TODAY
+========================================================================
+  CLASS              WHAT IT MEANS
+  ------------------ --------------------------------------------------
+  SETUP ERROR        The environment, interpreter or tooling is wrong;
+                     no document logic ran correctly.
+  EXTRACTION ERROR   Reading fields out of the source produced a wrong
+                     or absent value.
+  VALIDATION ERROR   The record was read fine but a field check
+                     rejected it (or should have).
+  DECISION ERROR     The next-action choice was wrong for the
+                     observation, or an unrecognised input was allowed
+                     to choose anything at all.
+  FORMAT ERROR       The internal state was right but the object shown
+                     to the human misrepresents it.
+
+  FOUR+ CLASSIFIED EXAMPLES FROM TODAY (the deliberately broken one is
+  marked [DELIBERATE]):
+
+  1. SETUP ERROR - observed twice while building Day 1 evidence:
+     (a) printing workbook text containing "->" style arrows under the
+         cp1252 console raised UnicodeEncodeError (fixed by running
+         Python with PYTHONIOENCODING=utf-8);
+     (b) PowerShell's `>` wrote UTF-16 with a BOM, so JSON loading of
+         the captured demo failed with UnicodeDecodeError: 'utf-8'
+         codec can't decode byte 0xff (fixed by capturing transcripts
+         through Python with encoding="utf-8").
+     Classification reason: the interpreter/console configuration was
+     wrong; no invoice logic was at fault. Located and fixed in the
+     environment, not in the code.
+
+  2. EXTRACTION ERROR - run-missing-01 (evidence/day01/06-traces.txt):
+     extraction produced no total for the document, so normalize
+     reported warning missing_total and the total key was never added.
+     Classification reason: the value is absent at the SOURCE, before
+     any validation runs; the trace shows normalize_document warning
+     first (status 'warn'), then validate_record rejecting.
+
+  3. VALIDATION ERROR [DELIBERATE] - validate_record accepting total=''
+     produced the failure in section 2:
+     AssertionError: Lists differ: [] != ['empty_total']
+     Classification reason: the data reached the field check and the
+     check's own rule was wrong - the record was not the problem, the
+     validator was. Repaired by restoring one branch (section 4).
+     (Related non-deliberate example: a genuine empty_total on a
+     document whose total field was exported blank.)
+
+  4. DECISION ERROR - the risk guarded by test 3: an observation such
+     as "totals_disagree_with_lines" is not in the decision table, so
+     choose_next_action must return stop_for_review. If it had returned
+     an invented action (say "approve_payment"), that would be a
+     decision error - the system would have acted on evidence it never
+     had. Reference-side example observed earlier: dev-injection-005,
+     where document text tried to influence the outcome and the
+     reference answered needs_review / SUSPICIOUS_DOCUMENT_TEXT with
+     writes_performed=0.
+
+  5. FORMAT ERROR - the risk guarded by format_review's design (T05
+     probe 6): if formatting trusted a caller's flags=[], an invalid
+     record would have been DISPLAYED as ready_for_checks. Observed
+     instead: {'document_id': None, 'status': 'needs_review',
+     'issues': ['missing_document_id', 'missing_total']} with flags
+     deliberately empty. Classification reason: the data and the
+     decision were fine; only the rendering could have lied.
+
+
+========================================================================
+8. STEP 4 DECISION - UNEXPECTED EXTRA FIELDS (made explicitly)
+========================================================================
+  DECISION: harmless metadata is PRESERVED at the normalize boundary
+  and IGNORED at the validated boundary.
+
+    - normalize_document copies keys outside KNOWN_FIELDS verbatim and
+      emits warning preserved_extra_field:<name>. Nothing is ever
+      silently dropped (a dropped field is unrecoverable data loss).
+    - validate_record checks only document_id and total today, so an
+      extra key is NOT a validity error by itself.
+    - an extra key can never MASK a real defect: test 5 also feeds a
+      record with scan_batch AND no total, and still expects
+      ["missing_total"].
+    - the alternative (reject unknown fields) was rejected because a
+      newer exporter adding a harmless column would then fail every
+      document; that is a fail-closed choice for a boundary where we
+      have no evidence the field is dangerous.
+
+  This is recorded as a deliberate choice, not an accident, and it is
+  asserted by test_unexpected_extra_fields_are_preserved_and_flagged.
+
+
+========================================================================
+9. WHAT THESE TESTS STILL DO NOT COVER (step 6 - honest limits)
+========================================================================
+  - MONEY: no numeric parsing or arithmetic is asserted. Today's
+    validate_record only checks presence/blankness - feeding
+    total='twelve rupees' returns [] (observed in D01-T06). Day 2's
+    money step owns rejection of non-numeric values.
+  - EXTRACTION: no test reads raw document text or images; tests start
+    from dict-shaped records, so OCR/field-picking behaviour is
+    untested.
+  - POLICY RETRIEVAL: only the version comparison is covered; ranking,
+    chunking and expired-policy search are not implemented or tested.
+  - ADVERSARIAL TEXT: the student code has no injection guard yet; the
+    SUSPICIOUS_DOCUMENT_TEXT behaviour belongs to the reference suite.
+  - PERSISTENCE/APPROVAL: nothing writes files, ledgers or approvals -
+    and therefore nothing tests them (writes_performed stays 0).
+  - REFERENCE BEHAVIOUR: covered only by the separate 37-test reference
+    suite, which this file does not import or duplicate.
+  - TIMINGS: single local observations only; no performance test exists.
+  - SEMANTICS OF AN EMPTY LIST: [] means "the fields checked today are
+    present", NOT "this invoice is correct" - no test asserts overall
+    correctness, and none should.
+  - The suite covers a small offline dict-to-dict workflow. It would
+    not detect a wrong-but-plausible review on a real document, a
+    policy retrieval returning an irrelevant clause, or any regression
+    in code these tests never import.
+
+
+========================================================================
+10. ONE ERROR DURING THIS TASK, REPORTED HONESTLY
+========================================================================
+  The first targeted rerun was launched WITHOUT setting the working
+  directory, so it ran from D:\soilspeak instead of C:\docpilot-lab and
+  failed with:
+      ModuleNotFoundError: No module named 'tests.test_day01'
+  Cause: wrong working directory (environment mistake), NOT a code
+  defect - no file was changed in response. Re-run from the project
+  root: the test passed, exit 0 (section 5). This is recorded because a
+  failed command must not disappear from the record.
+
+
+========================================================================
+11. EXPECTED vs OBSERVED (D01-T07)
+========================================================================
+  expected : at least five focused tests ....... observed: 6 (section 5)
+  expected : a demonstrated failure followed by a fix
+             ................................... observed: yes - exact
+             assertion in section 2, one-branch fix in section 4,
+             before/after in section 5
+  expected : "an honest note that these checks cover only the simple
+             offline workflow" ................ observed: section 9
+
+  STEP CHECKLIST
+    1 tests/test_day01.py, 3 starter tests ............ DONE (sec 1)
+    2 required discover command, counts recorded
+      separately from the reference ................... DONE (sec 1, 6)
+    3 deliberate break + empty-total test, failure
+      watched before repairing ....................... DONE (sec 2, 4)
+    4 extra-fields test + explicit decision ........... DONE (sec 3, 8)
+    5 error taxonomy, 4+ examples incl. the broken one  DONE (sec 7)
+    6 fix only the responsible component, rerun
+      targeted then all Day 1 tests, before/after
+      transcript, coverage limits .................... DONE (sec 4-6, 9)

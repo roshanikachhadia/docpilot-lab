@@ -1,0 +1,135 @@
+================================================================================
+D03-T05 - Build a plain Python and LCEL chain
+Evidence date: 2026-11-16 (experiment date constant: 2026-11-11)
+Working dir: C:\docpilot-lab
+Python: C:\docpilot-lab\.venv\Scripts\python.exe (3.12.10)
+Console: PYTHONIOENCODING=utf-8 (all outputs below are actual captures)
+File created: C:\docpilot-lab\lcel_lab.py
+================================================================================
+
+--------------------------------------------------------------------------------
+STEP 1-2 - Ordinary Python chain (executed BEFORE any framework import)
+--------------------------------------------------------------------------------
+Functions (plain Python, stdlib only, all tested first):
+  normalize_query(text)  : str -> str       (strip + lowercase; non-str
+                            raises ValueError at the boundary)
+  search_policy(query)   : str -> list      (calls the T01 lookup_policy
+                            tool; returns ONLY its evidence list)
+  finalize(matches)      : list -> dict     ({"query_status", "matches"})
+  run_plain_chain(text)  : composes all three
+
+Command (workbook scenario D03-S03's command, run as specified):
+  python lcel_lab.py
+Exit code: 0
+
+Actual output:
+  ============================================================================
+  D03-T05 lcel_lab - plain Python FIRST
+  ============================================================================
+  --- plain chain: 'Approval Threshold' ---
+  {
+   "query_status": "matches_found",
+   "match_count": 2,
+   "policy_ids": [
+    "POL-APPROVAL-V1",
+    "POL-APPROVAL-V2"
+   ]
+  }
+  normalization assertion passed: whitespace/case variants produce identical results
+  empty query -> defined behavior: ValueError: lookup_policy rejected query '': lookup_policy needs a non-empty query (no keywords after normalization)
+  contract mismatch (dict into stage 1) -> ValueError: normalize_query expects a str, got dict
+  (framework equivalent of this mismatch: NOT RUN - see below)
+
+  ============================================================================
+  LCEL path (framework import attempted only now)
+  ============================================================================
+  LCEL FRAMEWORK PATH: NOT RUN
+    blocker: No module named 'langchain_core'
+    (langchain-core is not installed in .venv; plain Python results above are preserved and were not affected)
+  lcel execution status: NOT RUN (framework absent)
+
+  TYPE BOUNDARY: string -> string -> list of evidence (-> packaged dict at the final stage)
+  PIPE MEANING: a | b is function composition - b's result feeds a; it is NOT a shell pipe and NOT an autonomous agent.
+
+Observation: the plain chain found 2 evidence objects (both approval
+policy versions - keyword matching cannot judge expiry, as in T01) with
+status matches_found; whitespace/case variants normalize to identical
+results (assertion passed).
+
+--------------------------------------------------------------------------------
+STEP 7 - Empty query: behavior DEFINED and TESTED (plain path)
+--------------------------------------------------------------------------------
+Defined behavior: lookup_policy rejects "" with its structured
+invalid_arguments error; search_policy surfaces it as ValueError; the
+chain FAILS FAST. It does NOT return "no matches" - an empty query was
+never searched, so reporting zero matches would fabricate a result.
+Actual capture: "empty query -> defined behavior: ValueError:
+lookup_policy rejected query '': lookup_policy needs a non-empty query
+(no keywords after normalization)"
+
+Contract-mismatch (scenario D03-S03) plain-Python equivalent, executed:
+  dict into stage 1 -> ValueError: normalize_query expects a str, got dict
+  The mismatch is identified AT THE BOUNDARY, in ordinary Python.
+  Framework equivalent: NOT RUN (see below) - status labelled honestly.
+
+--------------------------------------------------------------------------------
+STEPS 3-6 - LCEL chain path: NOT RUN (exact blocker captured)
+--------------------------------------------------------------------------------
+What WOULD run if langchain-core were installed (code is written and in
+lcel_lab.py try_lcel(), it simply did not execute):
+  1. version = langchain_core.__version__
+  2. RunnableLambda(normalize_query) | RunnableLambda(search_policy)
+  3. chain.invoke("Approval Threshold")
+  4. assert chain result == ordinary Python result (equality assertion)
+  5. chain | RunnableLambda(finalize) -> {"query_status", "matches"}
+  6. empty query through the same chain -> ValueError at stage 2
+Actual capture of the attempt:
+  LCEL FRAMEWORK PATH: NOT RUN
+    blocker: No module named 'langchain_core'
+Evidence status: langchain-core - NOT INSTALLED (checked 2026-11-16 in
+.venv Python 3.12.10; import attempt captured above). RunnableLambda,
+the pipe syntax, and the equality assertions were NOT executed. No claim
+of framework success is made. (Installing would require the learner's
+approval per Day 1 rules - not requested for this task; the plain path
+fully covers the chain semantics.)
+
+--------------------------------------------------------------------------------
+EXPLANATIONS (task requirements)
+--------------------------------------------------------------------------------
+Type boundary:
+  "Approval Threshold" --normalize_query--> "approval threshold"
+    --search_policy--> [evidence, evidence] --finalize-->
+    {"query_status": "matches_found", "matches": [...]}
+  Every stage's output type is the NEXT stage's input type; the stage
+  functions validate that contract themselves (dict into stage 1 raises
+  immediately), so a mismatch cannot travel silently down the chain.
+
+The pipe operator:
+  RunnableLambda(a) | RunnableLambda(b) means "feed a's output into b" -
+  function composition written left to right, i.e. b(a(x)).
+  It is NOT a shell pipe (no processes, no byte streams), and NOT an
+  autonomous agent (no model chooses stages; WE wrote the chain, and its
+  only decision points are the code inside each stage).
+
+Why plain-first matters (observed today): with the framework absent,
+every stage, assertion, error path and the empty-query rule still ran
+and passed - the framework would only re-express this composition, not
+supply its correctness.
+
+--------------------------------------------------------------------------------
+OBSERVATIONS + GATE STATUS
+--------------------------------------------------------------------------------
+Obs 1: Plain chain executed: matches_found with 2 policy ids; normalize
+       variants equal; empty query ValueError; boundary mismatch ValueError.
+Obs 2: python lcel_lab.py exited 0 (all in-script assertions passed).
+Obs 3: Framework import attempted only AFTER plain tests, blocker
+       captured verbatim; status "NOT RUN" printed by the program itself.
+Obs 4: Scenario D03-S03 satisfied: mismatch identified at the boundary;
+       framework status labelled not run.
+
+Gate status: PASS for the plain-Python chain (executed);
+             NOT RUN for LCEL execution (langchain-core absent -
+             exact ModuleNotFoundError recorded above, no claim made).
+Evidence status: plain Python - executed; LCEL - not-run; no model, no
+provider, no MCP involved.
+================================================================================

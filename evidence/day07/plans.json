@@ -1,0 +1,152 @@
+{
+  "task": "D07-T01",
+  "mode": "offline_deterministic",
+  "module": "team.py (validate_plan, invoice_plan)",
+  "allowed_tools": [
+    "extract_record",
+    "validate_record",
+    "retrieve_policy",
+    "draft_review"
+  ],
+  "max_steps": 6,
+  "plan": [
+    {
+      "step_id": "s1",
+      "tool": "extract_record",
+      "args": {
+        "document_id": "dev-clean-001"
+      },
+      "depends_on": [],
+      "expected_output": "extracted invoice record (vendor/number/currency/total)"
+    },
+    {
+      "step_id": "s2",
+      "tool": "validate_record",
+      "args": {
+        "record_ref": "s1"
+      },
+      "depends_on": [
+        "s1"
+      ],
+      "expected_output": "field/total/duplicate validation result"
+    },
+    {
+      "step_id": "s3",
+      "tool": "retrieve_policy",
+      "args": {
+        "query": "approval threshold INR",
+        "record_ref": "s1"
+      },
+      "depends_on": [
+        "s1"
+      ],
+      "expected_output": "applicable policy evidence with source ids"
+    },
+    {
+      "step_id": "s4",
+      "tool": "draft_review",
+      "args": {
+        "record_ref": "s2",
+        "policy_ref": "s3"
+      },
+      "depends_on": [
+        "s2",
+        "s3"
+      ],
+      "expected_output": "proposed review decision (never an approval)"
+    }
+  ],
+  "valid_plan_summary": {
+    "ok": true,
+    "step_count": 4,
+    "step_ids": [
+      "s1",
+      "s2",
+      "s3",
+      "s4"
+    ],
+    "execution_order": [
+      "s1",
+      "s2",
+      "s3",
+      "s4"
+    ],
+    "allowed_tools": [
+      "extract_record",
+      "validate_record",
+      "retrieve_policy",
+      "draft_review"
+    ],
+    "max_steps": 6,
+    "executed_tools": []
+  },
+  "invalid_probes": [
+    {
+      "label": "unauthorized tool send_payment",
+      "outcome": "rejected",
+      "code": "UNAUTHORIZED_TOOL",
+      "message": "tool 'send_payment' is not in the allowlist ['extract_record', 'validate_record', 'retrieve_policy', 'draft_review']",
+      "step_id": "s1",
+      "summary": null
+    },
+    {
+      "label": "missing dependency s99",
+      "outcome": "rejected",
+      "code": "MISSING_DEPENDENCY",
+      "message": "step s2 depends on unknown step 's99'",
+      "step_id": "s2",
+      "summary": null
+    },
+    {
+      "label": "s1<->s2 dependency cycle",
+      "outcome": "rejected",
+      "code": "DEPENDENCY_CYCLE",
+      "message": "steps ['s1', 's2', 's3', 's4'] can never become ready (cycle)",
+      "step_id": "s1",
+      "summary": null
+    },
+    {
+      "label": "duplicate step id s1",
+      "outcome": "rejected",
+      "code": "DUPLICATE_STEP_ID",
+      "message": "duplicate step_id 's1'",
+      "step_id": "s1",
+      "summary": null
+    },
+    {
+      "label": "wrong argument type document_id=42",
+      "outcome": "rejected",
+      "code": "INVALID_ARGUMENTS",
+      "message": "arg 'document_id' must be str, got int",
+      "step_id": "s1",
+      "summary": null
+    },
+    {
+      "label": "7-step plan over max_steps=6",
+      "outcome": "rejected",
+      "code": "MAX_STEPS_EXCEEDED",
+      "message": "plan has 7 steps; max_steps=6",
+      "step_id": null,
+      "summary": null
+    }
+  ],
+  "probe_count": 7,
+  "rejected_count": 6,
+  "error_codes_seen": [
+    "DEPENDENCY_CYCLE",
+    "DUPLICATE_STEP_ID",
+    "INVALID_ARGUMENTS",
+    "MAX_STEPS_EXCEEDED",
+    "MISSING_DEPENDENCY",
+    "UNAUTHORIZED_TOOL"
+  ],
+  "no_execution_proof": {
+    "dispatch_calls_during_validation": 0,
+    "execution_log_entries": 0,
+    "rejection_log_entries": 0,
+    "valid_summary_executed_tools": [],
+    "unauthorized_probe_outcome": "rejected",
+    "unauthorized_probe_code": "UNAUTHORIZED_TOOL"
+  },
+  "tests": "tests/test_day07.py (TestPlanValidation, 10 tests) - all pass"
+}

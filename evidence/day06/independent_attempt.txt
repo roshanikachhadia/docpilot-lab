@@ -1,0 +1,232 @@
+D06-T08 - INDEPENDENT ATTEMPT (2026-11-18)
+==============================================================================
+Blank-page protocol used for this file:
+  1. PHASE 1 (below) is written WITHOUT opening dev-high-value-007 and WITHOUT
+     re-reading reflection.py - only the task requirement and my own
+     memory of what I designed;
+  2. PHASE 2 then runs the pipeline on the reserved case for the first
+     time and appends the actual results;
+  3. PHASE 3 compares prediction with actual, item by item;
+  4. PHASE 4 verifies the signatures recalled in PHASE 1 against the
+     real code with inspect.signature;
+  5. PHASE 5 is the teach-back (explained from understanding, no tools);
+  6. PHASE 6 labels every portion honest: independent vs assisted.
+Honest limitation: I authored reflection.py earlier in this same session,
+so "from memory" means "without re-reading it while predicting", not
+"never having seen it".
+
+=== PHASE 1 - PREDICTION (recorded BEFORE any code touched dev-high-value-007) ===
+KNOWN CONTEXT (metadata only, seen earlier: doc_id list + policy ids):
+  document_id : dev-high-value-007
+  policy_id   : POL-APPROVAL-V2 (same as every dev doc except the stale one)
+  split       : dev
+  evaluator   : the full `evaluate --split dev` JSON captured in
+                baseline_plan.txt contains this document's expected_status
+                line; I did NOT read that line when writing this phase -
+                the prediction below comes from the doc_id alone and is
+                checked in PHASE 2/3.
+
+SIGNATURES I RECALL FROM MEMORY (to verify in PHASE 4):
+  make_draft(record, policy, *, as_of='2026-11-11')
+  check_draft(record, draft, policy, *, evidence=None, as_of=None)
+  revise_draft(feedback, record, draft, policy)
+  run_reflection(record, policy, *, as_of='2026-11-11', max_revisions=1, evidence=None)
+  request_evidence(feedback)
+  select_lessons(context_tag, limit=2)
+  score_draft(record, draft, document, *, as_of='2026-11-11', citation_mode='applicable_only')
+  check_chart_spec(html)
+
+PREDICTIONS FOR dev-high-value-007:
+  PRED-1  extraction: all six measured fields are present (vendor,
+          invoice_number, currency INR, tax, total, one line item) - the
+          id says "high-value", not "broken".
+  PRED-2  arithmetic: the stated total equals line items x quantity + tax
+          (the record adds up).
+  PRED-3  value: the total is ABOVE INR 5000.00, so the fixed workflow
+          (process_document) reports status needs_review - above the
+          threshold goes to human review, never to approval.
+  PRED-4  baseline check: check_draft on the frozen direct-output draft
+          returns codes exactly [UNSUPPORTED_VALUE:status_suggestion]
+          (draft says proposed, facts say needs_review) and
+          policy_codes [] (V2 is current on 2026-11-11).
+  PRED-5  reflection run: stop_reason = checks_passed with
+          revision_count = 1 (one safe revision fixes the status).
+  PRED-6  rubric cells: baseline = extraction TRUE, citation TRUE,
+          routing FALSE; reflection = all TRUE (routing W->R).
+  PRED-7  evaluator line (checked in PHASE 2): expected_status
+          needs_review, status_correct true, field_count 4,
+          field_correct 4.
+REASONING: a fixture named "high-value" exists to exercise the
+over-threshold branch (needs_review); the baseline's one universal flaw
+is status always proposed; everything else in a clean high-value record
+is already correct.
+=== END PHASE 1 (prediction frozen at this point) ===
+
+=== PHASE 2 - ACTUAL (first run on the reserved case) ===
+ASSISTED: executed code - extract, make_draft, check_draft,
+run_reflection, score_draft, process_document and the
+evaluator; nothing below is predicted.
+
+document text (first read now):
+  | Vendor: Demo Equipment
+  | Invoice: INV-007
+  | Currency: INR
+  | Item: Office chair | 2 | 4000.00
+  | Tax: 0.00
+  | Total: 8000.00
+
+  record: currency='INR' tax='0.00' total='8000.00' lines=[{'description': 'Office chair', 'quantity': '2', 'unit_price': '4000.00', 'source_line': 4}]
+  policy: POL-APPROVAL-V2 v2 2026-01-01..2026-12-31 threshold=5000.00 INR
+  truth_total (Decimal from strings): 8000.00
+
+  baseline draft check:
+    codes        : ['UNSUPPORTED_VALUE:status_suggestion']
+    policy_codes : []
+    expected_status from check_draft: needs_review
+
+  fixed workflow (process_document): status=needs_review
+
+  reflection run:
+    stop_reason    : checks_passed
+    revision_count : 1
+    history        : [{"revision": 0, "passed": false, "codes": ["UNSUPPORTED_VALUE:status_suggestion"], "policy_codes": []}, {"revision": 1, "passed": true, "codes": [], "policy_codes": []}]
+
+  rubric cells (score_draft, same function as D06-T07):
+    baseline  extraction=True citation=True routing=False
+    reflection extraction=True citation=True routing=True
+
+  evaluator line for the reserved case (evaluate --split dev):
+    {"doc_id": "dev-high-value-007", "predicted_status": "needs_review", "expected_status": "needs_review", "status_correct": true, "field_correct": 4, "field_count": 4}
+
+=== PHASE 3 - PREDICTION vs ACTUAL ===
+Interpretation is mine; the actual column comes from PHASE 2.
+
+  [MATCH] PRED-1: all six fields present + exactly one line item
+          actual: vendor='Demo Equipment' invoice='INV-007' currency='INR' tax='0.00' total='8000.00' lines=1
+  [MATCH] PRED-2: stated total == recomputation
+          actual: truth=8000.00 stated=8000.00
+  [MATCH] PRED-3: total above 5000.00 -> workflow needs_review
+          actual: total_above=True process_document=needs_review
+  [MATCH] PRED-4: baseline codes == [UNSUPPORTED_VALUE:status_suggestion], policy_codes []
+          actual: codes=['UNSUPPORTED_VALUE:status_suggestion'] policy_codes=[]
+  [MATCH] PRED-5: stop checks_passed, revision_count 1
+          actual: stop=checks_passed revisions=1
+  [MATCH] PRED-6: baseline routing FALSE (others TRUE), reflection all TRUE
+          actual: baseline=(True, True, False) reflection=(True, True, True)
+  [MATCH] PRED-7: evaluator: needs_review / true / 4 / 4
+          actual: {"doc_id": "dev-high-value-007", "predicted_status": "needs_review", "expected_status": "needs_review", "status_correct": true, "field_correct": 4, "field_count": 4}
+
+  result: 7/7 predictions matched
+  All seven predictions held. The two blind spots I would flag anyway: I inferred the total's value only from the word 'high-value' in the id, and PRED-4/5 depend on this record being clean - if the fixture had hidden a mismatch there, the stop reason would have been needs_human_input instead.
+
+=== PHASE 4 - SIGNATURE VERIFICATION ===
+ASSISTED: compared the PHASE 1 recall against inspect.signature (the real code was read here, not before).
+The full actual string carries type annotations (from the source);
+the recall was of the CALL SHAPE, so the comparison strips annotations and normalises spacing - both forms are shown.
+
+  [MATCH] make_draft
+          recalled : make_draft(record, policy, *, as_of='2026-11-11')
+          actual   : make_draft(record: 'dict', policy: 'dict | None', *, as_of: 'str' = '2026-11-11') -> 'dict'
+          call shape: make_draft(record, policy, *, as_of='2026-11-11') (annotations differ from recall - expected: type hints are not part of the call)
+  [MATCH] check_draft
+          recalled : check_draft(record, draft, policy, *, evidence=None, as_of=None)
+          actual   : check_draft(record: 'dict', draft: 'dict', policy: 'dict | None', *, evidence: 'list[str] | None' = None, as_of: 'str | None' = None) -> 'dict'
+          call shape: check_draft(record, draft, policy, *, evidence=None, as_of=None) (annotations differ from recall - expected: type hints are not part of the call)
+  [MATCH] revise_draft
+          recalled : revise_draft(feedback, record, draft, policy)
+          actual   : revise_draft(feedback: 'dict', record: 'dict', draft: 'dict', policy: 'dict | None') -> 'tuple[dict, list[str]]'
+          call shape: revise_draft(feedback, record, draft, policy) (annotations differ from recall - expected: type hints are not part of the call)
+  [MATCH] run_reflection
+          recalled : run_reflection(record, policy, *, as_of='2026-11-11', max_revisions=1, evidence=None)
+          actual   : run_reflection(record: 'dict', policy: 'dict | None', *, as_of: 'str' = '2026-11-11', max_revisions: 'int' = 1, evidence: 'list[str] | None' = None) -> 'dict'
+          call shape: run_reflection(record, policy, *, as_of='2026-11-11', max_revisions=1, evidence=None) (annotations differ from recall - expected: type hints are not part of the call)
+  [MATCH] request_evidence
+          recalled : request_evidence(feedback)
+          actual   : request_evidence(feedback: 'dict') -> 'dict'
+          call shape: request_evidence(feedback) (annotations differ from recall - expected: type hints are not part of the call)
+  [MATCH] select_lessons
+          recalled : select_lessons(context_tag, limit=2)
+          actual   : select_lessons(context_tag: 'str', limit: 'int' = 2) -> 'list[dict]'
+          call shape: select_lessons(context_tag, limit=2) (annotations differ from recall - expected: type hints are not part of the call)
+  [MATCH] score_draft
+          recalled : score_draft(record, draft, document, *, as_of='2026-11-11', citation_mode='applicable_only')
+          actual   : score_draft(record: 'dict', draft: 'dict', document: 'dict', *, as_of: 'str' = '2026-11-11', citation_mode: 'str' = 'applicable_only') -> 'dict'
+          call shape: score_draft(record, draft, document, *, as_of='2026-11-11', citation_mode='applicable_only') (annotations differ from recall - expected: type hints are not part of the call)
+  [MATCH] check_chart_spec
+          recalled : check_chart_spec(html)
+          actual   : check_chart_spec(html: 'str') -> 'dict'
+          call shape: check_chart_spec(html) (annotations differ from recall - expected: type hints are not part of the call)
+
+  result: 8/8 signatures recalled exactly (call shape)
+
+=== PHASE 5 - TEACH-BACK (explained to a teammate, no tools used) ===
+
+1) Reflection vs Reflexion. Reflection is what run_reflection does
+inside ONE task: make a draft, check it against the record, revise it at
+most once, then stop with a reason a human can act on - checks_passed,
+needs_human_input or revision_budget_exhausted. Reflexion would be
+cross-run: keep verbal lessons from earlier episodes and feed them to
+LATER tasks. We only implemented the small honest version of that:
+select_lessons serves active lessons by context tag, and no machine
+writes them - a rejected lesson stays in the store with its reason and
+is never served.
+
+2) Rank is not applicability. rag.retrieve orders chunks by lexical
+score, and a tie is broken by chunk id, so the EXPIRED POL-APPROVAL-V1
+chunk can come first. Whether it may back a decision is a separate
+question answered only by is_applicable(policy, as_of): on 2026-11-11
+V1 is expired and excluded, V2 applies. Retrieval finds candidates;
+applicability grants authority - never the other way around.
+
+3) Null is not zero. A field nobody could read is unavailable (null) and
+is excluded from denominators and averages; writing 0 would claim a
+measured zero where nothing was measured. That is why offline token
+usage is null for every document in comparison.json, and why the one
+missing currency on dev-missing-currency-003 counts as one unavailable
+field out of 36 rather than as a 0 token count or a 0 currency.
+
+4) Why max_revisions=1. A revision without new evidence is just editing
+your own answer again; repeated self-editing drifts toward a confident
+wrong number. One forced pass must either fix the draft from facts the
+record already contains, or stop honestly: MISSING_FIELD can only be
+resolved by a human, UNKNOWN_EVIDENCE only by evidence (D06-T04 routes
+it to the policy tool), and anything still fixable after the budget is
+reported as revision_budget_exhausted instead of being silently retried.
+
+5) What checks_passed does NOT mean. It means only that the five
+implemented checks (missing_field, total_mismatch, unknown_evidence,
+unsupported_value, policy_applicability) came back clean on the final
+draft. It does not mean the amounts are right for a human to read, it
+is not approval (human_approval_required stays True no matter what), and
+it says nothing about the five UNIMPLEMENTED checks - duplicate invoice
+detection, currency conversion, OCR quality, image extraction and
+semantic citation validation - which is exactly why they are listed by
+name in every feedback result.
+
+=== PHASE 6 - ASSISTED PORTIONS, LABELLED HONESTLY ===
+
+  PHASE 1  INDEPENDENT (with the stated limitation): prediction and
+           signatures written without opening dev-high-value-007 and without
+           re-reading reflection.py. I had authored that module earlier
+           in this session, so this is recall-without-rereading, not a
+           truly blank engineer - disclosed, not hidden.
+  PHASE 2  ASSISTED: all results come from executed code
+           (extract / make_draft / check_draft / run_reflection /
+           score_draft / process_document / evaluate --split dev).
+  PHASE 3  ASSISTED for the actual column (computed from PHASE 2);
+           the prediction side and the interpretation are mine.
+  PHASE 4  ASSISTED: inspect.signature against the real source - the
+           verification step exists precisely because memory can drift.
+  PHASE 5  INDEPENDENT: teach-back written from understanding; no tool
+           was called while writing it.
+  PHASE 6  this disclosure itself: INDEPENDENT.
+
+  Other honesty notes:
+  * no evaluator annotation, no reserved record and no holdout data was
+    read to make the PHASE 1 predictions;
+  * the evaluator was run only on split=dev, in PHASE 2, as the fixed
+    workflow's own report;
+  * everything is offline deterministic_fixture: no model, no network,
+    no API key, no ledger write and no approval anywhere in this file.
+
+generated 2026-11-18 | mode deterministic_fixture

@@ -1,0 +1,231 @@
+{
+ "request_id": "req-t06-snap",
+ "document_id": "dev-clean-001",
+ "status": "proposed",
+ "missing": [],
+ "issues": [],
+ "emergency_stop": false,
+ "step_count": 4,
+ "attempts_by_tool": {
+  "get_document": 1
+ },
+ "max_steps": 20,
+ "deadline_seconds": null,
+ "record": {
+  "document_id": "dev-clean-001",
+  "fields": {
+   "vendor": "Demo Stationery",
+   "invoice_number": "INV-001",
+   "currency": "INR",
+   "tax": "19.00",
+   "total": "119.00",
+   "lines": [
+    {
+     "description": "Notebook",
+     "quantity": "2",
+     "unit_price": "50.00"
+    }
+   ]
+  },
+  "source_text": "Vendor: Demo Stationery\nInvoice: INV-001\nCurrency: INR\nItem: Notebook | 2 | 50.00\nTax: 19.00\nTotal: 119.00",
+  "raw_values": {
+   "vendor": " Demo Stationery",
+   "invoice_number": " INV-001",
+   "currency": " INR",
+   "items": [
+    " Notebook | 2 | 50.00"
+   ],
+   "tax": " 19.00",
+   "total": " 119.00"
+  },
+  "spans": {
+   "vendor": [
+    [
+     8,
+     23
+    ]
+   ],
+   "invoice_number": [
+    [
+     33,
+     40
+    ]
+   ],
+   "currency": [
+    [
+     51,
+     54
+    ]
+   ],
+   "tax": [
+    [
+     87,
+     92
+    ]
+   ],
+   "total": [
+    [
+     100,
+     106
+    ]
+   ]
+  },
+  "evidence": [
+   {
+    "field": "vendor",
+    "value": "Demo Stationery",
+    "document_id": "dev-clean-001",
+    "locator": {
+     "kind": "char_span",
+     "start": 8,
+     "end": 23,
+     "source_path": null
+    },
+    "quote": "Demo Stationery"
+   },
+   {
+    "field": "invoice_number",
+    "value": "INV-001",
+    "document_id": "dev-clean-001",
+    "locator": {
+     "kind": "char_span",
+     "start": 33,
+     "end": 40,
+     "source_path": null
+    },
+    "quote": "INV-001"
+   },
+   {
+    "field": "total",
+    "value": "119.00",
+    "document_id": "dev-clean-001",
+    "locator": {
+     "kind": "char_span",
+     "start": 100,
+     "end": 106,
+     "source_path": null
+    },
+    "quote": "119.00"
+   }
+  ],
+  "extraction_issues": [],
+  "source": {
+   "file": "synthetic_invoice_001.txt",
+   "page": 1
+  },
+  "policy_id": "POL-APPROVAL-V2",
+  "split": "dev",
+  "tool_call_id": "req-t06-snap-load-1"
+ },
+ "observations": [
+  {
+   "kind": "tool_observation",
+   "tool_call_id": "req-t06-snap-load-1",
+   "name": "get_document",
+   "status": "ok",
+   "error_code": null,
+   "retryable": false,
+   "data": {
+    "status": "ok",
+    "document_id": "dev-clean-001",
+    "text": "Vendor: Demo Stationery\nInvoice: INV-001\nCurrency: INR\nItem: Notebook | 2 | 50.00\nTax: 19.00\nTotal: 119.00",
+    "source": {
+     "file": "synthetic_invoice_001.txt",
+     "page": 1
+    },
+    "policy_id": "POL-APPROVAL-V2",
+    "split": "dev"
+   }
+  },
+  {
+   "kind": "node_event",
+   "node": "load",
+   "step": 1,
+   "request_id": "req-t06-snap",
+   "detail": "get_document ok; extract_training_text -> 6 non-null fields, 0 extraction note(s)"
+  },
+  {
+   "kind": "node_event",
+   "node": "validate",
+   "step": 2,
+   "request_id": "req-t06-snap",
+   "detail": "missing=[] issues=[]"
+  },
+  {
+   "kind": "node_event",
+   "node": "decide",
+   "step": 3,
+   "request_id": "req-t06-snap",
+   "detail": "status -> proposed (choose_next_state)"
+  },
+  {
+   "kind": "node_event",
+   "node": "proposal",
+   "step": 4,
+   "request_id": "req-t06-snap",
+   "detail": "proposal prepared with evidence; approved=False"
+  }
+ ],
+ "policy_evidence": [],
+ "searches_done": 0,
+ "review": null,
+ "question": null,
+ "proposal": {
+  "request_id": "req-t06-snap",
+  "document_id": "dev-clean-001",
+  "status": "proposed",
+  "recommendation": "Review invoice INV-001 from Demo Stationery: total 119.00 INR (1 line item(s)) - meets the validation gates; a human decision is still required.",
+  "evidence": [
+   {
+    "field": "vendor",
+    "value": "Demo Stationery",
+    "document_id": "dev-clean-001",
+    "locator": {
+     "kind": "char_span",
+     "start": 8,
+     "end": 23,
+     "source_path": null
+    },
+    "quote": "Demo Stationery"
+   },
+   {
+    "field": "invoice_number",
+    "value": "INV-001",
+    "document_id": "dev-clean-001",
+    "locator": {
+     "kind": "char_span",
+     "start": 33,
+     "end": 40,
+     "source_path": null
+    },
+    "quote": "INV-001"
+   },
+   {
+    "field": "total",
+    "value": "119.00",
+    "document_id": "dev-clean-001",
+    "locator": {
+     "kind": "char_span",
+     "start": 100,
+     "end": 106,
+     "source_path": null
+    },
+    "quote": "119.00"
+   }
+  ],
+  "provenance": {
+   "load_tool_call_id": "req-t06-snap-load-1",
+   "source": {
+    "file": "synthetic_invoice_001.txt",
+    "page": 1
+   },
+   "policy_id": "POL-APPROVAL-V2",
+   "split": "dev"
+  },
+  "missing_fields": [],
+  "hard_issues": [],
+  "approved": false,
+  "disclaimer": "This is a recommendation for human review. 'proposed' is not 'approved'; nothing was paid, written or committed."
+ },
+ "snapshot_kind": "docpilot_state_v1"
+}

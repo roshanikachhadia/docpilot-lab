@@ -1,0 +1,176 @@
+Dotpilot-lab - Day 1 evidence - D01-T06: debugging traces
+========================================================================
+Project root : C:\docpilot-lab
+File         : app.py  (EXTENDED by this task with _slow_local_calc(),
+                        run_with_trace(), _demo_traces(), `import time`,
+                        and a main-guard call to _demo_traces())
+               evidence/day01/06-traces.txt (this file, created)
+Command      : .\.venv\Scripts\python.exe app.py
+Generated    : 2026-11-16
+Observed exit: 0
+Scope        : offline, stdlib only, fictional records, no API key,
+               no network, no paid call, no real customer data.
+
+
+========================================================================
+1. TRACE EVENT DEFINITION (step 1) - six fields, every event, every run
+========================================================================
+  {
+    "request_id"    : str  - ties the event to exactly one request/run
+    "step"          : str  - the pipeline function the timer wrapped
+    "status"        : "ok" | "warn" | "rejected"
+                       ("error" is reserved for an escaped exception;
+                        none was observed on Day 1)
+    "duration_ms"   : float - time.perf_counter() delta, milliseconds,
+                       rounded to 3 decimals
+    "input_summary" : str  - SHORT and sanitized (see section 5)
+    "error_code"    : str|null - first code the step itself reported
+  }
+
+  Timing (step 2): time.perf_counter() is called IMMEDIATELY before and
+  IMMEDIATELY after each pipeline function; duration_ms =
+  round((end - start) * 1000, 3). perf_counter is monotonic, so a system
+  clock adjustment cannot produce a negative duration.
+
+  Event list ownership (step 3): the list is created inside
+  run_with_trace() and returned. There is NO module-level trace list, so
+  two requests cannot mix - proven by the separation checks in section 4.
+
+
+========================================================================
+2. TRACE 1 - request_id='run-clean-01' (verbatim stdout, 4 events)
+========================================================================
+{"request_id": "run-clean-01", "step": "normalize_document", "status": "ok", "duration_ms": 0.007, "input_summary": "id='inv-clean-01' total=present warnings=0", "error_code": null}
+{"request_id": "run-clean-01", "step": "validate_record", "status": "ok", "duration_ms": 0.003, "input_summary": "checked=document_id,total issues=0", "error_code": null}
+{"request_id": "run-clean-01", "step": "compute_review_flags", "status": "ok", "duration_ms": 0.003, "input_summary": "policy=AP-2026 v3 flags=0", "error_code": null}
+{"request_id": "run-clean-01", "step": "format_review", "status": "ok", "duration_ms": 0.003, "input_summary": "rendered=ready_for_checks issues=0", "error_code": null}
+
+  Reading: every step ok, every error_code null, total present at
+  normalize, 0 issues at validate, 0 flags, rendered ready_for_checks.
+  Input: the fictional clean record (document_id inv-clean-01, total
+  "1250.00"). Nothing was written, sent or approved.
+
+
+========================================================================
+3. TRACE 2 - request_id='run-missing-01' (verbatim stdout, 4 events)
+========================================================================
+{"request_id": "run-missing-01", "step": "normalize_document", "status": "warn", "duration_ms": 0.006, "input_summary": "id='inv-missing-01' total=absent warnings=1", "error_code": "missing_total"}
+{"request_id": "run-missing-01", "step": "validate_record", "status": "rejected", "duration_ms": 0.002, "input_summary": "checked=document_id,total issues=1", "error_code": "missing_total"}
+{"request_id": "run-missing-01", "step": "compute_review_flags", "status": "rejected", "duration_ms": 0.002, "input_summary": "policy=AP-2026 v3 flags=1", "error_code": "missing_total"}
+{"request_id": "run-missing-01", "step": "format_review", "status": "rejected", "duration_ms": 0.003, "input_summary": "rendered=needs_review issues=1", "error_code": "missing_total"}
+
+  Reading (step 4): the failed validation is recorded EXACTLY as
+  required - the validate_record event has status='rejected' and
+  error_code='missing_total'. Every value in these events is an observed
+  outcome (what the code returned, measured by a monotonic timer). There
+  is no sentence anywhere claiming what a model "thought" - no model ran.
+
+
+========================================================================
+4. SEPARATION OF REQUESTS (step 3) - observed checks, all True
+========================================================================
+  SEPARATION CHECKS:
+    run-clean-01 events all carry run-clean-01 : True
+    run-missing-01 events all carry run-missing-01 : True
+    distinct request ids across both lists : ['run-clean-01', 'run-missing-01']  (2 lists, no shared/global list)
+    failed validation event : status='rejected' error_code='missing_total'
+
+  Backed by assertions in _demo_traces(): each list must contain only its
+  own request_id, the union must be exactly those two ids, and the
+  validate event of run-missing-01 must be rejected/missing_total. If any
+  check failed the program would exit non-zero; it exited 0.
+
+
+========================================================================
+5. SANITIZATION RULES FOR input_summary (step 1)
+========================================================================
+  ALLOWED in an event : document_id (fictional), field presence
+                        ("total=present"/"total=absent"), counts of
+                        warnings/issues/flags, policy id and version,
+                        rendered status name, iteration count.
+  NEVER in an event    : the document text, supplier name, money amounts,
+                        due dates, full record dumps, file paths,
+                        anything resembling real customer data.
+  Result: an event is one short line, reproducible, and safe to paste
+  into a ticket - a whole private document is never copied into a trace.
+
+
+========================================================================
+6. DELIBERATELY SLOW OPERATION - measured, then removed (step 5)
+========================================================================
+  What was added: _slow_local_calc(iterations), a repeated modular
+  multiplication, runnable inside the traced pipeline via
+  run_with_trace(..., slow_iterations=N).
+
+  Observed measurement (one observation, NOT a performance claim):
+    SLOW-STEP MEASUREMENT (one observation, not a claim):
+      with slow_local_calc : 23.468 ms  (slowest pipeline step was 0.007 ms, ratio 3352.6x)
+
+  Comparison: the four real pipeline steps each took 0.002-0.007 ms in
+  this run; the injected work took 23.468 ms - about 3353x the slowest
+  real step. Durations are from a single local run on this machine and
+  say nothing about any other machine or workload.
+
+  Then the unnecessary work was REMOVED from the normal path: both
+  required runs (run-clean-01, run-missing-01) execute with
+  slow_iterations=0, so no pointless calculation runs by default. The
+  helper stays defined only so the measurement can be reproduced. The
+  run-slow-01 trace used for the measurement is separate from the two
+  required traces and is labelled as measurement practice.
+
+
+========================================================================
+7. FIVE-LINE INCIDENT SUMMARY (step 6) - verbatim stdout
+========================================================================
+FIVE-LINE INCIDENT SUMMARY (run-missing-01):
+  1. input category : fictional supplier invoice, required field 'total' absent at extraction
+  2. failing step   : validate_record, trace event 2 of request run-missing-01 (app.py)
+  3. observed error : status='rejected', error_code='missing_total' after 0.002 ms (normalize_document had warned 'missing_total' first)
+  4. likely cause   : this document's source text has no total line for extraction to copy - a data gap, not a code fault
+  5. next experiment: Day 2 - run total='twelve rupees' through money(); today's validate_record passed it with [] (presence only), so numeric rejection must come from that step
+
+  Locatability test (step 6 asks that another person can find the
+  problem from this summary alone): line 2 gives the file (app.py), the
+  function (validate_record), the exact request (run-missing-01) and the
+  event position (2nd of 4); line 3 gives the exact status/error_code a
+  reader should find when they open that event. No source reading needed
+  to know WHERE to look.
+
+  Line 5's observation was actually executed (not assumed): feeding
+  total='twelve rupees' produced
+      validate_record(...) -> []
+      format_review(...)   -> {'document_id': 'inv-word-01',
+                               'status': 'ready_for_checks', 'issues': []}
+  which is why the next experiment belongs to Day 2's money step. This is
+  a documented boundary of today's presence-only validation, not a
+  claim that the record is correct.
+
+
+========================================================================
+8. EXPECTED vs OBSERVED (D01-T06)
+========================================================================
+  expected : "Each run has a separate trace with inspectable steps and
+             measured durations."
+  observed : yes - two lists of 4 events, each step separately timed
+             (0.002-0.007 ms pipeline; 23.468 ms for the injected slow
+             step), all six required fields present in every event.
+  expected : "The missing-total error is identifiable without reading all
+             source code."
+  observed : yes - section 3's validate event alone names the failing
+             step, status and error_code; section 7's five lines locate
+             it without opening the file.
+
+  STEP CHECKLIST
+    1 six-field trace event defined ............................ DONE (sec 1)
+    2 time.perf_counter around each function, event per call .... DONE (sec 1)
+    3 run-clean-01 + run-missing-01, no shared list ............ DONE (sec 2-4)
+    4 failed validation -> rejected / missing_total ............ DONE (sec 3)
+    5 slow local op measured, then removed from normal path .... DONE (sec 6)
+    6 five-line incident summary ............................... DONE (sec 7)
+
+  WHAT THIS EVIDENCE DOES NOT CLAIM
+    - No model or LLM ran; traces record code outcomes only.
+    - Durations are single local observations, not benchmarks.
+    - No private document, real customer data or secret appears in any
+      event (section 5 rules; both inputs are fictional fixture records).
+    - Nothing was written, sent, paid or approved by any traced run.

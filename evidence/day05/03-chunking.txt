@@ -1,0 +1,145 @@
+D05-T03 - Compare chunk boundaries (ACTUAL OUTPUT, 2026-11-17)
+
+--- FICTIONAL TWO-PARAGRAPH POLICY (the example given in the task) ---
+heading : Invoice Review Policy (fictional teaching example)
+para 1  : Invoices up to INR 5000.00 enter a standard human-review queue.
+para 2  : All ledger writes still require explicit approval.
+source  : {'source_id': 'DEMO-REVIEW-POLICY', 'version': 1, 'valid_from': '2026-01-01', 'valid_until': '2026-12-31'}
+
+--- THE THREE CHUNKING VARIANTS (actual chunk objects) ---
+[V1 individual sentences]
+  {"chunk_id": "DEMO-REVIEW-POLICY#sent-1", "text": "Invoices up to INR 5000.00 enter a standard human-review queue.", "locator": {"kind": "sentence", "char_start": 0, "char_end": 63}}
+  {"chunk_id": "DEMO-REVIEW-POLICY#sent-2", "text": "All ledger writes still require explicit approval.", "locator": {"kind": "sentence", "char_start": 65, "char_end": 115}}
+[V2 paragraphs with heading]
+  {"chunk_id": "DEMO-REVIEW-POLICY#para-h1", "text": "Invoice Review Policy (fictional teaching example)\nInvoices up to INR 5000.00 enter a standard human-review queue.", "locator": {"kind": "paragraph+heading", "char_start": 0, "char_end": 114}}
+  {"chunk_id": "DEMO-REVIEW-POLICY#para-2", "text": "All ledger writes still require explicit approval.", "locator": {"kind": "paragraph", "char_start": 51, "char_end": 101}}
+[V3 entire short section]
+  {"chunk_id": "DEMO-REVIEW-POLICY#sec-all", "text": "Invoice Review Policy (fictional teaching example)\n\nInvoices up to INR 5000.00 enter a standard human-review queue.\nAll ledger writes still require explicit approval.", "locator": {"kind": "section", "char_start": 0, "char_end": 166}}
+
+--- THREE FIXED QUESTIONS x THREE VARIANTS (rag-style lexical ranking, actual scores) ---
+For each cell: selected chunk IDs (limit=3) and whether the SUPPORTING
+CONDITION needed for a grounded answer is present in the retrieved text.
+
+Q: 'What is the approval threshold?'
+  [V1 individual sentences]
+    selected_ids      : ['DEMO-REVIEW-POLICY#sent-2']
+    needed condition  : amount + queue condition -> fragments ['5000', 'queue']
+    found in retrieved: []
+    condition         : MISSING
+  [V2 paragraphs with heading]
+    selected_ids      : ['DEMO-REVIEW-POLICY#para-2']
+    needed condition  : amount + queue condition -> fragments ['5000', 'queue']
+    found in retrieved: []
+    condition         : MISSING
+  [V3 entire short section]
+    selected_ids      : ['DEMO-REVIEW-POLICY#sec-all']
+    needed condition  : amount + queue condition -> fragments ['5000', 'queue']
+    found in retrieved: ['5000', 'queue']
+    condition         : PRESENT
+
+Q: 'What happens above the threshold?'
+  [V1 individual sentences]
+    selected_ids      : []
+    needed condition  : above-threshold consequence -> fragments ['above', 'special']
+    found in retrieved: []
+    condition         : MISSING
+  [V2 paragraphs with heading]
+    selected_ids      : []
+    needed condition  : above-threshold consequence -> fragments ['above', 'special']
+    found in retrieved: []
+    condition         : MISSING
+  [V3 entire short section]
+    selected_ids      : []
+    needed condition  : above-threshold consequence -> fragments ['above', 'special']
+    found in retrieved: []
+    condition         : MISSING
+
+Q: 'Does the queue permit automatic payment?'
+  [V1 individual sentences]
+    selected_ids      : ['DEMO-REVIEW-POLICY#sent-1']
+    needed condition  : payment-permission statement -> fragments ['payment']
+    found in retrieved: []
+    condition         : MISSING
+  [V2 paragraphs with heading]
+    selected_ids      : ['DEMO-REVIEW-POLICY#para-h1']
+    needed condition  : payment-permission statement -> fragments ['payment']
+    found in retrieved: []
+    condition         : MISSING
+  [V3 entire short section]
+    selected_ids      : ['DEMO-REVIEW-POLICY#sec-all']
+    needed condition  : payment-permission statement -> fragments ['payment']
+    found in retrieved: []
+    condition         : MISSING
+
+--- WHICH SUPPORTING CONDITION IS PRESENT OR MISSING (derived from the actual matrix) ---
+Q 'What is the approval threshold?'
+  V1 individual sentences: selected=['DEMO-REVIEW-POLICY#sent-2'] found=[] -> condition MISSING
+  V2 paragraphs with heading: selected=['DEMO-REVIEW-POLICY#para-2'] found=[] -> condition MISSING
+  V3 entire short section: selected=['DEMO-REVIEW-POLICY#sec-all'] found=['5000', 'queue'] -> condition PRESENT
+
+Q 'What happens above the threshold?'
+  V1 individual sentences: selected=[] found=[] -> condition MISSING
+  V2 paragraphs with heading: selected=[] found=[] -> condition MISSING
+  V3 entire short section: selected=[] found=[] -> condition MISSING
+
+Q 'Does the queue permit automatic payment?'
+  V1 individual sentences: selected=['DEMO-REVIEW-POLICY#sent-1'] found=[] -> condition MISSING
+  V2 paragraphs with heading: selected=['DEMO-REVIEW-POLICY#para-h1'] found=[] -> condition MISSING
+  V3 entire short section: selected=['DEMO-REVIEW-POLICY#sec-all'] found=[] -> condition MISSING
+
+Corpus-fact checks (actual):
+  does the example ever state an ABOVE-threshold consequence? 'above' in text: False, 'special' in text: False
+  chunks containing token 'payment': NONE
+Interpretation:
+  Q1: the amount+queue condition lives in paragraph 1; whether it is RETRIEVED depends on the variant's chunk boundaries and the lexical match (see selected_ids above).
+  Q2: the example never states an above-threshold consequence at all, so every variant's condition is MISSING - chunking cannot create evidence the source never contained. (The real rule lives in a different source: POL-APPROVAL-V2 'Above INR 5000.00 requires special review'.)
+  Q3: no chunk contains 'payment'; the closest grounded statement is 'All ledger writes still require explicit approval'. No variant may claim the queue permits automatic payment - the correct behavior is to abstain and quote what the corpus does say.
+
+--- TABLE DEMONSTRATION: header split from its row makes meaning ambiguous ---
+Table (fictional):
+  | Item | Quantity | Unit price | Currency |
+  | Notebook | 3 | 45.00 | INR |
+  | Folder | 10 | 120.00 | INR |
+
+Naive sentence-splitting over the flattened table text produces chunks like:
+  chunk A: ['Item', 'Quantity', 'Unit price', 'Currency']
+  chunk B: ['Notebook', '3', '45.00', 'INR']
+
+Ambiguity case - question: 'What is the unit price of the Notebook?'
+  chunk A alone (header): ['Item', 'Quantity', 'Unit price', 'Currency']
+    -> has the word 'price' but NO number: what does 'Unit price' refer to? Which row? Meaning INCOMPLETE.
+  chunk B alone (row)   : ['Notebook', '3', '45.00', 'INR']
+    -> has numbers 3 / 45.00 / INR but NO header: is 45.00 a unit price, a total, or a quantity? Which column is which? Meaning AMBIGUOUS - 3 and 45.00 cannot be assigned to fields without the header row.
+  header+row kept together: ['Item', 'Quantity', 'Unit price', 'Currency'] + ['Notebook', '3', '45.00', 'INR']
+    -> 'Unit price' column maps to 45.00 for the Notebook: UNAMBIGUOUS.
+
+Conclusion: splitting a number from its header destroys column meaning; the pairing (header row + data row) must stay in one chunk, or the chunk must carry the header as a locator/label.
+
+--- CHOSEN DEFAULT (justified by the results above, not claimed optimal) ---
+  actual check: V3 has the Q1 condition PRESENT? True
+  actual check: V1 and V2 both MISSING on Q1? True
+  actual check: V2 statuses == V3 statuses on all questions? False
+    'What is the approval threshold?': V1=MISSING, V2=MISSING, V3=PRESENT
+    'What happens above the threshold?': V1=MISSING, V2=MISSING, V3=MISSING
+    'Does the queue permit automatic payment?': V1=MISSING, V2=MISSING, V3=MISSING
+
+Observed cause (from the actual selected_ids): for Q1 the query term 'approval' occurs in PARAGRAPH 2 ('...explicit approval') while the amount lives in PARAGRAPH 1. Lexical ranking therefore retrieved the wrong paragraph in V1 and V2; only V3 (whole section) contained both the query match and the amount+queue condition. This is the term-locality problem of lexical retrieval on fine-grained chunks.
+
+Default: ENTIRE SHORT SECTION (V3) for sections up to a few paragraphs - the only variant whose retrieved text carried the Q1 condition - with these guards:
+  * size cap: if a section exceeds the cap, fall back to paragraph-with-heading (V2) so one huge chunk cannot dominate every query, and attach the heading to its first paragraph;
+  * tables keep header+row together (table demo above);
+  * locator records the char range so a reader can verify what was included.
+Justification from actual results:
+  1. Q1 (the only question with a PRESENT outcome anywhere) was PRESENT only under V3 (v3_wins_q1=True); V1/V2 were MISSING (v12_lose_q1=True) because the query matched a different paragraph than the answer.
+  2. On Q2/Q3 all variants were equally MISSING - no variant lost anything relative to the others where the corpus simply lacks the answer.
+  3. V2 remains the fallback (not the default) because it keeps paragraph 2 as a tight chunk and carries the heading - better than V1, which lost the heading entirely - but it demonstrably missed the Q1 condition on this example.
+  4. The table demo shows the label/value pairing risk that any default must respect (header+row in one chunk).
+Honesty: this default is justified ONLY on this fictional two-paragraph example and the four teaching policies. It is NOT claimed optimal for every document (long legal clauses, multi-column financial tables and OCR'd scans may need different boundaries; no such documents were tested today). The size cap itself was NOT tuned against any evaluation - it is a stated guardrail, not a measured optimum.
+
+--- PRESERVED INVARIANTS ---
+  Policy conditions keep their amounts: 'INR 5000.00' stays inside the same chunk as 'up to ... human-review queue' in all three variants (verified by token check below).
+    V1 individual sentences: DEMO-REVIEW-POLICY#sent-1 contains BOTH '5000' and 'queue' -> condition+amount intact
+    V2 paragraphs with heading: DEMO-REVIEW-POLICY#para-h1 contains BOTH '5000' and 'queue' -> condition+amount intact
+    V3 entire short section: DEMO-REVIEW-POLICY#sec-all contains BOTH '5000' and 'queue' -> condition+amount intact
+  Table headers stay with their rows: demonstrated above (header+row chunk is unambiguous; separated chunks are not).
+  Source IDs and locators preserved: every variant chunk carries source_id=DEMO-REVIEW-POLICY and a char-range locator (no invented page numbers; the example has no physical PDF).

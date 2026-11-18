@@ -1,0 +1,183 @@
+================================================================================
+D04-T05 - Add retry, step and time limits
+Evidence date: 2026-11-17 (experiment date constant: 2026-11-11)
+Working dir: C:\docpilot-lab
+Python: C:\docpilot-lab\.venv\Scripts\python.exe (3.12.10)
+Console: PYTHONIOENCODING=utf-8 (all outputs below are actual captures)
+Files changed:
+  learner_tasks.py - should_retry implemented (was NotImplementedError)
+  graph.py - call_with_budget + _deadline_exceeded + _budget_event;
+             load_node now runs get_document under the budgets;
+             run_plain arms the monotonic clock and checks the deadline
+             before scheduling every node (step budget already existed)
+================================================================================
+
+--------------------------------------------------------------------------------
+STEP 1 - should_retry implementation (learner_tasks.py)
+--------------------------------------------------------------------------------
+Contract enforced in code:
+  * attempts counts calls ALREADY made; retry only while
+    attempts < max_attempts AND retryable is True (strict boundary:
+    attempts == max_attempts -> False)
+  * attempts < 0  -> ValueError (a call count can never be negative)
+  * max_attempts < 1 -> ValueError ("no call ever allowed" is a config
+    error, not a policy)
+  * non-int attempts/max_attempts -> TypeError (programming error)
+  * retryable=False -> False regardless of counts (invalid arguments are
+    never retried with unchanged arguments)
+
+--------------------------------------------------------------------------------
+STEP 2 - Targeted learner test (ACTUAL RUN)
+--------------------------------------------------------------------------------
+Command:
+  python -m unittest tests.test_learner.LearnerExercises.test_should_retry -v
+Actual output:
+  test_should_retry (tests.test_learner.LearnerExercises.test_should_retry) ... ok
+  ----------------------------------------------------------------------
+  Ran 1 test in 0.000s
+  OK
+Exit code: 0
+(re-run together with test_choose_next_state for the final check:
+ Ran 2 tests ... OK, exit 0)
+
+--------------------------------------------------------------------------------
+STEP 3 - Hand-checks (ACTUAL RUN)
+--------------------------------------------------------------------------------
+Command: python C:\Users\kachh\AppData\Local\Temp\opencode\t05_budgets.py
+  attempts=0, max_attempts=2 -> True
+  attempts=1, max_attempts=2 -> True
+  attempts=2, max_attempts=2 -> False        <-- boundary: not below max
+  attempts=0, max_attempts=3, retryable=False -> False
+  (-1, 3, True): ValueError: attempts cannot be negative, got -1
+  (0, 0, True): ValueError: max_attempts must be >= 1, got 0
+  (0, -5, True): ValueError: max_attempts must be >= 1, got -5
+(script asserts all three required hand-checks; exit 0)
+
+--------------------------------------------------------------------------------
+STEP 4 - Budget design as implemented (graph.py)
+--------------------------------------------------------------------------------
+THREE BUDGETS, ONE RULE EACH:
+  retries : learner_tasks.should_retry(attempts, max_attempts, retryable)
+            inside call_with_budget(); attempts_by_tool is read from the
+            state on EVERY call and written back as a fresh dict - the
+            counter is never reset while a run is live, even when the
+            same node runs again (proof in Step 6)
+  steps   : state.max_steps - run_plain refuses to schedule another node
+            once step_count >= max_steps (stop event: step_budget)
+  time    : state.deadline_seconds + state.started_monotonic (time.
+            monotonic(), immune to wall-clock changes). The clock is
+            armed ONCE at the start of run_plain when a deadline is set;
+            the check runs BEFORE scheduling every node and BEFORE every
+            tool call inside call_with_budget. No deadline configured
+            (None, the default) = no behaviour change.
+call_with_budget ordering (enforced in code):
+  1. deadline checked BEFORE scheduling a call (expired -> dispatch 0)
+  2. attempt runs; attempts_by_tool[name] incremented AFTER it,
+     INCLUDING timeouts (a timeout consumed a real attempt)
+  3. should_retry decides continuation: retryable errors retry up to
+     max_attempts; invalid arguments stop after ONE attempt
+  4. spent budget on re-entry -> dispatches NOTHING (counter not reset)
+load_node now calls get_document through call_with_budget (default
+max_attempts = DEFAULT_MAX_TOOL_ATTEMPTS = 3), keeping the call id shape
+"<request_id>-load-<attempt>" (attempt 1 identical to T02-T04 evidence).
+
+--------------------------------------------------------------------------------
+STEP 5 - The three required scenarios (ACTUAL RUN)
+--------------------------------------------------------------------------------
+Scenario 1 - tool fails once then succeeds (controlled flaky tool via the
+Day 3 dispatcher's documented test-only registry seam; TimeoutError once):
+  attempts_by_tool : {'flaky_read': 2}
+  envelope status  : ok | error_code: None
+  stop_reason      : None
+  observations     : [('tool_observation', 'error', 'timeout'),
+                      ('tool_observation', 'ok', '')]
+  executions       : 2 (2 calls to the flaky function)
+  PASS: recovered on attempt 2; input state untouched (isolation).
+
+Scenario 2 - tool ALWAYS times out (controlled tool; max_attempts=2):
+  attempts_by_tool : {'always_timeout': 2}
+  envelope status  : error | error_code: timeout | retryable: True
+  stop_reason      : retry_budget_exhausted
+  budget event     : ["stop: 'always_timeout' attempt 2/2 failed with
+                      timeout (retryable=True) -> retry_budget_exhausted"]
+  executions       : 2 (exactly max_attempts=2, then STOP)
+  PASS: stopped after exactly 2 attempts (no unbounded loop).
+
+Scenario 3 - tool receives invalid arguments (real get_document, args={},
+i.e. required document_id missing):
+  attempts_by_tool : {'get_document': 1}
+  envelope status  : error | error_code: invalid_arguments | retryable: False
+  stop_reason      : not_retryable
+  dispatcher       : executions +0 | rejections +1 (rejected BEFORE
+                     invocation - Day 3 gate 3)
+  budget event     : ["stop: 'get_document' attempt 1/2 failed with
+                      invalid_arguments (retryable=False) -> not_retryable"]
+  PASS: exactly 1 attempt, 0 executions - identical bad arguments never
+  retried.
+
+--------------------------------------------------------------------------------
+STEP 6 - Counter persistence + time + step budgets (ACTUAL RUN)
+--------------------------------------------------------------------------------
+Counter never resets (re-enter with a spent budget, scenario-2 state):
+  attempts on re-entry : {'always_timeout': 2}
+  envelope             : None
+  stop_reason          : retry_budget_exhausted
+  new executions       : 0
+  PASS: counter stayed at 2 (NOT reset to 0), zero new dispatches.
+
+Time budget - deadline_seconds=0.0 (already expired) through run_plain:
+  status        : blocked
+  step_count    : 0 (no node ran)
+  attempts      : {} (no tool call)
+  budget events : [('time', 'stop: time_budget before scheduling load_node
+                    (0 step(s) executed)')]
+  new executions: 0
+  PASS: blocked with time budget BEFORE load_node was scheduled.
+Live deadline (30s) - clock armed but not hit:
+  status = proposed | started_monotonic armed: True |
+  attempts: {'get_document': 1}
+  PASS: clock armed, deadline not hit, normal run unaffected.
+
+Step budget - max_steps=2:
+  status     : blocked | step_count: 2
+  last event : stop: step_budget (2 of max_steps 2)
+  PASS: stopped at exactly max_steps=2 nodes.
+
+--------------------------------------------------------------------------------
+STEP 7 - Regression: normal runs unchanged (ACTUAL RUN)
+--------------------------------------------------------------------------------
+  dev-clean-001: status='proposed' step_count=4 attempts={'get_document': 1} tool_observations=1
+  dev-missing-currency-003: status='needs_info' step_count=4 attempts={'get_document': 1} tool_observations=1
+  dev-bad-total-002: status='blocked' step_count=4 attempts={'get_document': 1} tool_observations=1
+  dev-clean-999: status='blocked' step_count=4 attempts={'get_document': 1} tool_observations=1
+  PASS: 4/4 statuses unchanged; call ids keep the -load-1 shape;
+  not_found not retried (non-retryable -> single observation).
+
+Also re-run after these changes:
+  python -m unittest tests.test_learner...test_should_retry
+                 tests.test_learner...test_choose_next_state -v -> OK (exit 0)
+  python graph_framework.py -> RESULT: ALL MATCH (exit 0) - the LangGraph
+  runner still agrees with run_plain after the budgets were added.
+
+--------------------------------------------------------------------------------
+OBSERVATIONS + GATE STATUS
+--------------------------------------------------------------------------------
+Obs 1: should_retry implemented and unit-tested (targeted test OK, exit 0);
+       three required hand-checks + three invalid-input ValueErrors captured.
+Obs 2: Scenario 1 recovers (attempts=2, ok); Scenario 2 stops at exactly
+       max_attempts with retry_budget_exhausted; Scenario 3 makes exactly
+       1 attempt with 0 underlying executions (invalid args never retried).
+Obs 3: Re-entry with a spent budget dispatches nothing - retry counters
+       are read from state and never reset.
+Obs 4: Expired monotonic deadline blocks the run BEFORE any node/tool call;
+       a live deadline does not affect a normal run; max_steps stops at the
+       exact step count.
+Obs 5: All four regression fixtures keep their T02-T04 statuses; the
+       learner tests and the LangGraph comparison still pass (exit 0).
+
+Gate status: PASS (all three scenarios + persistence + both budgets
+executed and captured; targeted learner test OK)
+Evidence status: plain Python - executed; Day 3 dispatcher reused
+unchanged (controlled TimeoutError tools through its documented
+test-only registry seam); no live model, no provider, no network.
+================================================================================

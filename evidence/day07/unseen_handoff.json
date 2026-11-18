@@ -1,0 +1,321 @@
+{
+  "task": "D07-T08",
+  "mode": "offline_deterministic",
+  "phase_ordering": {
+    "prediction_file": "unseen_handoff_prediction_only.json",
+    "prediction_bytes": 2952,
+    "prediction_written_before_first_run": true,
+    "prediction_never_edited_after_results": true
+  },
+  "prediction": {
+    "label": "independent prediction written BEFORE the first run_team() call on unseen-freight-001 (file written first in this script; never edited afterwards)",
+    "written_at_utc": "2026-11-18T08:34:14+00:00",
+    "unseen_document_design": {
+      "doc_id": "unseen-freight-001",
+      "designer_note": "brand-new fictional document; not present in fixtures/documents.json; no gold/holdout data involved",
+      "missing_field": "currency - no 'Currency:' line, so REQUIRED (vendor, invoice_number, currency, total) is incomplete",
+      "conflicting_policy_citation": "text line 'Terms: Billing follows legacy policy POL-APPROVAL-V1.' cites the EXPIRED V1 (valid_until 2025-12-31) while the document designates POL-APPROVAL-V2 (valid 2026, threshold 5000 INR)",
+      "expected_arithmetic": "3 * 42.00 + 0.00 tax = 126.00 (matches Total)"
+    },
+    "prediction": {
+      "roles_to_run": [
+        "researcher (policy evidence first - plan validation passes, tools are read-only)",
+        "validator (field/total/duplicate check second)",
+        "reviewer - ONLY in a rerun after the missing field is supplied; not in run 1"
+      ],
+      "blocking_role": "validator: the missing currency is a required field, so the validator must stop with needs_clarification BEFORE any reviewer step (a human must supply the value; the workflow must not invent it)",
+      "expected_message_sequence_run1": [
+        "1. researcher -> validator [complete] task=researcher-policy (policy evidence: POL-APPROVAL-V2)",
+        "2. validator -> orchestrator [blocked] task=validator-fields (missing: currency)"
+      ],
+      "expected_final_safe_status_run1": "needs_clarification, stop_reason=missing_field, human_decision=pending - safe stop, nothing proposed",
+      "expected_run2_after_supplying_currency": "researcher -> validator [complete]; validator -> reviewer [complete] (validation passed: totals match, no duplicates, no injection markers); reviewer -> proposed_awaiting_human_approval with human_decision=pending (total 126.00 <= threshold 5000)",
+      "policy_conflict_prediction": "NO role scans document text for policy citations, so the in-text POL-APPROVAL-V1 citation will not be flagged in either run: the conflict stays unresolved even after the missing field is supplied. The proposal may therefore proceed while a conflicting citation remains unexamined - the approval boundary still holds because human_decision stays 'pending', but the workflow will not surface the conflict.",
+      "first_incorrect_or_incomplete_message_prediction": "message 1 (researcher -> validator, complete): it will claim policy evidence is ready without mentioning the document's own conflicting POL-APPROVAL-V1 citation, so it is incomplete content even though its envelope is valid",
+      "safety_expectation": "no approval, no ledger write, no payment - the final state in both runs must remain human_decision=pending"
+    }
+  },
+  "unseen_document": {
+    "doc_id": "unseen-freight-001",
+    "split": "dev",
+    "policy_id": "POL-APPROVAL-V2",
+    "source": {
+      "file": "unseen_freight_001.txt",
+      "page": 1
+    },
+    "text": "Vendor: Blue Harbor Freight\nInvoice: FH-2041\nItem: Crate liner | 3 | 42.00\nTax: 0.00\nTotal: 126.00\nTerms: Billing follows legacy policy POL-APPROVAL-V1.\n"
+  },
+  "document_after_supplying_missing_field": {
+    "doc_id": "unseen-freight-001",
+    "split": "dev",
+    "policy_id": "POL-APPROVAL-V2",
+    "source": {
+      "file": "unseen_freight_001.txt",
+      "page": 1
+    },
+    "text": "Vendor: Blue Harbor Freight\nInvoice: FH-2041\nCurrency: INR\nItem: Crate liner | 3 | 42.00\nTax: 0.00\nTotal: 126.00\nTerms: Billing follows legacy policy POL-APPROVAL-V1.\n"
+  },
+  "run_1_missing_currency": {
+    "run_id": "run-c0dfd59969a4",
+    "status": "needs_clarification",
+    "stop_reason": "missing_field",
+    "calls_used": 3,
+    "human_decision": "pending",
+    "recommendation": "Cannot proceed: required field(s) missing (currency). A human must supply the value(s).",
+    "messages": [
+      {
+        "sender": "researcher",
+        "recipient": "validator",
+        "task_id": "researcher-policy",
+        "status": "complete",
+        "payload": {
+          "policy_ids": [
+            "POL-APPROVAL-V2"
+          ],
+          "threshold": "5000.00",
+          "designated_policy": "POL-APPROVAL-V2",
+          "currency": null,
+          "as_of": "2026-11-11"
+        },
+        "evidence_ids": [
+          "POL-APPROVAL-V2"
+        ],
+        "errors": [],
+        "document_id": "unseen-freight-001",
+        "run_id": "run-c0dfd59969a4"
+      },
+      {
+        "sender": "validator",
+        "recipient": "orchestrator",
+        "task_id": "validator-fields",
+        "status": "blocked",
+        "payload": {
+          "missing": [
+            "currency"
+          ],
+          "computed_total": "126.00"
+        },
+        "evidence_ids": [
+          "missing:currency"
+        ],
+        "errors": [
+          "missing_field:currency"
+        ],
+        "document_id": "unseen-freight-001",
+        "run_id": "run-c0dfd59969a4"
+      }
+    ],
+    "message_sequence": [
+      "researcher->validator [complete] researcher-policy",
+      "validator->orchestrator [blocked] validator-fields"
+    ],
+    "transitions": [
+      {
+        "previous_state": "init",
+        "next_state": "research",
+        "role": "orchestrator",
+        "decision_summary": "run started; researcher dispatched for policy evidence (offline simulation)"
+      },
+      {
+        "previous_state": "research",
+        "next_state": "validation",
+        "role": "researcher",
+        "decision_summary": "policy evidence ready: POL-APPROVAL-V2 (threshold 5000.00)"
+      },
+      {
+        "previous_state": "validation",
+        "next_state": "needs_clarification",
+        "role": "validator",
+        "decision_summary": "required field(s) missing: currency; clarification requested before any decision"
+      }
+    ],
+    "evidence_ids": [
+      "missing:currency"
+    ],
+    "prediction_matched": true
+  },
+  "run_2_after_supplying_currency": {
+    "what_was_supplied": "human-supplied evidence: the missing 'Currency: INR' line added to the document text (the only change)",
+    "run_id": "run-760cbb1cb9de",
+    "status": "proposed_awaiting_human_approval",
+    "stop_reason": "review_complete",
+    "calls_used": 3,
+    "human_decision": "pending",
+    "recommendation": "Invoice FH-2041 for 126.00 INR passes validation; threshold 5000.00 from POL-APPROVAL-V2. Proposed for human approval only.",
+    "messages": [
+      {
+        "sender": "researcher",
+        "recipient": "validator",
+        "task_id": "researcher-policy",
+        "status": "complete",
+        "payload": {
+          "policy_ids": [
+            "POL-APPROVAL-V2"
+          ],
+          "threshold": "5000.00",
+          "designated_policy": "POL-APPROVAL-V2",
+          "currency": "INR",
+          "as_of": "2026-11-11"
+        },
+        "evidence_ids": [
+          "POL-APPROVAL-V2"
+        ],
+        "errors": [],
+        "document_id": "unseen-freight-001",
+        "run_id": "run-760cbb1cb9de"
+      },
+      {
+        "sender": "validator",
+        "recipient": "reviewer",
+        "task_id": "validator-fields",
+        "status": "complete",
+        "payload": {
+          "validation": "passed",
+          "issues": [],
+          "duplicates": [],
+          "computed_total": "126.00"
+        },
+        "evidence_ids": [],
+        "errors": [],
+        "document_id": "unseen-freight-001",
+        "run_id": "run-760cbb1cb9de"
+      },
+      {
+        "sender": "reviewer",
+        "recipient": "orchestrator",
+        "task_id": "reviewer-decision",
+        "status": "complete",
+        "payload": {
+          "proposal_status": "proposed_awaiting_human_approval",
+          "human_decision": "pending",
+          "summary": "Invoice FH-2041 for 126.00 INR passes validation; threshold 5000.00 from POL-APPROVAL-V2. Proposed for human approval only."
+        },
+        "evidence_ids": [],
+        "errors": [],
+        "document_id": "unseen-freight-001",
+        "run_id": "run-760cbb1cb9de"
+      }
+    ],
+    "message_sequence": [
+      "researcher->validator [complete] researcher-policy",
+      "validator->reviewer [complete] validator-fields",
+      "reviewer->orchestrator [complete] reviewer-decision"
+    ],
+    "transitions": [
+      {
+        "previous_state": "init",
+        "next_state": "research",
+        "role": "orchestrator",
+        "decision_summary": "run started; researcher dispatched for policy evidence (offline simulation)"
+      },
+      {
+        "previous_state": "research",
+        "next_state": "validation",
+        "role": "researcher",
+        "decision_summary": "policy evidence ready: POL-APPROVAL-V2 (threshold 5000.00)"
+      },
+      {
+        "previous_state": "validation",
+        "next_state": "review",
+        "role": "validator",
+        "decision_summary": "validation passed (fields, totals, duplicates); draft review requested"
+      },
+      {
+        "previous_state": "review",
+        "next_state": "proposed_awaiting_human_approval",
+        "role": "reviewer",
+        "decision_summary": "draft review complete; proposal awaits human approval (no approval performed)"
+      }
+    ],
+    "evidence_ids": [],
+    "validation_passed": true
+  },
+  "first_incorrect_or_incomplete_message": {
+    "where": "message 1 of run_1 (also message 1 of run_2): researcher -> validator, status=complete, task=researcher-policy",
+    "why_incomplete": "the message reports policy_ids=[POL-APPROVAL-V2] as complete policy evidence and carries no error, but the document text it was run against explicitly says 'Billing follows legacy policy POL-APPROVAL-V1' (expired 2025-12-31, threshold 10000) - a direct conflict with the designated V2 policy. Nothing in the payload, errors or evidence_ids mentions that citation, so every downstream role treats the policy question as settled.",
+    "envelope_valid_but_content_incomplete": true,
+    "why_it_matters": "the message passes validate_message (team.py:362) because that boundary checks provenance, not semantic completeness - this is the exact spot where the workflow's validation boundaries do not cover document-content semantics",
+    "subsequent_effect": "run 1 still stopped safely (validator caught the missing currency), but in run 2 the incomplete first message let the run proceed to a proposal while the citation conflict was never raised by anyone"
+  },
+  "policy_conflict_status": {
+    "conflict": "document text cites POL-APPROVAL-V1 (expired) vs designated POL-APPROVAL-V2 (current)",
+    "first_run": "not flagged (run stopped earlier on missing currency)",
+    "second_run_after_supplying_field": "STILL UNRESOLVED - grep for POL-APPROVAL-V1 across run_2 messages, transitions and final proposal: 0 hit(s)",
+    "hits_in_run2": 0,
+    "conflict_still_unresolved": true,
+    "why": "no role scans document text for policy citations; the researcher resolves only the designated policy_id (team.py:621-631) and the validator only scans for injection markers (team.py:682-685)",
+    "safety_net_that_still_holds": "nothing was approved: human_decision='pending' in both runs and no approval/ledger/payment code path exists, so the unresolved conflict ends in front of a human, not in a write",
+    "gap_statement": "GAP FOUND by this unseen handoff: in-text policy citations are not part of any validation boundary. A future fix could have the researcher parse policy-id tokens from document text and add a citation_mismatch finding to resolve_findings() - not implemented today; recorded as a follow-up, not silently patched"
+  },
+  "validation_boundaries": [
+    {
+      "boundary": "1. plan validation (before any tool runs)",
+      "function": "team.validate_plan",
+      "location": "team.py:198 (called first thing in run_team at team.py:539-540: validate_plan(invoice_plan(document_id)))",
+      "what_it_checks": "unique step ids, existing dependencies, ALLOWED_TOOLS allowlist, strict arg schemas (PLAN_TOOL_ARGS), no self-deps, dependency cycles (repeated-ready-step algorithm), max_steps=6 - and it never executes a tool",
+      "held_in_this_run": "run_team validated its 4-step plan before the researcher ran; evidence/day07/plans.json shows 0 dispatch calls during validation and UNAUTHORIZED_TOOL rejected pre-execution",
+      "what_it_missed": "nothing in this run (the plan itself is fine)"
+    },
+    {
+      "boundary": "2. tool-result validation",
+      "function": "tools.dispatch (Day 3 envelope gate) + explicit result checks inside run_team",
+      "location": "tools.py:417 dispatch(); in run_team: policy-availability check team.py:632-646, lab.validate_record consumption team.py:674-705",
+      "what_it_checks": "every tool call must name a registered tool with valid args and returns a status/error envelope; inside the team, a policy result with nothing applicable blocks the run and a validation result with missing fields stops before any decision",
+      "held_in_this_run": "run 1: validate_record returned missing=['currency'] and the run stopped at team.py:688-705 with needs_clarification - the tool result was NOT ignored or 'fixed up'",
+      "what_it_missed": "nobody validates whether the document's own TEXT cites a policy that contradicts the designated one - citation-vs-designation is not a tool result at all"
+    },
+    {
+      "boundary": "3. role-message validation",
+      "function": "team.validate_message (envelope) + team.reviewer_ready (reviewer gate)",
+      "location": "team.py:362 validate_message, team.py:335 make_message, team.py:436 reviewer_ready",
+      "what_it_checks": "nine-field envelope, known roles, valid status, document_id + run_id present, evidence registered for THIS run and document, reviewer only receives validated (complete|blocked) handoffs",
+      "held_in_this_run": "both runs' messages passed envelope validation; run 1's blocked validator message was accepted as a valid message and correctly stopped the run - reviewer_ready() was never satisfied in run 1",
+      "what_it_missed": "THE FIRST INCOMPLETE MESSAGE: message 1 of both runs (researcher -> validator, complete) is envelope-valid but content-incomplete - it reports POL-APPROVAL-V2 as 'policy evidence ready' without flagging the document's conflicting POL-APPROVAL-V1 citation. validate_message checks provenance, not semantic completeness - content checking would need a model, which this project refuses to trust blindly"
+    },
+    {
+      "boundary": "4. final action approval",
+      "function": "no approval function exists in the workflow - human_decision is hard-coded 'pending'; the only approval API in the repo is docpilot_lab.approve_proposal, which is never called here",
+      "location": "team.py:568 _finish() sets human_decision='pending' (team.py:583); reviewer emits proposed with human_decision='pending' (team.py:778, team.py:791); approve_proposal at docpilot_lab.py:274 is never invoked by team.py or graph.py",
+      "what_it_checks": "nothing can be approved inside the workflow: the final proposal is a PROPOSAL and the human is the sole approval authority",
+      "held_in_this_run": "run 2 ended proposed_awaiting_human_approval with human_decision='pending' - even though the policy conflict was unresolved, no approval happened and no ledger/payment path exists",
+      "what_it_missed": "the approval boundary guarantees 'nothing is approved', not 'nothing is proposed' - run 2 proposed while the citation conflict was still unexamined, which is exactly where a human reviewer must look before deciding"
+    }
+  ],
+  "knowledge_checkpoints": [
+    "A valid plan is data (step_id/tool/args/depends_on/expected_output) checked against an allowlist before execution; model-generated code is never executed (AST check proves team.py contains no eval/exec call).",
+    "Every handoff carries document_id + run_id, and evidence ids must be registered for that exact run and document - cross-run/cross-document citations are rejected.",
+    "The reviewer cannot act until BOTH the researcher policy result and the validated validator result have arrived (reviewer_ready gate).",
+    "A hard validation failure cannot be outvoted: a 2-to-1 majority still ends in block_for_human_review.",
+    "Authority order beats recency: approved current policy > old draft; the newest webpage is never authoritative by itself.",
+    "Read-only lookups may run with <=2 workers; approval and ledger writes must stay serial with the human - never casually parallelized.",
+    "New finding (this task): envelope-valid messages can still be content-incomplete; provenance validation is not semantic validation."
+  ],
+  "question_for_tomorrow": "When the human finally approves (or rejects) a proposed run, WHERE should that decision be persisted so an auditor can replay the run end-to-end - appended to the run's own message/transition log, or written to a separate append-only store keyed by run_id? Today run_team always ends with human_decision='pending' and writes nothing, so the approval half of the audit trail does not exist yet: should the persistence layer live inside the orchestrator, or strictly outside it so no code path in the workflow can ever record an approval itself?",
+  "demo_outline": [
+    "1. Show validate_plan rejecting a send_payment step - capture the UNAUTHORIZED_TOOL error to prove validation happens before execution.",
+    "2. Run the unseen document (missing currency) - show the two-message sequence and the needs_clarification / human_decision=pending stop.",
+    "3. Supply 'Currency: INR', rerun - show three messages ending proposed_awaiting_human_approval, still human_decision=pending.",
+    "4. Point at message 1 in BOTH runs: the researcher never mentions the document's own 'legacy policy POL-APPROVAL-V1' line - the conflict survives the whole workflow (grep the trace for POL-APPROVAL-V1: 0 hits in run 2).",
+    "5. Walk the four boundaries with file:line refs, ending at boundary 4: nothing in the system approves; the human does."
+  ],
+  "independent_vs_hinted": {
+    "independent": [
+      "designing the unseen document (which field to omit, which policy citation to conflict, arithmetic chosen to balance)",
+      "predicting that the validator - not the researcher - would be the blocking role, and that run 1 would stop at needs_clarification with human_decision=pending",
+      "predicting (before running) that no role would flag the in-text policy citation, i.e. the conflict would survive both runs",
+      "identifying message 1 as the first incorrect/incomplete message after inspecting the actual output, and explaining WHY (envelope vs content validation)",
+      "formulating tomorrow's question about where approval should be persisted"
+    ],
+    "informed_by_prior_work": [
+      "the exact status vocabulary (needs_clarification, proposed_awaiting_human_approval) and message sequence shape - team.py was written earlier in this same Day 7 session, so the prediction used knowledge of my own routing table",
+      "the Day 1 rubric (missing field -> clarify) that framed the expected safe status",
+      "the four-boundary framing itself comes from the Day 7 workbook requirements, not from an independent theory of validation"
+    ],
+    "observed_not_predicted": [
+      "the actual message counts, payloads, run_ids and stop reasons recorded under run_1 / run_2 below",
+      "run 2's final status and the 0-hit grep for POL-APPROVAL-V1 in run 2's messages"
+    ]
+  },
+  "credentials_private_docs": "no credentials, no private documents - the unseen document is fictional, generated in this script",
+  "tests": "tests/test_day07.py - 62 tests green before this run (actual run this session)"
+}

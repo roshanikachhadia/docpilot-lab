@@ -1,0 +1,101 @@
+test_choose_next_state (test_learner.LearnerExercises.test_choose_next_state) ... ERROR
+test_compute_total (test_learner.LearnerExercises.test_compute_total) ... ERROR
+test_missing_fields (test_learner.LearnerExercises.test_missing_fields) ... ERROR
+test_parse_decimal (test_learner.LearnerExercises.test_parse_decimal) ... ERROR
+test_precision_recall_f1 (test_learner.LearnerExercises.test_precision_recall_f1) ... ERROR
+test_rank_chunks (test_learner.LearnerExercises.test_rank_chunks) ... ERROR
+test_should_retry (test_learner.LearnerExercises.test_should_retry) ... ERROR
+test_tokenize (test_learner.LearnerExercises.test_tokenize) ... ERROR
+
+======================================================================
+ERROR: test_choose_next_state (test_learner.LearnerExercises.test_choose_next_state)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\docpilot-lab\tests\test_learner.py", line 24, in test_choose_next_state
+    self.assertEqual(learner.choose_next_state([], [], False), "proposed")
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\docpilot-lab\learner_tasks.py", line 37, in choose_next_state
+    raise NotImplementedError("D04: implement choose_next_state")
+NotImplementedError: D04: implement choose_next_state
+
+======================================================================
+ERROR: test_compute_total (test_learner.LearnerExercises.test_compute_total)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\docpilot-lab\tests\test_learner.py", line 19, in test_compute_total
+    self.assertEqual(learner.compute_total([{"quantity":"3", "unit_price":"0.10"}], "0.20"), Decimal("0.50"))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\docpilot-lab\learner_tasks.py", line 30, in compute_total
+    raise NotImplementedError("D02: implement compute_total")
+NotImplementedError: D02: implement compute_total
+
+======================================================================
+ERROR: test_missing_fields (test_learner.LearnerExercises.test_missing_fields)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\docpilot-lab\tests\test_learner.py", line 15, in test_missing_fields
+    self.assertEqual(learner.missing_fields({"vendor":"Demo", "invoice_number":"I-1", "total":0}), ["currency"])
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\docpilot-lab\learner_tasks.py", line 22, in missing_fields
+    raise NotImplementedError("D02: implement missing_fields")
+NotImplementedError: D02: implement missing_fields
+
+======================================================================
+ERROR: test_parse_decimal (test_learner.LearnerExercises.test_parse_decimal)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\docpilot-lab\tests\test_learner.py", line 9, in test_parse_decimal
+    self.assertEqual(learner.parse_decimal("0.10") + learner.parse_decimal("0.20"), Decimal("0.30"))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\docpilot-lab\learner_tasks.py", line 15, in parse_decimal
+    raise NotImplementedError("D02: implement parse_decimal")
+NotImplementedError: D02: implement parse_decimal
+
+======================================================================
+ERROR: test_precision_recall_f1 (test_learner.LearnerExercises.test_precision_recall_f1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\docpilot-lab\tests\test_learner.py", line 46, in test_precision_recall_f1
+    scores = learner.precision_recall_f1(6, 2, 4)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\docpilot-lab\learner_tasks.py", line 64, in precision_recall_f1
+    raise NotImplementedError("D09: implement precision_recall_f1")
+NotImplementedError: D09: implement precision_recall_f1
+
+======================================================================
+ERROR: test_rank_chunks (test_learner.LearnerExercises.test_rank_chunks)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\docpilot-lab\tests\test_learner.py", line 35, in test_rank_chunks
+    self.assertEqual(learner.rank_chunks("approval threshold", chunks, 2), ["a", "b"])
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\docpilot-lab\learner_tasks.py", line 50, in rank_chunks
+    raise NotImplementedError("D05: implement rank_chunks")
+NotImplementedError: D05: implement rank_chunks
+
+======================================================================
+ERROR: test_should_retry (test_learner.LearnerExercises.test_should_retry)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\docpilot-lab\tests\test_learner.py", line 39, in test_should_retry
+    self.assertTrue(learner.should_retry(2, 3, True))
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\docpilot-lab\learner_tasks.py", line 57, in should_retry
+    raise NotImplementedError("D04 (review D08): implement should_retry")
+NotImplementedError: D04 (review D08): implement should_retry
+
+======================================================================
+ERROR: test_tokenize (test_learner.LearnerExercises.test_tokenize)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\docpilot-lab\tests\test_learner.py", line 30, in test_tokenize
+    self.assertEqual(learner.tokenize("Approval, APPROVAL: INR 5000.00!"), {"approval", "inr", "5000", "00"})
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\docpilot-lab\learner_tasks.py", line 42, in tokenize
+    raise NotImplementedError("D05: implement tokenize")
+NotImplementedError: D05: implement tokenize
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.004s
+
+FAILED (errors=8)

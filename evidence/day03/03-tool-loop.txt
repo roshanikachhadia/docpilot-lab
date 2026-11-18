@@ -1,0 +1,210 @@
+================================================================================
+D03-T03 - Complete the call/result/decision loop
+Evidence date: 2026-11-16 (experiment date constant: 2026-11-11)
+Working dir: C:\docpilot-lab
+Python: C:\docpilot-lab\.venv\Scripts\python.exe (3.12.10)
+Console: PYTHONIOENCODING=utf-8 (all outputs below are actual captures)
+Files changed: C:\docpilot-lab\app.py (scripted_decision, run_tool_loop,
+              _review_summary, _demo_tool_loop_t03 added; main now calls
+              _demo_tool_loop_t03 as the last demo - exit code 0)
+================================================================================
+
+--------------------------------------------------------------------------------
+STEP 1 - Design notes
+--------------------------------------------------------------------------------
+scripted_decision(state)  - PURE controller: reads state, returns the next
+  action. EVERY decision dict is labelled "controller": "scripted" and its
+  "why" text says "scripted ..." - no model, no hidden heuristics.
+  Actions: propose_call / run_extraction / stop(+reason+review summary).
+State fields (fresh dict created per run inside run_tool_loop):
+  request_id            - the run's identity
+  requested_document_id - the document THIS run asked for (freshness anchor)
+  observations          - every observation appended BEFORE the next decision
+  completed_calls       - original tool_call_ids preserved in order
+  step_count            - executed actions (hard max MAX_DECISION_STEPS = 5)
+  failed_calls          - fingerprints of failed proposals (loop_limit)
+Sequence (scripted):
+  1. propose get_document        (call_id <request>-call-1)
+  2. run extract_and_validate    (named step: run_extraction_pipeline - Day 2
+                                  machinery, runs on THIS run's returned text)
+  3. propose calculate_total     ONLY when extraction status == "ready"
+                                  (lines, tax, currency all validated)
+  4. stop ready_for_review + review summary (3 of max 5 steps used)
+Stop conditions (never widened):
+  step_count >= 5                 -> step_limit
+  same failing proposal 2nd time  -> loop_limit (retries exhausted)
+  observation document_id != req  -> stale_data_guard (no stale arithmetic)
+  get_document not_found          -> not_found (stops immediately; retryable
+                                     failures instead get ONE retry with the
+                                     SAME original tool_call_id)
+
+--------------------------------------------------------------------------------
+STEP 2 - TRACE 1: successful run (ACTUAL OUTPUT)
+--------------------------------------------------------------------------------
+Command:
+  python C:\docpilot-lab\app.py        (demos D01/D02 first, then this
+  section; whole run finished with EXITCODE=0 - captured with
+  $LASTEXITCODE after the PowerShell stderr artifact check)
+
+Actual output (T03 section):
+  ##########################################################################################
+  # D03-T03 - scripted call/result/decision loop
+  ##########################################################################################
+
+  --- TRACE 1: successful run (dev-clean-001) ---
+  === D03-T03 scripted tool loop: request req-t03-ok, document dev-clean-001 ===
+  [step 1] PROPOSE  (scripted): get_document args={"document_id": "dev-clean-001"} call_id=req-t03-ok-call-1
+  [step 1] OBSERVED: status=ok detail={"document_id": "dev-clean-001"} (tool_call_id=req-t03-ok-call-1)
+  [step 1] NEXT    (scripted): scripted step 2: run the named extraction+validation step on THIS run's returned text
+  [step 2] NAMED STEP: extract_and_validate(document_id='dev-clean-001') via run_extraction_pipeline
+  [step 2] OBSERVED: extraction status=ready issues=[]
+  [step 2] NEXT    (scripted): scripted step 3: required data (lines, tax, currency) validated - propose calculate_total
+  [step 3] PROPOSE  (scripted): calculate_total args={"currency": "INR", "lines": [{"description": "Notebook", "quantity": "2", "unit_price": "50.00"}], "tax": "19.00"} call_id=req-t03-ok-call-2
+  [step 3] OBSERVED: status=ok detail={"amount": "119.00", "currency": "INR"} (tool_call_id=req-t03-ok-call-2)
+  [step 3] NEXT    (scripted): scripted stop: ready_for_review
+         NEXT    (scripted): stop - ready_for_review
+  LOOP STOP: ready_for_review after 3 decision steps (hard max 5)
+  REVIEW SUMMARY:
+  {
+   "request_id": "req-t03-ok",
+   "document_id": "dev-clean-001",
+   "controller": "scripted",
+   "decision_steps": 3,
+   "stop_reason": "ready_for_review",
+   "completed_calls": [
+    "req-t03-ok-call-1",
+    "req-t03-ok-call-2"
+   ],
+   "observations": 3,
+   "extraction_status": "ready",
+   "extraction_issues": [],
+   "review": {
+    "computed_amount": "119.00",
+    "currency": "INR",
+    "arithmetic_inputs": {
+     "formula": "sum(quantity * unit_price) + tax",
+     "lines": [
+      {
+       "quantity": "2",
+       "unit_price": "50.00"
+      }
+     ],
+     "tax": "19.00"
+    }
+   }
+  }
+
+Observation: 3 decision steps (of max 5); tool_call_ids req-t03-ok-call-1
+and -call-2 preserved end-to-end into the summary; extraction status
+"ready" (Day 2 gates all passed) was the precondition for proposing
+calculate_total; computed 119.00 INR matches dev-clean-001's stated total
+(a fact observed on THIS run's fetched text, not cached anywhere).
+
+--------------------------------------------------------------------------------
+STEP 3 - TRACE 2: unknown document -> not_found (ACTUAL OUTPUT)
+--------------------------------------------------------------------------------
+  --- TRACE 2: unknown document (dev-clean-999) -> not_found ---
+  === D03-T03 scripted tool loop: request req-t03-missing, document dev-clean-999 ===
+  [step 1] PROPOSE  (scripted): get_document args={"document_id": "dev-clean-999"} call_id=req-t03-missing-call-1
+  [step 1] OBSERVED: status=error error_code=not_found retryable=False message="no development document with id 'dev-clean-999'" (tool_call_id=req-t03-missing-call-1)
+  [step 1] NEXT    (scripted): scripted stop: not_found
+         NEXT    (scripted): stop - not_found
+  LOOP STOP: not_found after 1 decision steps (hard max 5)
+  REVIEW SUMMARY:
+  {
+   "request_id": "req-t03-missing",
+   "document_id": "dev-clean-999",
+   "controller": "scripted",
+   "decision_steps": 1,
+   "stop_reason": "not_found",
+   "completed_calls": [],
+   "observations": 1,
+   "review": {
+    "status": "not_found",
+    "message": "no development document with id 'dev-clean-999'"
+   }
+  }
+
+Observation: not_found stops after ONE step; no extraction ran, no
+calculate_total was proposed, no number was produced from missing data.
+
+--------------------------------------------------------------------------------
+STEP 4 - Stop-condition guard tests (ACTUAL OUTPUT)
+--------------------------------------------------------------------------------
+  --- GUARD TEST A: retryable failure, first occurrence ---
+  {
+   "action": "propose_call",
+   "why": "scripted: previous failure is marked retryable - one retry with the same call id",
+   "call_id": "req-loop-call-1"
+  }
+  --- GUARD TEST A: same failing proposal AGAIN -> loop_limit ---
+  {
+   "action": "stop",
+   "reason": "loop_limit",
+   "detail": "call 'get_document' failed 2 times with the same arguments - retries exhausted"
+  }
+  --- GUARD TEST B: observation from another run -> stale_data_guard ---
+  {
+   "action": "stop",
+   "reason": "stale_data_guard",
+   "detail": "observation is for 'dev-bad-total-002' but this run requested 'dev-clean-001' - stale data from another run is never used"
+  }
+  --- GUARD TEST C: step_count at hard maximum -> step_limit ---
+  {
+   "action": "stop",
+   "reason": "step_limit",
+   "detail": "hard maximum of 5 decision steps reached"
+  }
+
+Honesty note on Guard A: the first observation is SEEDED (a get_document
+run never actually fails retryably in this lab - its real failures are
+not_found/invalid_arguments, both non-retryable, which stop immediately
+as shown in Trace 2). The seeded state exists only to execute the
+backstop that a RETRYING controller (a future model adapter) would hit;
+it is a real run of scripted_decision, not a simulated printout.
+
+Stale-data protection, three layers actually enforced:
+  1. run_tool_loop builds a brand-new state dict on every run - earlier
+     runs' observations do not exist in it.
+  2. scripted_decision checks the observation's document_id against
+     requested_document_id BEFORE extraction (Guard B executes this).
+  3. calculate_total args come only from the extraction of THIS run's
+     observation - never from a module-level cache.
+
+--------------------------------------------------------------------------------
+STEP 5 - How a real model adapter could replace the scripted controller
+--------------------------------------------------------------------------------
+Replace ONLY scripted_decision's decision source (prompt + model output
+with constrained choices) while KEEPING unchanged:
+  - tools.dispatch as the single entry point: the model's chosen
+    {"id","name","args"} still passes envelope -> allowlist -> per-tool
+    argument validation; a model proposing "delete_all_files" or a
+    "path" field is rejected exactly as in D03-T02 evidence.
+  - call IDs: every proposal still gets <request>-call-N and every
+    observation still carries its original tool_call_id, so results
+    cannot be confused even with several calls per step.
+  - validators: run_extraction_pipeline still decides validity; the
+    model cannot declare "ready" itself.
+  - stop conditions: MAX_DECISION_STEPS, loop_limit, stale_data_guard
+    and the retryable/not_found policy live in the loop, not in the
+    controller - a model cannot widen them.
+In short: the model would propose; permission, validation and stopping
+remain machine-enforced. Intelligence without authority.
+
+--------------------------------------------------------------------------------
+OBSERVATIONS + GATE STATUS
+--------------------------------------------------------------------------------
+Obs 1: Success trace: 3/5 steps, both tool_call_ids preserved, computed
+       119.00 INR == stated total of dev-clean-001 (observed, not assumed).
+Obs 2: not_found trace stops in 1 step; zero arithmetic from missing data.
+Obs 3: All three stop conditions (loop_limit, stale_data_guard,
+       step_limit) executed and produced the documented reasons.
+Obs 4: Every decision line is labelled "scripted"; review summary
+       carries "controller": "scripted".
+Obs 5: python app.py exited 0 - all Day 1/2 demos still pass with the
+       new T03 demo appended (no regression).
+
+Gate status: PASS (two required traces + guard tests executed and captured)
+Evidence status: plain Python execution only; dispatcher reused unchanged;
+no framework, no model, no live provider involved.
+================================================================================

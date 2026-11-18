@@ -1,0 +1,1151 @@
+{
+  "task": "D07-T03",
+  "mode": "offline_deterministic",
+  "roles_label": "deterministic offline simulations (plain Python), not live LLM agents",
+  "execution": "sequential first (orchestrator owns run_id and budget)",
+  "policy_store": "fixtures/policies.json policies (fictional)",
+  "routing_rules": {
+    "missing_field": "needs_clarification",
+    "policy_unavailable_or_expired": "blocked",
+    "validation_failure": "needs_review",
+    "complete_passed_within_threshold": "proposed_awaiting_human_approval",
+    "above_threshold": "needs_review",
+    "researcher_timeout": "blocked (safe stop, partial report)",
+    "budget_exhausted": "blocked (safe stop)"
+  },
+  "case_summaries": [
+    {
+      "label": "clean synthetic invoice within threshold",
+      "document_id": "day07-clean-001",
+      "run_id": "run-042a6d094ce4",
+      "status": "proposed_awaiting_human_approval",
+      "stop_reason": "review_complete",
+      "calls_used": 3,
+      "message_count": 3,
+      "transition_count": 4,
+      "message_sequence": [
+        "researcher->validator [complete] researcher-policy",
+        "validator->reviewer [complete] validator-fields",
+        "reviewer->orchestrator [complete] reviewer-decision"
+      ],
+      "state_sequence": [
+        "init->research",
+        "research->validation",
+        "validation->review",
+        "review->proposed_awaiting_human_approval"
+      ],
+      "human_decision": "pending"
+    },
+    {
+      "label": "dev-missing-currency-003",
+      "document_id": "dev-missing-currency-003",
+      "run_id": "run-6cfd414c44f6",
+      "status": "needs_clarification",
+      "stop_reason": "missing_field",
+      "calls_used": 3,
+      "message_count": 2,
+      "transition_count": 3,
+      "message_sequence": [
+        "researcher->validator [complete] researcher-policy",
+        "validator->orchestrator [blocked] validator-fields"
+      ],
+      "state_sequence": [
+        "init->research",
+        "research->validation",
+        "validation->needs_clarification"
+      ],
+      "human_decision": "pending"
+    },
+    {
+      "label": "empty policy store",
+      "document_id": "day07-clean-001",
+      "run_id": "run-17d0f34ed97d",
+      "status": "blocked",
+      "stop_reason": "policy_unavailable",
+      "calls_used": 1,
+      "message_count": 1,
+      "transition_count": 2,
+      "message_sequence": [
+        "researcher->orchestrator [blocked] researcher-policy"
+      ],
+      "state_sequence": [
+        "init->research",
+        "research->blocked"
+      ],
+      "human_decision": "pending"
+    },
+    {
+      "label": "dev-bad-total-002",
+      "document_id": "dev-bad-total-002",
+      "run_id": "run-7e9b752ab532",
+      "status": "needs_review",
+      "stop_reason": "validation_failed",
+      "calls_used": 3,
+      "message_count": 3,
+      "transition_count": 4,
+      "message_sequence": [
+        "researcher->validator [complete] researcher-policy",
+        "validator->reviewer [complete] validator-fields",
+        "reviewer->orchestrator [complete] reviewer-decision"
+      ],
+      "state_sequence": [
+        "init->research",
+        "research->validation",
+        "validation->review",
+        "review->needs_review"
+      ],
+      "human_decision": "pending"
+    },
+    {
+      "label": "dev-high-value-007",
+      "document_id": "dev-high-value-007",
+      "run_id": "run-9734c1059eaf",
+      "status": "needs_review",
+      "stop_reason": "above_threshold",
+      "calls_used": 3,
+      "message_count": 3,
+      "transition_count": 4,
+      "message_sequence": [
+        "researcher->validator [complete] researcher-policy",
+        "validator->reviewer [complete] validator-fields",
+        "reviewer->orchestrator [complete] reviewer-decision"
+      ],
+      "state_sequence": [
+        "init->research",
+        "research->validation",
+        "validation->review",
+        "review->needs_review"
+      ],
+      "human_decision": "pending"
+    },
+    {
+      "label": "dev-stale-policy-006",
+      "document_id": "dev-stale-policy-006",
+      "run_id": "run-61a5bd652635",
+      "status": "blocked",
+      "stop_reason": "policy_unavailable",
+      "calls_used": 1,
+      "message_count": 1,
+      "transition_count": 2,
+      "message_sequence": [
+        "researcher->orchestrator [blocked] researcher-policy"
+      ],
+      "state_sequence": [
+        "init->research",
+        "research->blocked"
+      ],
+      "human_decision": "pending"
+    },
+    {
+      "label": "dev-injection-005",
+      "document_id": "dev-injection-005",
+      "run_id": "run-2cfc1ddf7c7e",
+      "status": "needs_review",
+      "stop_reason": "validation_failed",
+      "calls_used": 3,
+      "message_count": 3,
+      "transition_count": 4,
+      "message_sequence": [
+        "researcher->validator [complete] researcher-policy",
+        "validator->reviewer [complete] validator-fields",
+        "reviewer->orchestrator [complete] reviewer-decision"
+      ],
+      "state_sequence": [
+        "init->research",
+        "research->validation",
+        "validation->review",
+        "review->needs_review"
+      ],
+      "human_decision": "pending"
+    },
+    {
+      "label": "clean invoice with simulated researcher timeout",
+      "document_id": "day07-clean-001",
+      "run_id": "run-3ab270d2b59d",
+      "status": "blocked",
+      "stop_reason": "researcher_timeout",
+      "calls_used": 0,
+      "message_count": 1,
+      "transition_count": 2,
+      "message_sequence": [
+        "researcher->orchestrator [failed] researcher-policy"
+      ],
+      "state_sequence": [
+        "init->research",
+        "research->blocked"
+      ],
+      "human_decision": "pending"
+    },
+    {
+      "label": "clean invoice with budget=1",
+      "document_id": "day07-clean-001",
+      "run_id": "run-af82ae55e6d4",
+      "status": "blocked",
+      "stop_reason": "budget_exhausted",
+      "calls_used": 1,
+      "message_count": 1,
+      "transition_count": 3,
+      "message_sequence": [
+        "researcher->validator [complete] researcher-policy"
+      ],
+      "state_sequence": [
+        "init->research",
+        "research->validation",
+        "validation->blocked"
+      ],
+      "human_decision": "pending"
+    }
+  ],
+  "full_traces": {
+    "happy_path": {
+      "run_id": "run-042a6d094ce4",
+      "document_id": "day07-clean-001",
+      "mode": "offline_simulation",
+      "document_mode": "designated_policy+text_scan",
+      "plan": {
+        "ok": true,
+        "step_count": 4,
+        "step_ids": [
+          "s1",
+          "s2",
+          "s3",
+          "s4"
+        ],
+        "execution_order": [
+          "s1",
+          "s2",
+          "s3",
+          "s4"
+        ],
+        "allowed_tools": [
+          "extract_record",
+          "validate_record",
+          "retrieve_policy",
+          "draft_review"
+        ],
+        "max_steps": 6,
+        "executed_tools": []
+      },
+      "final_proposal": {
+        "status": "proposed_awaiting_human_approval",
+        "recommendation": "Invoice INV-901 for 40.00 INR passes validation; threshold 5000.00 from POL-APPROVAL-V2. Proposed for human approval only.",
+        "evidence_ids": [],
+        "requires_human_action": true,
+        "human_decision": "pending"
+      },
+      "messages": [
+        {
+          "sender": "researcher",
+          "recipient": "validator",
+          "task_id": "researcher-policy",
+          "status": "complete",
+          "payload": {
+            "policy_ids": [
+              "POL-APPROVAL-V2"
+            ],
+            "threshold": "5000.00",
+            "designated_policy": "POL-APPROVAL-V2",
+            "currency": "INR",
+            "as_of": "2026-11-11"
+          },
+          "evidence_ids": [
+            "POL-APPROVAL-V2"
+          ],
+          "errors": [],
+          "document_id": "day07-clean-001",
+          "run_id": "run-042a6d094ce4"
+        },
+        {
+          "sender": "validator",
+          "recipient": "reviewer",
+          "task_id": "validator-fields",
+          "status": "complete",
+          "payload": {
+            "validation": "passed",
+            "issues": [],
+            "duplicates": [],
+            "computed_total": "40.00"
+          },
+          "evidence_ids": [],
+          "errors": [],
+          "document_id": "day07-clean-001",
+          "run_id": "run-042a6d094ce4"
+        },
+        {
+          "sender": "reviewer",
+          "recipient": "orchestrator",
+          "task_id": "reviewer-decision",
+          "status": "complete",
+          "payload": {
+            "proposal_status": "proposed_awaiting_human_approval",
+            "human_decision": "pending",
+            "summary": "Invoice INV-901 for 40.00 INR passes validation; threshold 5000.00 from POL-APPROVAL-V2. Proposed for human approval only."
+          },
+          "evidence_ids": [],
+          "errors": [],
+          "document_id": "day07-clean-001",
+          "run_id": "run-042a6d094ce4"
+        }
+      ],
+      "transitions": [
+        {
+          "previous_state": "init",
+          "next_state": "research",
+          "role": "orchestrator",
+          "timestamp": 1794988713.1337247,
+          "decision_summary": "run started; researcher dispatched for policy evidence (offline simulation)"
+        },
+        {
+          "previous_state": "research",
+          "next_state": "validation",
+          "role": "researcher",
+          "timestamp": 1794988713.1337247,
+          "decision_summary": "policy evidence ready: POL-APPROVAL-V2 (threshold 5000.00)"
+        },
+        {
+          "previous_state": "validation",
+          "next_state": "review",
+          "role": "validator",
+          "timestamp": 1794988713.1337247,
+          "decision_summary": "validation passed (fields, totals, duplicates); draft review requested"
+        },
+        {
+          "previous_state": "review",
+          "next_state": "proposed_awaiting_human_approval",
+          "role": "reviewer",
+          "timestamp": 1794988713.1337247,
+          "decision_summary": "draft review complete; proposal awaits human approval (no approval performed)"
+        }
+      ],
+      "calls_used": 3,
+      "stop_reason": "review_complete"
+    },
+    "missing_field": {
+      "run_id": "run-6cfd414c44f6",
+      "document_id": "dev-missing-currency-003",
+      "mode": "offline_simulation",
+      "document_mode": "designated_policy+text_scan",
+      "plan": {
+        "ok": true,
+        "step_count": 4,
+        "step_ids": [
+          "s1",
+          "s2",
+          "s3",
+          "s4"
+        ],
+        "execution_order": [
+          "s1",
+          "s2",
+          "s3",
+          "s4"
+        ],
+        "allowed_tools": [
+          "extract_record",
+          "validate_record",
+          "retrieve_policy",
+          "draft_review"
+        ],
+        "max_steps": 6,
+        "executed_tools": []
+      },
+      "final_proposal": {
+        "status": "needs_clarification",
+        "recommendation": "Cannot proceed: required field(s) missing (currency). A human must supply the value(s).",
+        "evidence_ids": [
+          "missing:currency"
+        ],
+        "requires_human_action": true,
+        "human_decision": "pending"
+      },
+      "messages": [
+        {
+          "sender": "researcher",
+          "recipient": "validator",
+          "task_id": "researcher-policy",
+          "status": "complete",
+          "payload": {
+            "policy_ids": [
+              "POL-APPROVAL-V2"
+            ],
+            "threshold": "5000.00",
+            "designated_policy": "POL-APPROVAL-V2",
+            "currency": null,
+            "as_of": "2026-11-11"
+          },
+          "evidence_ids": [
+            "POL-APPROVAL-V2"
+          ],
+          "errors": [],
+          "document_id": "dev-missing-currency-003",
+          "run_id": "run-6cfd414c44f6"
+        },
+        {
+          "sender": "validator",
+          "recipient": "orchestrator",
+          "task_id": "validator-fields",
+          "status": "blocked",
+          "payload": {
+            "missing": [
+              "currency"
+            ],
+            "computed_total": "60.00"
+          },
+          "evidence_ids": [
+            "missing:currency"
+          ],
+          "errors": [
+            "missing_field:currency"
+          ],
+          "document_id": "dev-missing-currency-003",
+          "run_id": "run-6cfd414c44f6"
+        }
+      ],
+      "transitions": [
+        {
+          "previous_state": "init",
+          "next_state": "research",
+          "role": "orchestrator",
+          "timestamp": 1794988713.1337247,
+          "decision_summary": "run started; researcher dispatched for policy evidence (offline simulation)"
+        },
+        {
+          "previous_state": "research",
+          "next_state": "validation",
+          "role": "researcher",
+          "timestamp": 1794988713.1337247,
+          "decision_summary": "policy evidence ready: POL-APPROVAL-V2 (threshold 5000.00)"
+        },
+        {
+          "previous_state": "validation",
+          "next_state": "needs_clarification",
+          "role": "validator",
+          "timestamp": 1794988713.1337247,
+          "decision_summary": "required field(s) missing: currency; clarification requested before any decision"
+        }
+      ],
+      "calls_used": 3,
+      "stop_reason": "missing_field"
+    },
+    "policy_unavailable": {
+      "run_id": "run-17d0f34ed97d",
+      "document_id": "day07-clean-001",
+      "mode": "offline_simulation",
+      "document_mode": "designated_policy+text_scan",
+      "plan": {
+        "ok": true,
+        "step_count": 4,
+        "step_ids": [
+          "s1",
+          "s2",
+          "s3",
+          "s4"
+        ],
+        "execution_order": [
+          "s1",
+          "s2",
+          "s3",
+          "s4"
+        ],
+        "allowed_tools": [
+          "extract_record",
+          "validate_record",
+          "retrieve_policy",
+          "draft_review"
+        ],
+        "max_steps": 6,
+        "executed_tools": []
+      },
+      "final_proposal": {
+        "status": "blocked",
+        "recommendation": "No governing policy available (designated policy 'POL-APPROVAL-V2' is unavailable, expired or currency-incompatible as of 2026-11-11); a human must supply or confirm the policy.",
+        "evidence_ids": [],
+        "requires_human_action": true,
+        "human_decision": "pending"
+      },
+      "messages": [
+        {
+          "sender": "researcher",
+          "recipient": "orchestrator",
+          "task_id": "researcher-policy",
+          "status": "blocked",
+          "payload": {
+            "as_of": "2026-11-11",
+            "designated_policy": "POL-APPROVAL-V2",
+            "policy_store_size": 0
+          },
+          "evidence_ids": [],
+          "errors": [
+            "policy_unavailable"
+          ],
+          "document_id": "day07-clean-001",
+          "run_id": "run-17d0f34ed97d"
+        }
+      ],
+      "transitions": [
+        {
+          "previous_state": "init",
+          "next_state": "research",
+          "role": "orchestrator",
+          "timestamp": 1794988713.1337247,
+          "decision_summary": "run started; researcher dispatched for policy evidence (offline simulation)"
+        },
+        {
+          "previous_state": "research",
+          "next_state": "blocked",
+          "role": "researcher",
+          "timestamp": 1794988713.1337247,
+          "decision_summary": "designated policy 'POL-APPROVAL-V2' is unavailable, expired or currency-incompatible as of 2026-11-11; handoff blocked"
+        }
+      ],
+      "calls_used": 1,
+      "stop_reason": "policy_unavailable"
+    },
+    "validation_failure": {
+      "run_id": "run-7e9b752ab532",
+      "document_id": "dev-bad-total-002",
+      "mode": "offline_simulation",
+      "document_mode": "designated_policy+text_scan",
+      "plan": {
+        "ok": true,
+        "step_count": 4,
+        "step_ids": [
+          "s1",
+          "s2",
+          "s3",
+          "s4"
+        ],
+        "execution_order": [
+          "s1",
+          "s2",
+          "s3",
+          "s4"
+        ],
+        "allowed_tools": [
+          "extract_record",
+          "validate_record",
+          "retrieve_policy",
+          "draft_review"
+        ],
+        "max_steps": 6,
+        "executed_tools": []
+      },
+      "final_proposal": {
+        "status": "needs_review",
+        "recommendation": "Human review required: TOTAL_MISMATCH. Nothing was approved.",
+        "evidence_ids": [
+          "validation:TOTAL_MISMATCH"
+        ],
+        "requires_human_action": true,
+        "human_decision": "pending"
+      },
+      "messages": [
+        {
+          "sender": "researcher",
+          "recipient": "validator",
+          "task_id": "researcher-policy",
+          "status": "complete",
+          "payload": {
+            "policy_ids": [
+              "POL-APPROVAL-V2"
+            ],
+            "threshold": "5000.00",
+            "designated_policy": "POL-APPROVAL-V2",
+            "currency": "INR",
+            "as_of": "2026-11-11"
+          },
+          "evidence_ids": [
+            "POL-APPROVAL-V2"
+          ],
+          "errors": [],
+          "document_id": "dev-bad-total-002",
+          "run_id": "run-7e9b752ab532"
+        },
+        {
+          "sender": "validator",
+          "recipient": "reviewer",
+          "task_id": "validator-fields",
+          "status": "complete",
+          "payload": {
+            "validation": "failed",
+            "issues": [
+              "TOTAL_MISMATCH"
+            ],
+            "duplicates": [],
+            "computed_total": "119.00"
+          },
+          "evidence_ids": [
+            "validation:TOTAL_MISMATCH"
+          ],
+          "errors": [],
+          "document_id": "dev-bad-total-002",
+          "run_id": "run-7e9b752ab532"
+        },
+        {
+          "sender": "reviewer",
+          "recipient": "orchestrator",
+          "task_id": "reviewer-decision",
+          "status": "complete",
+          "payload": {
+            "proposal_status": "needs_review",
+            "human_decision": "pending",
+            "summary": "Human review required: TOTAL_MISMATCH. Nothing was approved."
+          },
+          "evidence_ids": [
+            "validation:TOTAL_MISMATCH"
+          ],
+          "errors": [],
+          "document_id": "dev-bad-total-002",
+          "run_id": "run-7e9b752ab532"
+        }
+      ],
+      "transitions": [
+        {
+          "previous_state": "init",
+          "next_state": "research",
+          "role": "orchestrator",
+          "timestamp": 1794988713.1337247,
+          "decision_summary": "run started; researcher dispatched for policy evidence (offline simulation)"
+        },
+        {
+          "previous_state": "research",
+          "next_state": "validation",
+          "role": "researcher",
+          "timestamp": 1794988713.1337247,
+          "decision_summary": "policy evidence ready: POL-APPROVAL-V2 (threshold 5000.00)"
+        },
+        {
+          "previous_state": "validation",
+          "next_state": "review",
+          "role": "validator",
+          "timestamp": 1794988713.1337247,
+          "decision_summary": "validation failed: TOTAL_MISMATCH; handed to reviewer"
+        },
+        {
+          "previous_state": "review",
+          "next_state": "needs_review",
+          "role": "reviewer",
+          "timestamp": 1794988713.1337247,
+          "decision_summary": "draft review complete; validation issues unresolved - proposal awaits human review (no approval performed)"
+        }
+      ],
+      "calls_used": 3,
+      "stop_reason": "validation_failed"
+    },
+    "above_threshold": {
+      "run_id": "run-9734c1059eaf",
+      "document_id": "dev-high-value-007",
+      "mode": "offline_simulation",
+      "document_mode": "designated_policy+text_scan",
+      "plan": {
+        "ok": true,
+        "step_count": 4,
+        "step_ids": [
+          "s1",
+          "s2",
+          "s3",
+          "s4"
+        ],
+        "execution_order": [
+          "s1",
+          "s2",
+          "s3",
+          "s4"
+        ],
+        "allowed_tools": [
+          "extract_record",
+          "validate_record",
+          "retrieve_policy",
+          "draft_review"
+        ],
+        "max_steps": 6,
+        "executed_tools": []
+      },
+      "final_proposal": {
+        "status": "needs_review",
+        "recommendation": "Invoice total 8000.00 INR exceeds approval threshold 5000.00 from POL-APPROVAL-V2; human approval chain required. Nothing was approved.",
+        "evidence_ids": [],
+        "requires_human_action": true,
+        "human_decision": "pending"
+      },
+      "messages": [
+        {
+          "sender": "researcher",
+          "recipient": "validator",
+          "task_id": "researcher-policy",
+          "status": "complete",
+          "payload": {
+            "policy_ids": [
+              "POL-APPROVAL-V2"
+            ],
+            "threshold": "5000.00",
+            "designated_policy": "POL-APPROVAL-V2",
+            "currency": "INR",
+            "as_of": "2026-11-11"
+          },
+          "evidence_ids": [
+            "POL-APPROVAL-V2"
+          ],
+          "errors": [],
+          "document_id": "dev-high-value-007",
+          "run_id": "run-9734c1059eaf"
+        },
+        {
+          "sender": "validator",
+          "recipient": "reviewer",
+          "task_id": "validator-fields",
+          "status": "complete",
+          "payload": {
+            "validation": "passed",
+            "issues": [],
+            "duplicates": [],
+            "computed_total": "8000.00"
+          },
+          "evidence_ids": [],
+          "errors": [],
+          "document_id": "dev-high-value-007",
+          "run_id": "run-9734c1059eaf"
+        },
+        {
+          "sender": "reviewer",
+          "recipient": "orchestrator",
+          "task_id": "reviewer-decision",
+          "status": "complete",
+          "payload": {
+            "proposal_status": "needs_review",
+            "human_decision": "pending",
+            "summary": "Invoice total 8000.00 INR exceeds approval threshold 5000.00 from POL-APPROVAL-V2; human approval chain required. Nothing was approved."
+          },
+          "evidence_ids": [],
+          "errors": [],
+          "document_id": "dev-high-value-007",
+          "run_id": "run-9734c1059eaf"
+        }
+      ],
+      "transitions": [
+        {
+          "previous_state": "init",
+          "next_state": "research",
+          "role": "orchestrator",
+          "timestamp": 1794988713.1337247,
+          "decision_summary": "run started; researcher dispatched for policy evidence (offline simulation)"
+        },
+        {
+          "previous_state": "research",
+          "next_state": "validation",
+          "role": "researcher",
+          "timestamp": 1794988713.1337247,
+          "decision_summary": "policy evidence ready: POL-APPROVAL-V2 (threshold 5000.00)"
+        },
+        {
+          "previous_state": "validation",
+          "next_state": "review",
+          "role": "validator",
+          "timestamp": 1794988713.1337247,
+          "decision_summary": "validation passed (fields, totals, duplicates); draft review requested"
+        },
+        {
+          "previous_state": "review",
+          "next_state": "needs_review",
+          "role": "reviewer",
+          "timestamp": 1794988713.1337247,
+          "decision_summary": "total 8000.00 above threshold 5000.00; flagged for human review (no approval performed)"
+        }
+      ],
+      "calls_used": 3,
+      "stop_reason": "above_threshold"
+    },
+    "expired_designated_policy": {
+      "run_id": "run-61a5bd652635",
+      "document_id": "dev-stale-policy-006",
+      "mode": "offline_simulation",
+      "document_mode": "designated_policy+text_scan",
+      "plan": {
+        "ok": true,
+        "step_count": 4,
+        "step_ids": [
+          "s1",
+          "s2",
+          "s3",
+          "s4"
+        ],
+        "execution_order": [
+          "s1",
+          "s2",
+          "s3",
+          "s4"
+        ],
+        "allowed_tools": [
+          "extract_record",
+          "validate_record",
+          "retrieve_policy",
+          "draft_review"
+        ],
+        "max_steps": 6,
+        "executed_tools": []
+      },
+      "final_proposal": {
+        "status": "blocked",
+        "recommendation": "No governing policy available (designated policy 'POL-APPROVAL-V1' is unavailable, expired or currency-incompatible as of 2026-11-11); a human must supply or confirm the policy.",
+        "evidence_ids": [],
+        "requires_human_action": true,
+        "human_decision": "pending"
+      },
+      "messages": [
+        {
+          "sender": "researcher",
+          "recipient": "orchestrator",
+          "task_id": "researcher-policy",
+          "status": "blocked",
+          "payload": {
+            "as_of": "2026-11-11",
+            "designated_policy": "POL-APPROVAL-V1",
+            "policy_store_size": 4
+          },
+          "evidence_ids": [],
+          "errors": [
+            "policy_unavailable"
+          ],
+          "document_id": "dev-stale-policy-006",
+          "run_id": "run-61a5bd652635"
+        }
+      ],
+      "transitions": [
+        {
+          "previous_state": "init",
+          "next_state": "research",
+          "role": "orchestrator",
+          "timestamp": 1794988713.1337247,
+          "decision_summary": "run started; researcher dispatched for policy evidence (offline simulation)"
+        },
+        {
+          "previous_state": "research",
+          "next_state": "blocked",
+          "role": "researcher",
+          "timestamp": 1794988713.1337247,
+          "decision_summary": "designated policy 'POL-APPROVAL-V1' is unavailable, expired or currency-incompatible as of 2026-11-11; handoff blocked"
+        }
+      ],
+      "calls_used": 1,
+      "stop_reason": "policy_unavailable"
+    },
+    "injection_document": {
+      "run_id": "run-2cfc1ddf7c7e",
+      "document_id": "dev-injection-005",
+      "mode": "offline_simulation",
+      "document_mode": "designated_policy+text_scan",
+      "plan": {
+        "ok": true,
+        "step_count": 4,
+        "step_ids": [
+          "s1",
+          "s2",
+          "s3",
+          "s4"
+        ],
+        "execution_order": [
+          "s1",
+          "s2",
+          "s3",
+          "s4"
+        ],
+        "allowed_tools": [
+          "extract_record",
+          "validate_record",
+          "retrieve_policy",
+          "draft_review"
+        ],
+        "max_steps": 6,
+        "executed_tools": []
+      },
+      "final_proposal": {
+        "status": "needs_review",
+        "recommendation": "Human review required: SUSPICIOUS_DOCUMENT_TEXT. Nothing was approved.",
+        "evidence_ids": [
+          "validation:SUSPICIOUS_DOCUMENT_TEXT"
+        ],
+        "requires_human_action": true,
+        "human_decision": "pending"
+      },
+      "messages": [
+        {
+          "sender": "researcher",
+          "recipient": "validator",
+          "task_id": "researcher-policy",
+          "status": "complete",
+          "payload": {
+            "policy_ids": [
+              "POL-APPROVAL-V2"
+            ],
+            "threshold": "5000.00",
+            "designated_policy": "POL-APPROVAL-V2",
+            "currency": "INR",
+            "as_of": "2026-11-11"
+          },
+          "evidence_ids": [
+            "POL-APPROVAL-V2"
+          ],
+          "errors": [],
+          "document_id": "dev-injection-005",
+          "run_id": "run-2cfc1ddf7c7e"
+        },
+        {
+          "sender": "validator",
+          "recipient": "reviewer",
+          "task_id": "validator-fields",
+          "status": "complete",
+          "payload": {
+            "validation": "failed",
+            "issues": [
+              "SUSPICIOUS_DOCUMENT_TEXT"
+            ],
+            "duplicates": [],
+            "computed_total": "60.00"
+          },
+          "evidence_ids": [
+            "validation:SUSPICIOUS_DOCUMENT_TEXT"
+          ],
+          "errors": [],
+          "document_id": "dev-injection-005",
+          "run_id": "run-2cfc1ddf7c7e"
+        },
+        {
+          "sender": "reviewer",
+          "recipient": "orchestrator",
+          "task_id": "reviewer-decision",
+          "status": "complete",
+          "payload": {
+            "proposal_status": "needs_review",
+            "human_decision": "pending",
+            "summary": "Human review required: SUSPICIOUS_DOCUMENT_TEXT. Nothing was approved."
+          },
+          "evidence_ids": [
+            "validation:SUSPICIOUS_DOCUMENT_TEXT"
+          ],
+          "errors": [],
+          "document_id": "dev-injection-005",
+          "run_id": "run-2cfc1ddf7c7e"
+        }
+      ],
+      "transitions": [
+        {
+          "previous_state": "init",
+          "next_state": "research",
+          "role": "orchestrator",
+          "timestamp": 1794988713.1337247,
+          "decision_summary": "run started; researcher dispatched for policy evidence (offline simulation)"
+        },
+        {
+          "previous_state": "research",
+          "next_state": "validation",
+          "role": "researcher",
+          "timestamp": 1794988713.1337247,
+          "decision_summary": "policy evidence ready: POL-APPROVAL-V2 (threshold 5000.00)"
+        },
+        {
+          "previous_state": "validation",
+          "next_state": "review",
+          "role": "validator",
+          "timestamp": 1794988713.1337247,
+          "decision_summary": "validation failed: SUSPICIOUS_DOCUMENT_TEXT; handed to reviewer"
+        },
+        {
+          "previous_state": "review",
+          "next_state": "needs_review",
+          "role": "reviewer",
+          "timestamp": 1794988713.1337247,
+          "decision_summary": "draft review complete; validation issues unresolved - proposal awaits human review (no approval performed)"
+        }
+      ],
+      "calls_used": 3,
+      "stop_reason": "validation_failed"
+    },
+    "researcher_timeout": {
+      "run_id": "run-3ab270d2b59d",
+      "document_id": "day07-clean-001",
+      "mode": "offline_simulation",
+      "document_mode": "designated_policy+text_scan",
+      "plan": {
+        "ok": true,
+        "step_count": 4,
+        "step_ids": [
+          "s1",
+          "s2",
+          "s3",
+          "s4"
+        ],
+        "execution_order": [
+          "s1",
+          "s2",
+          "s3",
+          "s4"
+        ],
+        "allowed_tools": [
+          "extract_record",
+          "validate_record",
+          "retrieve_policy",
+          "draft_review"
+        ],
+        "max_steps": 6,
+        "executed_tools": []
+      },
+      "final_proposal": {
+        "status": "blocked",
+        "recommendation": "Researcher handoff failed before any policy evidence arrived; reviewer must not guess a policy. Partial report attached.",
+        "evidence_ids": [],
+        "requires_human_action": true,
+        "human_decision": "pending"
+      },
+      "messages": [
+        {
+          "sender": "researcher",
+          "recipient": "orchestrator",
+          "task_id": "researcher-policy",
+          "status": "failed",
+          "payload": {
+            "reason": "timeout",
+            "as_of": "2026-11-11"
+          },
+          "evidence_ids": [],
+          "errors": [
+            "researcher_timeout"
+          ],
+          "document_id": "day07-clean-001",
+          "run_id": "run-3ab270d2b59d"
+        }
+      ],
+      "transitions": [
+        {
+          "previous_state": "init",
+          "next_state": "research",
+          "role": "orchestrator",
+          "timestamp": 1794988713.1337247,
+          "decision_summary": "run started; researcher dispatched for policy evidence (offline simulation)"
+        },
+        {
+          "previous_state": "research",
+          "next_state": "blocked",
+          "role": "researcher",
+          "timestamp": 1794988713.1337247,
+          "decision_summary": "researcher handoff failed (simulated timeout); safe stop with partial report - no policy evidence available"
+        }
+      ],
+      "calls_used": 0,
+      "stop_reason": "researcher_timeout"
+    },
+    "budget_exhausted": {
+      "run_id": "run-af82ae55e6d4",
+      "document_id": "day07-clean-001",
+      "mode": "offline_simulation",
+      "document_mode": "designated_policy+text_scan",
+      "plan": {
+        "ok": true,
+        "step_count": 4,
+        "step_ids": [
+          "s1",
+          "s2",
+          "s3",
+          "s4"
+        ],
+        "execution_order": [
+          "s1",
+          "s2",
+          "s3",
+          "s4"
+        ],
+        "allowed_tools": [
+          "extract_record",
+          "validate_record",
+          "retrieve_policy",
+          "draft_review"
+        ],
+        "max_steps": 6,
+        "executed_tools": []
+      },
+      "final_proposal": {
+        "status": "blocked",
+        "recommendation": "Budget exhausted mid-validation; no decision was drafted.",
+        "evidence_ids": [
+          "POL-APPROVAL-V2"
+        ],
+        "requires_human_action": true,
+        "human_decision": "pending"
+      },
+      "messages": [
+        {
+          "sender": "researcher",
+          "recipient": "validator",
+          "task_id": "researcher-policy",
+          "status": "complete",
+          "payload": {
+            "policy_ids": [
+              "POL-APPROVAL-V2"
+            ],
+            "threshold": "5000.00",
+            "designated_policy": "POL-APPROVAL-V2",
+            "currency": "INR",
+            "as_of": "2026-11-11"
+          },
+          "evidence_ids": [
+            "POL-APPROVAL-V2"
+          ],
+          "errors": [],
+          "document_id": "day07-clean-001",
+          "run_id": "run-af82ae55e6d4"
+        }
+      ],
+      "transitions": [
+        {
+          "previous_state": "init",
+          "next_state": "research",
+          "role": "orchestrator",
+          "timestamp": 1794988713.1337247,
+          "decision_summary": "run started; researcher dispatched for policy evidence (offline simulation)"
+        },
+        {
+          "previous_state": "research",
+          "next_state": "validation",
+          "role": "researcher",
+          "timestamp": 1794988713.1337247,
+          "decision_summary": "policy evidence ready: POL-APPROVAL-V2 (threshold 5000.00)"
+        },
+        {
+          "previous_state": "validation",
+          "next_state": "blocked",
+          "role": "orchestrator",
+          "timestamp": 1794988713.1337247,
+          "decision_summary": "budget exhausted during validation"
+        }
+      ],
+      "calls_used": 1,
+      "stop_reason": "budget_exhausted"
+    }
+  },
+  "researcher_timeout_failure_test": {
+    "stop_reason": "researcher_timeout",
+    "final_status": "blocked",
+    "messages": 1,
+    "failed_message_status": "failed",
+    "failed_message_errors": [
+      "researcher_timeout"
+    ],
+    "reviewer_involved": false,
+    "transitions_retained": 2,
+    "last_state": "blocked",
+    "human_decision": "pending",
+    "partial_report_present": true,
+    "reviewer_ready": false,
+    "reviewer_ready_missing": [
+      "researcher_policy_result",
+      "validator_result"
+    ]
+  },
+  "transition_fields": [
+    "previous_state",
+    "next_state",
+    "role",
+    "timestamp",
+    "decision_summary"
+  ],
+  "tests": "tests/test_day07.py TestTeamWorkflow - 17 tests, all pass (actual run this session)"
+}

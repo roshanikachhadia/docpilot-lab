@@ -1,0 +1,97 @@
+D07-T01 - plan validation: JSON plan vs code-as-action
+============================================================
+mode: offline_deterministic   module: team.py
+allowed tools: extract_record, validate_record, retrieve_policy, draft_review
+max_steps: 6
+
+THE PLAN (actual invoice_plan() output, JSON data):
+[
+  {
+    "step_id": "s1",
+    "tool": "extract_record",
+    "args": {
+      "document_id": "dev-clean-001"
+    },
+    "depends_on": [],
+    "expected_output": "extracted invoice record (vendor/number/currency/total)"
+  },
+  {
+    "step_id": "s2",
+    "tool": "validate_record",
+    "args": {
+      "record_ref": "s1"
+    },
+    "depends_on": [
+      "s1"
+    ],
+    "expected_output": "field/total/duplicate validation result"
+  },
+  {
+    "step_id": "s3",
+    "tool": "retrieve_policy",
+    "args": {
+      "query": "approval threshold INR",
+      "record_ref": "s1"
+    },
+    "depends_on": [
+      "s1"
+    ],
+    "expected_output": "applicable policy evidence with source ids"
+  },
+  {
+    "step_id": "s4",
+    "tool": "draft_review",
+    "args": {
+      "record_ref": "s2",
+      "policy_ref": "s3"
+    },
+    "depends_on": [
+      "s2",
+      "s3"
+    ],
+    "expected_output": "proposed review decision (never an approval)"
+  }
+]
+
+PROBE RESULTS (each line is a real validate_plan run):
+  [accepted] valid 4-step invoice plan: 4 steps, order ['s1', 's2', 's3', 's4']
+  [rejected] unauthorized tool send_payment: UNAUTHORIZED_TOOL (step s1)
+             tool 'send_payment' is not in the allowlist ['extract_record', 'validate_record', 'retrieve_policy', 'draft_review']
+  [rejected] missing dependency s99: MISSING_DEPENDENCY (step s2)
+             step s2 depends on unknown step 's99'
+  [rejected] s1<->s2 dependency cycle: DEPENDENCY_CYCLE (step s1)
+             steps ['s1', 's2', 's3', 's4'] can never become ready (cycle)
+  [rejected] duplicate step id s1: DUPLICATE_STEP_ID (step s1)
+             duplicate step_id 's1'
+  [rejected] wrong argument type document_id=42: INVALID_ARGUMENTS (step s1)
+             arg 'document_id' must be str, got int
+  [rejected] 7-step plan over max_steps=6: MAX_STEPS_EXCEEDED
+             plan has 7 steps; max_steps=6
+
+ERROR CODES OBSERVED: DEPENDENCY_CYCLE, DUPLICATE_STEP_ID, INVALID_ARGUMENTS, MAX_STEPS_EXCEEDED, MISSING_DEPENDENCY, UNAUTHORIZED_TOOL
+
+NO EXECUTION DURING VALIDATION (observed):
+  dispatch() calls while validating: 0
+  dispatcher EXECUTION_LOG entries: 0
+  dispatcher REJECTION_LOG entries: 0
+  valid summary executed_tools: []
+  unauthorized probe while dispatch was watched: rejected (UNAUTHORIZED_TOOL)
+
+WHY A JSON PLAN INSTEAD OF CODE-AS-ACTION:
+  A plan here is data: step_id, tool, args, depends_on,
+  expected_output - checked against an explicit tool
+  allowlist BEFORE anything runs. validate_plan() has no
+  execution hook at all, so a rejected plan (send_payment,
+  missing dependency s99, s1<->s2 cycle, ...) stops at the
+  validation boundary and zero tools are invoked.
+  Code-as-action means the model emits Python that the
+  host executes (eval/exec): the model's output would then
+  carry the host's privileges, so a prompt-injected model
+  could run anything the process can run. This project
+  never eval()s or exec()s model-generated code - the AST
+  check in tests/test_day07.py proves team.py contains no
+  eval()/exec() call at all. Execution only ever happens
+  through the trusted orchestrator invoking already-
+  validated steps via the Day 3 dispatcher's allowlist.
+
+tests: tests/test_day07.py TestPlanValidation - 10 tests, all pass (actual run this session)

@@ -1,0 +1,197 @@
+Dotpilot-lab - Day 1 evidence - D01-T04: choosing the right amount of autonomy
+========================================================================
+Project root : C:\docpilot-lab
+Files        : app.py  (STUDENT-OWNED - extended by this task with
+                        NEXT_ACTION_BY_OBSERVATION, PERMITTED_ACTIONS and
+                        choose_next_action())
+               evidence/day01/04-autonomy.txt  (created, did not exist)
+Command      : .\.venv\Scripts\python.exe app.py
+Generated    : 2026-11-16
+Observed exit: 0   (6/6 decision cases passed)
+
+
+========================================================================
+1. THE SIX-ROW AUTONOMY DECISION TABLE (step 1)
+========================================================================
+
+#  DECISION                 FIXED RULE                POSSIBLE MODEL         CONSEQUENCE OF ERROR        PERMITTED
+                                (deterministic)          CHOICE                                       AUTONOMY
+-- ------------------------- ------------------------- ---------------------- -------------------------- --------------------------
+1  Amount calculation        Exact Decimal arithmetic   None - a model may      Wrong money enters the      DETERMINISTIC ONLY.
+                              over validated item        PROPOSE a total, but    proposal and a human may    Ordinary code computes it;
+                              lines + tax; no float;     ordinary code must      approve an amount that      a model may only restate
+                              rejects malformed input    recompute and compare   was never earned.           a computed value, never
+                                                                                                        decide it.
+2  Required-field validation Schema walk over the       None - may suggest      A blank or foreign field   DETERMINISTIC ONLY.
+                              required key list          which field to look     is treated as present,      Rule checks presence,
+                              (vendor, invoice_number,   at next; the check      so an incomplete invoice    None and emptiness
+                              currency, total); absent/  itself is code          sails into the queue.       itself; no judgment.
+                              None/empty = missing
+3  Selecting a retrieval      Query is built from a      YES - may choose which  Retrieval returns the       READ-ONLY TOOL CHOICE.
+                              known field or a policy    read-only search to     wrong clause, so the        Bounded to an allowlist
+                              question, then ranked by   run given the           recommendation cites an      of searches. Cannot
+                              token overlap; empty on    observation             irrelevant or expired       widen the query into a
+                              no match (never a guess)                          policy.                     write or a new authority.
+4  Choosing OCR after         If extraction found no     MAY PROPOSE "try OCR     OCR of a photo may invent   READ-ONLY TOOL CHOICE
+   extraction fails           usable text, route to      once, then stop"        digits that never existed   with a hard retry cap.
+                              manual review or OCR;      (bounded, capped,       and produce a confident     Never unlimited retries;
+                              bounded retry budget       never auto-approved)    but false, total.           never auto-accepts OCR.
+5  Drafting a review          Deterministic template     YES - may word the      A persuasive paragraph      SUGGESTION ONLY.
+   summary                    over fields, issues and    summary from the        hides a missing field or    The text is advisory;
+                              cited evidence; must       existing values         softens a blocking issue.   facts and status are
+                              not introduce new facts                           Never invents a number.    computed, not written.
+6  APPROVING PAYMENT          Outside the assignment's   NOT PERMITTED AT ALL.   Money leaves the company    NO AUTONOMY. Not a
+                              allowed actions; only an   No level below          and cannot be recalled;     suggestion level, not a
+                              human, explicitly typed,   authorises this         an LLM confident about a    tool level - excluded
+                              with the exact hash,       boundary                wrong number is a loss.     entirely from the
+                              may cross this line                                                       allowlist.
+
+  Placement rules from steps 2-3:
+    - rows 1 and 2 sit on the DETERMINISTIC side: a model may propose data,
+      but ordinary code checks the schema and the arithmetic.
+    - row 6 (payment approval) is outside the assignment's allowed actions.
+    - row 3 carries the two observations/next actions below.
+
+
+------------------------------------------------------------------------
+RETRIEVAL-QUERY CHOICE - two observations and next actions (step 3)
+------------------------------------------------------------------------
+  observation                       next action        what is searched
+  -------------------------------- ------------------ ------------------------------------
+  "amount / total question"        search_lines       invoice item lines (quantity x price)
+  "approval threshold question"    search_policy      policy paragraphs (chunk text, version)
+
+  This is a DECISION POLICY - a mapping from an observation to a permitted
+  search. It is NOT proof that a model is already deciding. Nothing here
+  calls a model; the table is evaluated by ordinary Python dict lookup.
+
+
+------------------------------------------------------------------------
+THREE AUTONOMY LEVELS (step 4) and the evidence needed to move up
+------------------------------------------------------------------------
+  LEVEL 1 - SUGGEST A NEXT ACTION
+      What it may do : propose an action name for a human to consider.
+      Guard          : the proposal is inert; nothing runs because of it.
+      Evidence required to reach Level 2:
+        - every suggestion has been checked against the allowlist and an
+          unrecognised input has been shown to stop (observed: 6/6 cases,
+          three unknown inputs all -> stop_for_review)
+        - suggestions are logged with request_id and are reproducible for
+          the same input
+        - a human has agreed with the suggestion in a recorded sample.
+
+  LEVEL 2 - CHOOSE AMONG READ-ONLY TOOLS
+      What it may do : select which permitted read-only search to run
+                       (rows 3 and 4 above).
+      Guard          : allowlist of tools; no write tool exists to pick;
+                       bounded retries; empty result means "no match".
+      Evidence required to reach Level 3:
+        - tool calls observed end-to-end with a matching request and result
+          in the trace, not just a claimed tool name
+        - a tool attempt outside the allowlist was rejected and the
+          rejection is in the trace
+        - measured error rate of tool choice on a labelled sample, with
+          failures classified (not just "it looked right")
+        - the operator accepts Level 2's observed failure modes in writing.
+
+  LEVEL 3 - PREPARE A PROPOSAL THAT ALWAYS WAITS FOR APPROVAL
+      What it may do : assemble the full review packet and propose a status.
+      Guard          : status may be proposed / needs_info / needs_review;
+                       it may NEVER be approved, and no ledger write is
+                       reachable without a human-typed exact hash.
+      NOTE: this is the TOP level of this assignment. Crossing into
+      "approve without a human" is not a fourth level here - it is row 6 of
+      the table and is out of scope permanently, not deferred.
+
+
+========================================================================
+2. DECISION-TABLE BASELINE - IMPLEMENTATION AND OBSERVED OUTPUTS (steps 5-6)
+========================================================================
+
+  ALLOWLIST (app.py)
+      NEXT_ACTION_BY_OBSERVATION = {
+          "missing_text"   : "request_extraction",
+          "missing_policy" : "search_policy",
+          "complete"       : "prepare_review",
+      }
+      DEFAULT_ACTION = "stop_for_review"
+      PERMITTED_ACTIONS = frozenset({...values...} | {DEFAULT_ACTION})
+
+  CONTRACT
+      input  : an observation (str, or anything else)
+      output : one permitted action name
+      pure   : no clock, no I/O, no randomness
+      safety : non-string input OR unrecognised string -> stop_for_review
+               (missing evidence fails CLOSED, never open)
+
+
+  OBSERVED OUTPUTS - command: .\.venv\Scripts\python.exe app.py
+
+    [ok ] observation='missing_text'                    -> request_extraction   (expected request_extraction)
+    [ok ] observation='missing_policy'                  -> search_policy        (expected search_policy)
+    [ok ] observation='complete'                       -> prepare_review       (expected prepare_review)
+    [ok ] observation='totals_disagree_with_lines'     -> stop_for_review      (expected stop_for_review)
+    [ok ] observation=''                               -> stop_for_review      (expected stop_for_review)
+    [ok ] observation=None                             -> stop_for_review      (expected stop_for_review)
+    6/6 decision cases passed
+    ALLOWLIST (only these observations are recognised):
+        complete         -> prepare_review
+        missing_policy   -> search_policy
+        missing_text     -> request_extraction
+        <anything else>  -> stop_for_review
+
+    exit code: 0
+
+  The three REQUIRED known cases are rows 1-3; the fourth required case is
+  the unknown observation, which is covered by three separate unknown
+  inputs (an unrecognised string, an empty string and None) so that "unknown
+  fails safely" is demonstrated for more than one shape of unknown.
+
+  WHY THIS IS CALLED A DECISION-TABLE BASELINE
+    - The decision is a literal table lookup, not a model call.
+    - It is exhaustive over its input space: every string not in the table
+      produces the same fail-closed answer, so its behaviour can be stated
+      completely in one sentence.
+    - It is reproducible: no sampling, no temperature, no clock.
+    - Being a baseline is the point - a later method has to BEAT this, and
+      this is what "beat" will be measured against.
+
+
+========================================================================
+3. IF A LANGUAGE MODEL PROPOSED THE NEXT ACTION LATER (step 6)
+========================================================================
+
+  WHAT WOULD CHANGE
+    - The observation -> action mapping would be produced by a model instead
+      of a dict lookup, so the same observation could yield different
+      actions across runs.
+    - We would need a trace of model request, tool request, tool result and
+      final action, with the exact model id and prompt version recorded.
+    - We would need a labelled sample of observations with expected
+      actions, and a measured agreement rate against THIS baseline before
+      claiming any improvement.
+    - The model's chosen action would arrive as a PROPOSAL string that must
+      then be checked against PERMITTED_ACTIONS - a name the model invents
+      is not an action.
+
+  WHAT WOULD STAY GUARDED (unchanged)
+    - PERMITTED_ACTIONS remains the only source of valid action names; an
+      unknown string still maps to stop_for_review.
+    - The human approval boundary does not move: a better next-action
+      chooser still cannot approve, pay, message or write the ledger.
+    - Amount calculation and field validation remain deterministic code
+      (table rows 1 and 2) - a model is never the authority on arithmetic.
+    - Payment approval (row 6) stays outside the allowed actions entirely;
+      no model output can add it to the allowlist.
+    - Fail-closed default: if the model is unavailable, times out, or
+      returns anything unparseable, the action is stop_for_review.
+
+
+------------------------------------------------------------------------
+AUTONOMY vs "just calling an LLM"
+------------------------------------------------------------------------
+  Autonomy is about AUTHORITY - how much a system may decide and do on its
+  own. Calling an LLM once inside a fixed workflow adds no authority at all:
+  the developer still chose every route. DocPilot's autonomy is deliberately
+  small and is expressed as an allowlist plus a fail-closed default, so
+  "how free is this thing?" has a one-line answer anyone can inspect.

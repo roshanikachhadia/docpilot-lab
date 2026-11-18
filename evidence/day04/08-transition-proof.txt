@@ -1,0 +1,227 @@
+================================================================================
+D04-T08 - Prove transitions on controlled success and failure cases
+Evidence date: 2026-11-17 (experiment date constant: 2026-11-11)
+Working dir: C:\docpilot-lab
+Python: C:\docpilot-lab\.venv\Scripts\python.exe (3.12.10)
+Console: PYTHONIOENCODING=utf-8 (all outputs below are actual captures)
+Script: C:\Users\kachh\AppData\Local\Temp\opencode\t08_transitions.py
+File changed: C:\docpilot-lab\graph.py (load_node issue label: only a
+              missing id is "document_not_found"; a timeout/internal
+              error is now honestly labelled "load_failed: <code>")
+Kept regression: tests/test_day04.py::test_missing_fields_route_to_request_info
+================================================================================
+
+--------------------------------------------------------------------------------
+STEP 1 - FRESH GRAPH DRAWING (for a delivery-note review)
+--------------------------------------------------------------------------------
+Audience note: this drawing is written for a reviewer reading a delivery
+note - it shows the SAME four concepts the workbook requires (state,
+nodes, routing, budgets) in the workflow's final shape after T01-T08.
+It is a new rendering, not a copy of the T01 diagram.
+
+  THE STATE (one shared bag of data every node reads/writes)
+  --------------------------------------------------------------------
+  identity   : request_id, document_id
+  input      : emergency_stop            <- human kill switch
+  extracted  : record (fields + source text + char-span evidence)
+  verdict    : status, missing, issues
+  budgets    : max_steps, deadline_seconds, started_monotonic,
+               attempts_by_tool, searches_done
+  evidence   : observations (append-only), policy_evidence
+  outputs    : review | question | proposal   (approved always False)
+
+  THE NODES + ROUTING (one branch point, explicit labels)
+  --------------------------------------------------------------------
+
+                     +-------------------+
+        START ------>| 1 load_node       |  reads: document_id
+                     |  fetch + extract  |  writes: record, observations,
+                     +-------------------+  step_count, issues(on failure)
+                            |
+                            v
+                     +-------------------+
+                     | 2 validate_node   |  reads: record
+                     |  missing_fields + |  writes: missing, issues,
+                     |  validate_types   |  observations, step_count
+                     +-------------------+
+                            |
+                            v
+                     +-------------------+
+                     | 3 decide_node     |  reads: missing, issues,
+                     |  choose_next_state|  emergency_stop
+                     +-------------------+  writes: status, step_count
+                            |
+              +-------------+-------------+             ROUTES (status ->
+              | ROUTER: status  label      |             terminal node)
+              v             v             v             -----------------
+        [blocked]     [needs_info]   [proposed]         blocked     -> finish
+            |              |              |              needs_info -> request_info
+            v              v              v              proposed   -> proposal
+     +------------+ +--------------+ +-----------+
+     |4 finish_   | |5 request_    | |6 proposal_|   each terminal:
+     |   node     | |   info_node  | |   node    |   writes its output,
+     | (review/   | | (question    | | (proposal,|   observations,
+     |  packet)   | |  for missing)| |  evid.)   |   step_count -> END
+     +------------+ +--------------+ +-----------+
+            \             |             /
+             +------------+------------+
+                          v
+                         END
+
+  THE BUDGETS (enforced by the runner, invisible to the business logic)
+  --------------------------------------------------------------------
+  retry  : call_with_budget -> should_retry(attempts, max, retryable)
+           attempts counted AFTER every try; spent budget dispatches
+           nothing (counter never reset); invalid args = 1 attempt only
+  step   : run_plain refuses to schedule node N+1 once step_count
+           >= max_steps  (stop event: step_budget)
+  time   : monotonic deadline checked BEFORE scheduling every node and
+           BEFORE every tool call (stop event: time_budget)
+  search : run_react caps lookup_policy at max_searches
+           (stop event: policy_search_budget_exhausted)
+
+  HOW A RUN ENDS (the six controlled cases proved in Step 2)
+  --------------------------------------------------------------------
+  clean doc          -> proposal      -> proposed   (approved=False)
+  missing field      -> request_info  -> needs_info (human asked)
+  hard issue         -> finish        -> blocked    (review packet)
+  emergency stop     -> finish        -> blocked    (0 tool calls)
+  transient timeout  -> retry x2      -> proposed   (recovered)
+  permanent timeout  -> retry x3      -> blocked    (load_failed: timeout)
+
+--------------------------------------------------------------------------------
+STEP 2 - SIX-CASE TRANSITION TABLE, plain Python runner (ACTUAL RUN)
+--------------------------------------------------------------------------------
+Command:
+  python C:\Users\kachh\AppData\Local\Temp\opencode\t08_transitions.py
+Exit code: 0
+
+case                   expected     actual       terminal       status       max  act  stop reason
+----------------------------------------------------------------------------------------------------------------------
+1 clean document       proposal     proposal     proposal_node  proposed       1    1  proposal_ready (proposal prepared, approved=False)
+2 missing field        request_info request_info request_info_node needs_info     1    1  awaiting_missing_fields (question raised for human)
+3 hard issue           finish       finish       finish_node    blocked        1    1  hard issue blocks proposal (total_mismatch)
+4 emergency stop       finish       finish       finish_node    blocked        0    0  emergency_stop (kill switch: no tool call permitted)
+5 temporary timeout    proposal     proposal     proposal_node  proposed       3    2  recovered on retry (attempt 2 of 3) -> proposal_ready
+6 permanent timeout    finish       finish       finish_node    blocked        3    3  retry_budget_exhausted (3/3 timeouts) -> load_failed: timeout -> blocked
+----------------------------------------------------------------------------------------------------------------------
+ALL SIX CASES: expected route == actual route, terminal node matches route, call budgets respected.
+EXTRA CHECKS: emergency stop=0 calls; temporary timeout=2 calls (recovered); permanent timeout=3 calls (budget exhausted).
+attempts_by_tool within budget in every case.
+
+Case construction (controlled, fictional dev fixtures only):
+  1. dev-clean-001                - no override (real get_document)
+  2. dev-missing-currency-003     - no override (real get_document)
+  3. dev-bad-total-002            - no override (real get_document)
+  4. dev-clean-001 + emergency_stop=True set on state
+  5. dev-clean-001 + test-only registry swap: flaky get_document that
+     raises TimeoutError on call 1 then delegates to the real tool
+     (Day 3 dispatcher's documented test-only `registry` seam; the
+      registry is read at call time, so BOTH runners see the swap;
+      restored in `finally`)
+  6. dev-clean-001 + test-only registry swap: get_document that raises
+     TimeoutError on EVERY call (permanent failure), budget = 3
+
+What each column proves:
+  expected/actual route : ROUTES label chosen by route_after_decide for
+                          the final status - identical in all 6 rows
+  terminal node         : the node the trace actually executed last
+                          (trace=True) - matches the route in all 6 rows
+  status                : business status from choose_next_state
+  max/act calls         : EXECUTION_LOG count vs the case's call budget
+                          (emergency stop = 0; flaky = 2 of 3; dead = 3)
+  stop reason           : where the run ended and WHY (proposal_ready /
+                          question / hard issue / kill switch / retry
+                          recovered / retry budget exhausted)
+
+Honesty note (case 6): the permanent-timeout failure reaches the
+business layer as issue "load_failed: timeout" (NOT "document_not_found" -
+that label is reserved for a genuinely unknown document id; this was a
+deliberate honesty fix made at the start of T08).
+
+--------------------------------------------------------------------------------
+STEP 3 - LANGGRAPH COMPARISON, executed SEPARATELY (ACTUAL RUN)
+--------------------------------------------------------------------------------
+The framework run below is a SECOND execution of the same six cases
+through the compiled StateGraph (langgraph 1.2.22) - its results are NOT
+inferred from the plain runs in Step 2; both are printed side by side.
+
+case                   plain status  fw status     plain route   fw route      match
+----------------------------------------------------------------------------------------------------------------------
+1 clean document       proposed      proposed      proposal      proposal      True
+2 missing field        needs_info    needs_info    request_info  request_info  True
+3 hard issue           blocked       blocked       finish        finish        True
+4 emergency stop       blocked       blocked       finish        finish        True
+5 temporary timeout    proposed      proposed      proposal      proposal      True
+6 permanent timeout    blocked       blocked       finish        finish        True
+----------------------------------------------------------------------------------------------------------------------
+FRAMEWORK RESULT: ALL MATCH
+(framework executed separately; its result is NOT inferred from the
+ plain runs above)
+
+Comparison fields: status, missing, issues (equality asserted in code)
+plus the derived route label. Correctness only - timing deliberately
+ignored (per workbook).
+
+--------------------------------------------------------------------------------
+STEP 4 - CONTROLLED FAILURE: one deliberate transition bug (ACTUAL RUN)
+--------------------------------------------------------------------------------
+Method: temporarily break ONE entry of the routing table ROUTES, run the
+mixed-case document, capture the assertion that must fail, then apply the
+smallest possible fix (restore that one entry) and re-run the regression.
+
+  injected bug: ROUTES = {"blocked": "finish", "needs_info": "finish", "proposed": "proposal"}
+  observed terminal node: finish_node | status: needs_info
+  CAPTURED FAILING ASSERTION:
+    AssertionError: expected terminal 'request_info_node' for status
+    'needs_info', got 'finish_node' - a document missing currency would
+    receive a review packet instead of a question, and the missing field
+    would never be requested
+
+  fix applied: ROUTES = {"blocked": "finish", "needs_info": "request_info", "proposed": "proposal"}
+  REGRESSION AFTER FIX: terminal = request_info_node | status = needs_info | question asks for ['currency']
+  Smallest fix: ONE dict entry (ROUTES['needs_info']) - no node, no logic, no test changed.
+  Regression test kept: tests/test_day04.py::test_missing_fields_route_to_request_info (asserts exactly the expression that failed above).
+
+Reading of the failure (initial state -> observation -> fix):
+  initial state   : dev-missing-currency-003, status after decide =
+                    needs_info, missing = ["currency"]
+  observation     : trace's last node = finish_node (review packet),
+                    NOT request_info_node - the router sent needs_info
+                    to the wrong terminal
+  wrong route     : ROUTES["needs_info"] = "finish" (injected)
+  captured        : AssertionError above (the exact expression the kept
+                    regression test asserts)
+  one-entry fix   : ROUTES["needs_info"] = "request_info"
+  regression      : same run now ends at request_info_node with a
+                    question asking for ["currency"] - printed above,
+                    and locked in by the kept unit test
+
+ALL T08 ASSERTIONS PASSED
+
+--------------------------------------------------------------------------------
+OBSERVATIONS + GATE STATUS
+--------------------------------------------------------------------------------
+Obs 1: Fresh delivery-note graph drawing produced (Step 1) covering the
+       four required concepts: state, nodes, routing, budgets - drawn
+       for the FINAL T01-T08 shape, not copied from T01.
+Obs 2: Six controlled cases executed: expected route == actual route in
+       6/6, terminal node matches the route in 6/6, call budgets held
+       (0 / 2 / 3 calls for emergency / flaky / permanent-timeout).
+Obs 3: LangGraph comparison executed SEPARATELY: 6/6 ALL MATCH
+       (status, missing, issues, route) - not inferred from plain runs.
+Obs 4: Controlled failure captured: one injected ROUTES entry broke the
+       missing-field transition; the assertion failure was captured
+       verbatim; the smallest fix was ONE dict entry; the regression
+        test tests/test_day04.py::test_missing_fields_route_to_request_info
+        is kept and passes.
+Obs 5: Honesty fix recorded: timeouts are labelled load_failed: timeout,
+       only unknown ids keep document_not_found.
+
+Gate status: PASS (six-case table + separate framework comparison +
+controlled failure captured/fixed/regression kept, all executed, exit 0)
+Evidence status: SDK-EXECUTED for the framework rows (langgraph 1.2.22,
+compiled StateGraph invoked offline); plain Python for the runner rows;
+controlled failures via the Day 3 test-only registry seam; NO live model,
+NO provider, NO API key, NO holdout data, NO paid calls.
+================================================================================

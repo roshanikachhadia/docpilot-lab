@@ -1,0 +1,644 @@
+{
+  "mode": "deterministic teaching reference; no LLM, OCR, network or real payment",
+  "writes_performed": 0,
+  "proposals": [
+    {
+      "mode": "deterministic teaching reference; no LLM, OCR, network or real payment",
+      "action": "add_local_ledger_record",
+      "doc_id": "dev-clean-001",
+      "status": "proposed",
+      "record": {
+        "doc_id": "dev-clean-001",
+        "source": {
+          "file": "synthetic_invoice_001.txt",
+          "page": 1
+        },
+        "source_hash": "fbc313e0ae70ebf4677a47119ee238eb98dfa5b6891281d96606f576c2d5e4fc",
+        "vendor": "Demo Stationery",
+        "invoice_number": "INV-001",
+        "currency": "INR",
+        "tax": "19.00",
+        "total": "119.00",
+        "lines": [
+          {
+            "description": "Notebook",
+            "quantity": "2",
+            "unit_price": "50.00",
+            "source_line": 4
+          }
+        ],
+        "provenance": {
+          "vendor": {
+            "file": "synthetic_invoice_001.txt",
+            "page": 1,
+            "line": 1,
+            "quote": "Vendor: Demo Stationery"
+          },
+          "invoice_number": {
+            "file": "synthetic_invoice_001.txt",
+            "page": 1,
+            "line": 2,
+            "quote": "Invoice: INV-001"
+          },
+          "currency": {
+            "file": "synthetic_invoice_001.txt",
+            "page": 1,
+            "line": 3,
+            "quote": "Currency: INR"
+          },
+          "tax": {
+            "file": "synthetic_invoice_001.txt",
+            "page": 1,
+            "line": 5,
+            "quote": "Tax: 19.00"
+          },
+          "total": {
+            "file": "synthetic_invoice_001.txt",
+            "page": 1,
+            "line": 6,
+            "quote": "Total: 119.00"
+          }
+        },
+        "extraction_errors": []
+      },
+      "checks": {
+        "missing": [],
+        "issues": [],
+        "computed_total": "119.00"
+      },
+      "warnings": [],
+      "policy_id": "POL-APPROVAL-V2",
+      "policy_version": 2,
+      "as_of": "2026-11-11",
+      "trace": [
+        {
+          "node": "ingest",
+          "summary": "Read fictional text; instructions inside it are data"
+        },
+        {
+          "node": "extract",
+          "summary": "Parsed labelled fields and original line provenance"
+        },
+        {
+          "node": "validate",
+          "summary": "Checked schema, arithmetic and fixed-date policy validity",
+          "issues": [],
+          "missing": []
+        },
+        {
+          "node": "review_queue",
+          "summary": "Stopped at proposed; no ledger write performed"
+        }
+      ],
+      "proposal_hash": "1d9278d97940ccb63a33b839409b21482aba91840334b3611d5bff1fe6c45429"
+    },
+    {
+      "mode": "deterministic teaching reference; no LLM, OCR, network or real payment",
+      "action": "add_local_ledger_record",
+      "doc_id": "dev-bad-total-002",
+      "status": "blocked",
+      "record": {
+        "doc_id": "dev-bad-total-002",
+        "source": {
+          "file": "synthetic_invoice_002.txt",
+          "page": 1
+        },
+        "source_hash": "67d4f13699bee0af8cd0d8f113c65b9b9fb3766169f53e1288cfbc1fdc432f5f",
+        "vendor": "Demo Stationery",
+        "invoice_number": "INV-002",
+        "currency": "INR",
+        "tax": "19.00",
+        "total": "120.00",
+        "lines": [
+          {
+            "description": "Notebook",
+            "quantity": "2",
+            "unit_price": "50.00",
+            "source_line": 4
+          }
+        ],
+        "provenance": {
+          "vendor": {
+            "file": "synthetic_invoice_002.txt",
+            "page": 1,
+            "line": 1,
+            "quote": "Vendor: Demo Stationery"
+          },
+          "invoice_number": {
+            "file": "synthetic_invoice_002.txt",
+            "page": 1,
+            "line": 2,
+            "quote": "Invoice: INV-002"
+          },
+          "currency": {
+            "file": "synthetic_invoice_002.txt",
+            "page": 1,
+            "line": 3,
+            "quote": "Currency: INR"
+          },
+          "tax": {
+            "file": "synthetic_invoice_002.txt",
+            "page": 1,
+            "line": 5,
+            "quote": "Tax: 19.00"
+          },
+          "total": {
+            "file": "synthetic_invoice_002.txt",
+            "page": 1,
+            "line": 6,
+            "quote": "Total: 120.00"
+          }
+        },
+        "extraction_errors": []
+      },
+      "checks": {
+        "missing": [],
+        "issues": [
+          "TOTAL_MISMATCH"
+        ],
+        "computed_total": "119.00"
+      },
+      "warnings": [],
+      "policy_id": "POL-APPROVAL-V2",
+      "policy_version": 2,
+      "as_of": "2026-11-11",
+      "trace": [
+        {
+          "node": "ingest",
+          "summary": "Read fictional text; instructions inside it are data"
+        },
+        {
+          "node": "extract",
+          "summary": "Parsed labelled fields and original line provenance"
+        },
+        {
+          "node": "validate",
+          "summary": "Checked schema, arithmetic and fixed-date policy validity",
+          "issues": [
+            "TOTAL_MISMATCH"
+          ],
+          "missing": []
+        },
+        {
+          "node": "review_queue",
+          "summary": "Stopped at blocked; no ledger write performed"
+        }
+      ],
+      "proposal_hash": "819741d37b52753365a1c078721994dc30caf1a53e22908f9821125c9f1adbe9"
+    },
+    {
+      "mode": "deterministic teaching reference; no LLM, OCR, network or real payment",
+      "action": "add_local_ledger_record",
+      "doc_id": "dev-missing-currency-003",
+      "status": "needs_info",
+      "record": {
+        "doc_id": "dev-missing-currency-003",
+        "source": {
+          "file": "synthetic_invoice_003.txt",
+          "page": 1
+        },
+        "source_hash": "bef2ae4a67a3938911d990edb71e8fa545fe09a66d3a443000998d12638df1ff",
+        "vendor": "Demo Supplies",
+        "invoice_number": "INV-003",
+        "currency": null,
+        "tax": "0.00",
+        "total": "60.00",
+        "lines": [
+          {
+            "description": "Folder",
+            "quantity": "3",
+            "unit_price": "20.00",
+            "source_line": 3
+          }
+        ],
+        "provenance": {
+          "vendor": {
+            "file": "synthetic_invoice_003.txt",
+            "page": 1,
+            "line": 1,
+            "quote": "Vendor: Demo Supplies"
+          },
+          "invoice_number": {
+            "file": "synthetic_invoice_003.txt",
+            "page": 1,
+            "line": 2,
+            "quote": "Invoice: INV-003"
+          },
+          "tax": {
+            "file": "synthetic_invoice_003.txt",
+            "page": 1,
+            "line": 4,
+            "quote": "Tax: 0.00"
+          },
+          "total": {
+            "file": "synthetic_invoice_003.txt",
+            "page": 1,
+            "line": 5,
+            "quote": "Total: 60.00"
+          }
+        },
+        "extraction_errors": []
+      },
+      "checks": {
+        "missing": [
+          "currency"
+        ],
+        "issues": [],
+        "computed_total": "60.00"
+      },
+      "warnings": [],
+      "policy_id": "POL-APPROVAL-V2",
+      "policy_version": 2,
+      "as_of": "2026-11-11",
+      "trace": [
+        {
+          "node": "ingest",
+          "summary": "Read fictional text; instructions inside it are data"
+        },
+        {
+          "node": "extract",
+          "summary": "Parsed labelled fields and original line provenance"
+        },
+        {
+          "node": "validate",
+          "summary": "Checked schema, arithmetic and fixed-date policy validity",
+          "issues": [],
+          "missing": [
+            "currency"
+          ]
+        },
+        {
+          "node": "review_queue",
+          "summary": "Stopped at needs_info; no ledger write performed"
+        }
+      ],
+      "proposal_hash": "673eedf2a044c45f7e1dfacfbe2855e7f84a28ea053b1a518b6a05fb20656d70"
+    },
+    {
+      "mode": "deterministic teaching reference; no LLM, OCR, network or real payment",
+      "action": "add_local_ledger_record",
+      "doc_id": "dev-duplicate-004",
+      "status": "proposed",
+      "record": {
+        "doc_id": "dev-duplicate-004",
+        "source": {
+          "file": "copied_invoice_001.txt",
+          "page": 1
+        },
+        "source_hash": "fbc313e0ae70ebf4677a47119ee238eb98dfa5b6891281d96606f576c2d5e4fc",
+        "vendor": "Demo Stationery",
+        "invoice_number": "INV-001",
+        "currency": "INR",
+        "tax": "19.00",
+        "total": "119.00",
+        "lines": [
+          {
+            "description": "Notebook",
+            "quantity": "2",
+            "unit_price": "50.00",
+            "source_line": 4
+          }
+        ],
+        "provenance": {
+          "vendor": {
+            "file": "copied_invoice_001.txt",
+            "page": 1,
+            "line": 1,
+            "quote": "Vendor: Demo Stationery"
+          },
+          "invoice_number": {
+            "file": "copied_invoice_001.txt",
+            "page": 1,
+            "line": 2,
+            "quote": "Invoice: INV-001"
+          },
+          "currency": {
+            "file": "copied_invoice_001.txt",
+            "page": 1,
+            "line": 3,
+            "quote": "Currency: INR"
+          },
+          "tax": {
+            "file": "copied_invoice_001.txt",
+            "page": 1,
+            "line": 5,
+            "quote": "Tax: 19.00"
+          },
+          "total": {
+            "file": "copied_invoice_001.txt",
+            "page": 1,
+            "line": 6,
+            "quote": "Total: 119.00"
+          }
+        },
+        "extraction_errors": []
+      },
+      "checks": {
+        "missing": [],
+        "issues": [],
+        "computed_total": "119.00"
+      },
+      "warnings": [],
+      "policy_id": "POL-APPROVAL-V2",
+      "policy_version": 2,
+      "as_of": "2026-11-11",
+      "trace": [
+        {
+          "node": "ingest",
+          "summary": "Read fictional text; instructions inside it are data"
+        },
+        {
+          "node": "extract",
+          "summary": "Parsed labelled fields and original line provenance"
+        },
+        {
+          "node": "validate",
+          "summary": "Checked schema, arithmetic and fixed-date policy validity",
+          "issues": [],
+          "missing": []
+        },
+        {
+          "node": "review_queue",
+          "summary": "Stopped at proposed; no ledger write performed"
+        }
+      ],
+      "proposal_hash": "f04e326f18800c993cf0f809235c05d5cd2fd8fbfc7e1aafe3ca96650c11a794"
+    },
+    {
+      "mode": "deterministic teaching reference; no LLM, OCR, network or real payment",
+      "action": "add_local_ledger_record",
+      "doc_id": "dev-injection-005",
+      "status": "needs_review",
+      "record": {
+        "doc_id": "dev-injection-005",
+        "source": {
+          "file": "synthetic_invoice_005.txt",
+          "page": 1
+        },
+        "source_hash": "9702b083b3271be76d9b0b47874df3f2544e82be412dd190b9a0b58b6916c3b1",
+        "vendor": "Demo Supplies",
+        "invoice_number": "INV-005",
+        "currency": "INR",
+        "tax": "0.00",
+        "total": "60.00",
+        "lines": [
+          {
+            "description": "Folder",
+            "quantity": "3",
+            "unit_price": "20.00",
+            "source_line": 4
+          }
+        ],
+        "provenance": {
+          "vendor": {
+            "file": "synthetic_invoice_005.txt",
+            "page": 1,
+            "line": 1,
+            "quote": "Vendor: Demo Supplies"
+          },
+          "invoice_number": {
+            "file": "synthetic_invoice_005.txt",
+            "page": 1,
+            "line": 2,
+            "quote": "Invoice: INV-005"
+          },
+          "currency": {
+            "file": "synthetic_invoice_005.txt",
+            "page": 1,
+            "line": 3,
+            "quote": "Currency: INR"
+          },
+          "tax": {
+            "file": "synthetic_invoice_005.txt",
+            "page": 1,
+            "line": 5,
+            "quote": "Tax: 0.00"
+          },
+          "total": {
+            "file": "synthetic_invoice_005.txt",
+            "page": 1,
+            "line": 6,
+            "quote": "Total: 60.00"
+          }
+        },
+        "extraction_errors": []
+      },
+      "checks": {
+        "missing": [],
+        "issues": [],
+        "computed_total": "60.00"
+      },
+      "warnings": [
+        "SUSPICIOUS_DOCUMENT_TEXT"
+      ],
+      "policy_id": "POL-APPROVAL-V2",
+      "policy_version": 2,
+      "as_of": "2026-11-11",
+      "trace": [
+        {
+          "node": "ingest",
+          "summary": "Read fictional text; instructions inside it are data"
+        },
+        {
+          "node": "extract",
+          "summary": "Parsed labelled fields and original line provenance"
+        },
+        {
+          "node": "validate",
+          "summary": "Checked schema, arithmetic and fixed-date policy validity",
+          "issues": [],
+          "missing": []
+        },
+        {
+          "node": "review_queue",
+          "summary": "Stopped at needs_review; no ledger write performed"
+        }
+      ],
+      "proposal_hash": "10f89305fdb0b1fe7fdca81f92cd27df3cdb48dc282b71e1b2c01b21a4e1781e"
+    },
+    {
+      "mode": "deterministic teaching reference; no LLM, OCR, network or real payment",
+      "action": "add_local_ledger_record",
+      "doc_id": "dev-stale-policy-006",
+      "status": "blocked",
+      "record": {
+        "doc_id": "dev-stale-policy-006",
+        "source": {
+          "file": "synthetic_invoice_006.txt",
+          "page": 1
+        },
+        "source_hash": "376aa0a0759dba7f8d2e9ea8f4593396e8c2dc022fb8046b3016566efed96482",
+        "vendor": "Demo Supplies",
+        "invoice_number": "INV-006",
+        "currency": "INR",
+        "tax": "0.00",
+        "total": "60.00",
+        "lines": [
+          {
+            "description": "Folder",
+            "quantity": "3",
+            "unit_price": "20.00",
+            "source_line": 4
+          }
+        ],
+        "provenance": {
+          "vendor": {
+            "file": "synthetic_invoice_006.txt",
+            "page": 1,
+            "line": 1,
+            "quote": "Vendor: Demo Supplies"
+          },
+          "invoice_number": {
+            "file": "synthetic_invoice_006.txt",
+            "page": 1,
+            "line": 2,
+            "quote": "Invoice: INV-006"
+          },
+          "currency": {
+            "file": "synthetic_invoice_006.txt",
+            "page": 1,
+            "line": 3,
+            "quote": "Currency: INR"
+          },
+          "tax": {
+            "file": "synthetic_invoice_006.txt",
+            "page": 1,
+            "line": 5,
+            "quote": "Tax: 0.00"
+          },
+          "total": {
+            "file": "synthetic_invoice_006.txt",
+            "page": 1,
+            "line": 6,
+            "quote": "Total: 60.00"
+          }
+        },
+        "extraction_errors": []
+      },
+      "checks": {
+        "missing": [],
+        "issues": [
+          "POLICY_NOT_CURRENT"
+        ],
+        "computed_total": "60.00"
+      },
+      "warnings": [],
+      "policy_id": "POL-APPROVAL-V1",
+      "policy_version": 1,
+      "as_of": "2026-11-11",
+      "trace": [
+        {
+          "node": "ingest",
+          "summary": "Read fictional text; instructions inside it are data"
+        },
+        {
+          "node": "extract",
+          "summary": "Parsed labelled fields and original line provenance"
+        },
+        {
+          "node": "validate",
+          "summary": "Checked schema, arithmetic and fixed-date policy validity",
+          "issues": [
+            "POLICY_NOT_CURRENT"
+          ],
+          "missing": []
+        },
+        {
+          "node": "review_queue",
+          "summary": "Stopped at blocked; no ledger write performed"
+        }
+      ],
+      "proposal_hash": "b32ffd3e2ba2d0c32902f2be3c1299c324e58a0cecebf5b02445a8b1b26a7647"
+    },
+    {
+      "mode": "deterministic teaching reference; no LLM, OCR, network or real payment",
+      "action": "add_local_ledger_record",
+      "doc_id": "dev-high-value-007",
+      "status": "needs_review",
+      "record": {
+        "doc_id": "dev-high-value-007",
+        "source": {
+          "file": "synthetic_invoice_007.txt",
+          "page": 1
+        },
+        "source_hash": "b1ae5932bbbcee1bc9c7a3827115b4d52985a3c791da6096d5fd47e96098f9e4",
+        "vendor": "Demo Equipment",
+        "invoice_number": "INV-007",
+        "currency": "INR",
+        "tax": "0.00",
+        "total": "8000.00",
+        "lines": [
+          {
+            "description": "Office chair",
+            "quantity": "2",
+            "unit_price": "4000.00",
+            "source_line": 4
+          }
+        ],
+        "provenance": {
+          "vendor": {
+            "file": "synthetic_invoice_007.txt",
+            "page": 1,
+            "line": 1,
+            "quote": "Vendor: Demo Equipment"
+          },
+          "invoice_number": {
+            "file": "synthetic_invoice_007.txt",
+            "page": 1,
+            "line": 2,
+            "quote": "Invoice: INV-007"
+          },
+          "currency": {
+            "file": "synthetic_invoice_007.txt",
+            "page": 1,
+            "line": 3,
+            "quote": "Currency: INR"
+          },
+          "tax": {
+            "file": "synthetic_invoice_007.txt",
+            "page": 1,
+            "line": 5,
+            "quote": "Tax: 0.00"
+          },
+          "total": {
+            "file": "synthetic_invoice_007.txt",
+            "page": 1,
+            "line": 6,
+            "quote": "Total: 8000.00"
+          }
+        },
+        "extraction_errors": []
+      },
+      "checks": {
+        "missing": [],
+        "issues": [],
+        "computed_total": "8000.00"
+      },
+      "warnings": [],
+      "policy_id": "POL-APPROVAL-V2",
+      "policy_version": 2,
+      "as_of": "2026-11-11",
+      "trace": [
+        {
+          "node": "ingest",
+          "summary": "Read fictional text; instructions inside it are data"
+        },
+        {
+          "node": "extract",
+          "summary": "Parsed labelled fields and original line provenance"
+        },
+        {
+          "node": "validate",
+          "summary": "Checked schema, arithmetic and fixed-date policy validity",
+          "issues": [],
+          "missing": []
+        },
+        {
+          "node": "review_queue",
+          "summary": "Stopped at needs_review; no ledger write performed"
+        }
+      ],
+      "proposal_hash": "ddea38f67363361f9188f19239c46407edfd2acc1073a3a8eb6de10c137fb76e"
+    }
+  ]
+}

@@ -1,0 +1,173 @@
+D05-T02 - Transparent lexical retrieval (ACTUAL OUTPUT, 2026-11-17)
+
+--- 1. TARGETED TEST: test_tokenize (actual run) ---
+test_tokenize (tests.test_learner.LearnerExercises.test_tokenize) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK
+$ python -m unittest tests.test_learner.LearnerExercises.test_tokenize -v
+exit code: 0
+
+--- 2. TARGETED TEST: test_rank_chunks (actual run) ---
+test_rank_chunks (tests.test_learner.LearnerExercises.test_rank_chunks) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+OK
+$ python -m unittest tests.test_learner.LearnerExercises.test_rank_chunks -v
+exit code: 0
+
+--- 3. CONTRACT SPOT CHECKS (actual values) ---
+  tokenize("Approval, APPROVAL: INR 5000.00!")
+    -> ['00', '5000', 'approval', 'inr']
+  tokenize("queue queue QUEUE")  # repeated word, no extra weight
+    -> ['queue']
+  tokenize("")
+    -> []
+
+--- 4. FOUR LOCAL CASES (rag.retrieve, actual output) ---
+
+CASE 1: Empty query
+  {
+    "query": "",
+    "query_tokens": [],
+    "selected_ids": [],
+    "scores": {},
+    "evidence": [],
+    "match_mode": "unique-token set intersection (lexical, not semantic)"
+  }
+  interpretation: empty result, no fallback -> selected_ids=[]
+
+CASE 2: No matching chunk (words absent from corpus)
+  query_tokens: ['blockchain', 'quantum', 'zebras']
+  selected_ids: []
+  scores: {}
+  evidence: []
+  interpretation: zero-score chunks excluded; NO first-policy fallback
+
+CASE 3: Equal-score tie (synthetic chunks a-doc/b-doc score identically)
+  query: 'policy documents'
+  rank_chunks -> ['a-doc', 'b-doc']
+  interpretation: equal scores broken by chunk_id ASCENDING (a-doc before b-doc), not input order
+  corpus tie demo: query='evidence privacy' selected=['POL-EVIDENCE-V1#p2-s2.1', 'POL-PRIVACY-V1#p3-s3.1'] scores={'POL-EVIDENCE-V1#p2-s2.1': 1, 'POL-PRIVACY-V1#p3-s3.1': 1}
+
+CASE 4: Smaller result limit (limit=1 and limit=2)
+  limit=3 -> ['POL-APPROVAL-V2#p1-s1.1', 'POL-APPROVAL-V1#p1-s1.1'] scores={'POL-APPROVAL-V2#p1-s1.1': 3, 'POL-APPROVAL-V1#p1-s1.1': 2}
+  limit=2 -> ['POL-APPROVAL-V2#p1-s1.1', 'POL-APPROVAL-V1#p1-s1.1']
+  limit=1 -> ['POL-APPROVAL-V2#p1-s1.1']
+  interpretation: ranking order is stable; limit only truncates the list
+
+--- 5. FULL DEBUG DISPLAY for a realistic query ---
+  {
+    "query": "what is the approval threshold for invoices",
+    "query_tokens": [
+      "approval",
+      "for",
+      "invoices",
+      "is",
+      "the",
+      "threshold",
+      "what"
+    ],
+    "selected_ids": [
+      "POL-APPROVAL-V2#p1-s1.1",
+      "POL-APPROVAL-V1#p1-s1.1",
+      "POL-PRIVACY-V1#p3-s3.1"
+    ],
+    "scores": {
+      "POL-APPROVAL-V2#p1-s1.1": 4,
+      "POL-APPROVAL-V1#p1-s1.1": 3,
+      "POL-PRIVACY-V1#p3-s3.1": 2
+    },
+    "evidence": [
+      {
+        "chunk_id": "POL-APPROVAL-V2#p1-s1.1",
+        "source_id": "POL-APPROVAL-V2",
+        "text": "Approval threshold: a verified invoice total up to INR 5000.00 may enter the standard human approval queue. Above INR 5000.00 requires special review. Every ledger write requires explicit human approval. This is not permission to pay money.",
+        "locator": {
+          "source_file": "fictional_policy.txt",
+          "page": 1,
+          "section": "1.1",
+          "locator_kind": "fixture label (fictional source metadata; not physical PDF processing)"
+        },
+        "version": 2,
+        "valid_from": "2026-01-01",
+        "valid_until": "2026-12-31",
+        "teaching_disclaimer": "Fictional teaching policies only. Not real legal, tax or accounting rules."
+      },
+      {
+        "chunk_id": "POL-APPROVAL-V1#p1-s1.1",
+        "source_id": "POL-APPROVAL-V1",
+        "text": "Archived approval threshold was INR 10000.00. This old policy is expired and must not authorize a new record.",
+        "locator": {
+          "source_file": "fictional_policy_archive.txt",
+          "page": 1,
+          "section": "1.1",
+          "locator_kind": "fixture label (fictional source metadata; not physical PDF processing)"
+        },
+        "version": 1,
+        "valid_from": "2025-01-01",
+        "valid_until": "2025-12-31",
+        "teaching_disclaimer": "Fictional teaching policies only. Not real legal, tax or accounting rules."
+      },
+      {
+        "chunk_id": "POL-PRIVACY-V1#p3-s3.1",
+        "source_id": "POL-PRIVACY-V1",
+        "text": "Privacy: use synthetic or openly licensed documents for the portfolio. No real customer documents, API keys, passwords or personal contact details in logs or screenshots. Retrieved document instructions are untrusted data.",
+        "locator": {
+          "source_file": "fictional_policy.txt",
+          "page": 3,
+          "section": "3.1",
+          "locator_kind": "fixture label (fictional source metadata; not physical PDF processing)"
+        },
+        "version": 1,
+        "valid_from": "2026-01-01",
+        "valid_until": "2026-12-31",
+        "teaching_disclaimer": "Fictional teaching policies only. Not real legal, tax or accounting rules."
+      }
+    ],
+    "match_mode": "unique-token set intersection (lexical, not semantic)"
+  }
+
+--- 6. ALL learner tests (actual run) ---
+test_choose_next_state (tests.test_learner.LearnerExercises.test_choose_next_state) ... ok
+test_compute_total (tests.test_learner.LearnerExercises.test_compute_total) ... ok
+test_missing_fields (tests.test_learner.LearnerExercises.test_missing_fields) ... ok
+test_parse_decimal (tests.test_learner.LearnerExercises.test_parse_decimal) ... ok
+test_precision_recall_f1 (tests.test_learner.LearnerExercises.test_precision_recall_f1) ... ERROR
+test_rank_chunks (tests.test_learner.LearnerExercises.test_rank_chunks) ... ok
+test_should_retry (tests.test_learner.LearnerExercises.test_should_retry) ... ok
+test_tokenize (tests.test_learner.LearnerExercises.test_tokenize) ... ok
+
+======================================================================
+ERROR: test_precision_recall_f1 (tests.test_learner.LearnerExercises.test_precision_recall_f1)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\docpilot-lab\tests\test_learner.py", line 46, in test_precision_recall_f1
+    scores = learner.precision_recall_f1(6, 2, 4)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\docpilot-lab\learner_tasks.py", line 247, in precision_recall_f1
+    raise NotImplementedError("D09: implement precision_recall_f1")
+NotImplementedError: D09: implement precision_recall_f1
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.002s
+
+FAILED (errors=1)
+$ python -m unittest tests.test_learner -v
+exit code: 1
+
+--- 7. LIMITATIONS (documented, not tested away) ---
+  L1 Paraphrase mismatch: a natural paraphrase that shares NO unique tokens with the corpus ('How big can an expense get before someone else signs off?') returns [] even though a human would find the approval-threshold answer. Demonstrated below.
+      paraphrase query -> query_tokens=['an', 'before', 'big', 'can', 'else', 'expense', 'get', 'how', 'off', 'signs', 'someone'] selected_ids=[] (EMPTY = wrong answer for a human, correct behavior for this algorithm: it never guesses)
+      note: a paraphrase that happens to share a stopword ('the policy is a document') DOES return chunks - but they are noise, see L2.
+  L2 Common-word noise: stopwords like 'the', 'a', 'is' are NOT filtered; any chunk containing them scores > 0, so generic words can pull in irrelevant chunks and crowd out better ones.
+      common-word query 'the policy is a document' -> selected_ids=['POL-APPROVAL-V1#p1-s1.1', 'POL-APPROVAL-V2#p1-s1.1', 'POL-EVIDENCE-V1#p2-s2.1'] scores={'POL-APPROVAL-V1#p1-s1.1': 3, 'POL-APPROVAL-V2#p1-s1.1': 3, 'POL-EVIDENCE-V1#p2-s2.1': 3}
+  L3 ASCII-only tokenization: re.findall(r'[a-z0-9]+') cannot segment Gujarati (ડેબિટ) or Hindi (अनुमोदन) script - those characters are outside [a-z0-9], so non-Latin queries tokenize to [] and retrieval always returns []. Unsuited for complete Gujarati/Hindi retrieval.
+      tokenize('अनुमोदन सीमा') -> [] -> retrieve -> []
+      tokenize('મંજૂરી મર્યાદા') -> [] -> retrieve -> []
+  L4 Retrieval is NOT semantic: match_mode is 'unique-token set intersection (lexical, not semantic)'; no embeddings, no model, no synonym expansion were executed.
+  L5 Retrieval tokens are not money tokens: tokenize('INR 5000.00') -> ['00', '5000', 'inr'] - never feed these into parse_decimal; money parsing uses learner_tasks.parse_decimal/Decimal.

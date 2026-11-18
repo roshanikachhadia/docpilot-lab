@@ -1,0 +1,322 @@
+================================================================================
+D03-T04 - Compare manual tools with a model-bound interface
+Evidence date: 2026-11-16 (experiment date constant: 2026-11-11)
+Working dir: C:\docpilot-lab
+Python: C:\docpilot-lab\.venv\Scripts\python.exe (3.12.10)
+Console: PYTHONIOENCODING=utf-8 (all outputs below are actual captures)
+Files created: C:\docpilot-lab\aisuite_adapter.py (Recipe R11, verbatim)
+File changed : C:\docpilot-lab\tools.py (T04 section: LOOKUP_POLICY_SCHEMA,
+               PROVIDER_CALL_FORMAT_DOC, adapt_provider_call,
+               adapt_tool_result, LEGACY_MARKER, parse_legacy_marker)
+================================================================================
+
+STATUS LABELS USED IN THIS FILE (honesty rule):
+  inspected      - documentation/source read; nothing executed
+  mock-executed  - our own code ran in offline/mock mode
+  SDK-executed   - a package's real SDK ran (NOT the case anywhere today)
+  live-tested    - a live provider/network call ran (NOT the case today)
+  not-run        - intended but not executed; exact blocker recorded
+
+--------------------------------------------------------------------------------
+STEP 1 - JSON-schema-style description for lookup_policy (ACTUAL OUTPUT)
+--------------------------------------------------------------------------------
+Command:
+  python C:\Users\kachh\AppData\Local\Temp\opencode\t04_binding.py
+
+Actual output:
+  --- STEP 1 - LOOKUP_POLICY_SCHEMA (JSON-schema-style, advertised only) ---
+  {
+   "name": "lookup_policy",
+   "purpose": "Keyword-match a query against DocPilot's fictional policy fixture and return evidence objects (source id, source location, full text, validity dates, matched keywords). Read-only; keyword substring matching, NOT semantic retrieval.",
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "Non-empty search words, e.g. 'Approval Threshold'. Matched as lowercase substring tokens against policy text and ids."
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "additionalProperties": false
+   },
+   "permission_level": "read-only",
+   "authoritative_validation": "tools.lookup_policy + dispatcher TOOL_SPECS['lookup_policy'] - this schema is advertised, never trusted"
+  }
+
+Observation: the schema has name, purpose, an OBJECT argument schema,
+required ["query"], query typed "string". The card itself records that the
+REAL validator is the code (lookup_policy + dispatcher spec) - the schema
+is advertising for a caller, never the gate.
+
+--------------------------------------------------------------------------------
+STEP 2 - Provider/tool-binding reference (workbook R04-S1): stages
+--------------------------------------------------------------------------------
+Source: https://docs.langchain.com/oss/python/langchain/models
+        (fetched 2026-11-16 - docs page only; langchain NOT installed here)
+Status: INSPECTED (not executed)
+
+Conceptual stages identified from that reference (its tool-calling section
+and "Tool execution loop" example), mapped to THIS project:
+  1. advertise tools          - reference: model.bind_tools([tool]) sends
+                                name + description + argument schema.
+                                HERE: LOOKUP_POLICY_SCHEMA / contract cards
+                                would be the advertised set (3 tools).
+  2. receive proposed call    - reference: the model RESPONSE carries
+                                tool_calls [{'name','args','id'}...] - a
+                                REQUEST to execute, not an execution.
+                                HERE: a provider dict passed to
+                                adapt_provider_call (documented format).
+  3. validate and execute     - reference: tools_by_name lookup + tool.invoke
+                                (the doc stresses the app must execute).
+                                HERE: dispatch() envelope -> allowlist ->
+                                per-tool args -> registry-bound callable.
+  4. send tool-result message - reference: each ToolMessage carries the
+                                tool_call_id matching the original call.
+                                HERE: adapt_tool_result echoes the SAME
+                                call_reference; dispatch preserves
+                                tool_call_id.
+  5. request next response    - reference: invoke the model again with the
+                                appended results.
+                                HERE: not run (no model configured) - the
+                                scripted controller of T03 plays this turn
+                                structurally, but is NOT a model call.
+
+--------------------------------------------------------------------------------
+STEP 3 - adapt_provider_call: valid object + malformed payloads (ACTUAL)
+--------------------------------------------------------------------------------
+  --- STEP 3a - valid provider object -> internal envelope ---
+  {
+   "id": "prov-7",
+   "name": "lookup_policy",
+   "args": {
+    "query": "approval threshold"
+   }
+  }
+
+  --- STEP 3b - envelope -> dispatcher result ---
+  {
+   "tool_call_id": "prov-7",
+   "name": "lookup_policy",
+   "status": "ok",
+   "error_code": null,
+   "evidence_ids": [
+    "POL-APPROVAL-V1",
+    "POL-APPROVAL-V2"
+   ]
+  }
+
+  --- STEP 3c - result -> documented provider result message ---
+  {
+   "call_reference": "prov-7",
+   "tool": "lookup_policy",
+   "status": "ok",
+   "content": {
+    "status": "ok",
+    "query": "approval threshold",
+    "match_mode": "keyword matching (substring tokens) - NOT semantic retrieval",
+    "keywords": [ "approval", "threshold" ],
+    "evidence": [ ...two full evidence objects with source ids + texts,
+                   shown in full in the actual capture (identical to the
+                   T01 lookup_policy output for these keywords)... ],
+    "policies_checked": 4
+   },
+   "error_code": null
+  }
+
+  --- STEP 3d - MALFORMED argument payload (JSON text is broken) ---
+  ValueError: arguments is not valid JSON: Expecting value (position 10)
+
+  --- STEP 3e - MALFORMED argument payload (arguments is a number) ---
+  ValueError: arguments must be an object or a JSON-encoded object string, got int
+
+Honesty note: STEP 3c's "content.evidence" is condensed here with an
+explicit bracket note; every other block above is the verbatim capture.
+The two evidence objects are byte-identical to the T01 evidence output
+for "Approval Threshold" (same fixture, same keywords).
+
+Observation: one valid object flowed provider proposal -> envelope ->
+dispatcher (status ok, id preserved as tool_call_id) -> provider result
+message with the SAME call_reference. Two malformed payloads were
+rejected at the ADAPTER with precise ValueErrors (no traceback).
+
+--------------------------------------------------------------------------------
+BREAKIT - JSON string as 'args' where the dispatcher expects a dictionary
+--------------------------------------------------------------------------------
+  --- BREAKIT - JSON string passed as 'args' straight to dispatch
+      (adapter bypassed) -> dispatcher must reject ---
+  {
+   "tool_call_id": "break-1",
+   "name": "lookup_policy",
+   "status": "error",
+   "data": {
+    "message": "args must be a dict, got str"
+   },
+   "error_code": "invalid_arguments",
+   "retryable": false
+  }
+
+  --- BREAKIT - the same payload through the ADAPTER (which parses it
+      once) -> dict envelope ---
+  {
+   "id": "break-2",
+   "name": "lookup_policy",
+   "args": {
+    "query": "approval"
+   }
+  }
+
+Answer to breakIt: the ADAPTER boundary (adapt_provider_call) is the one
+and only place that parses provider JSON text into an object; the
+DISPATCHER validator (gate 1: "args must be a dict") rejects malformed or
+unparsed content if anyone bypasses the adapter. Two boundaries, two jobs:
+normalize shape once at the edge; never trust shape at the gate.
+
+--------------------------------------------------------------------------------
+STEP 6 - Why an allowed tool name proves nothing else
+--------------------------------------------------------------------------------
+A model proposing "lookup_policy" (an allowlisted name) does NOT show:
+  - its arguments are correct: the name is checked first, the ARGS only
+    by gate 3 - the model can send query=123 or a "path" field, which the
+    dispatcher rejects (D03-T02 tests 4-5 prove this against real calls);
+  - its evidence is trustworthy: lookup_policy returns keyword matches
+    from a fixture; validity (expired V1 vs current V2) and provenance
+    (ingest.verify_evidence) are separate checks the model does not run;
+  - its business action is authorized: every tool here is read-only and
+    no tool in the registry can approve, pay or write - authorization is
+    a permission decision outside the model's hands (ledger writes stay
+    behind explicit human approval, as the policy text itself says).
+Selection is intelligence; validation and permission are authority.
+
+--------------------------------------------------------------------------------
+STEP 7 - Legacy marker vs native structured envelope (ACTUAL OUTPUT)
+--------------------------------------------------------------------------------
+  --- STEP 7a - valid legacy marker -> envelope -> dispatch ---
+  {
+   "legacy_string": "CALL_TOOL:{\"name\": \"lookup_policy\", \"args\": {\"query\": \"evidence\"}}",
+   "envelope": {
+    "id": "legacy-41edac24",
+    "name": "lookup_policy",
+    "args": {
+     "query": "evidence"
+    }
+   },
+   "dispatcher_status": "ok",
+   "dispatcher_error": null
+  }
+
+  --- STEP 7b - NEGATIVE: missing prefix ---
+  ValueError: missing CALL_TOOL: prefix - refusing to guess (starts with '{"name": "lookup_policy", "arg')
+
+  --- STEP 7c - NEGATIVE: malformed JSON after prefix ---
+  ValueError: malformed JSON after prefix: Expecting ',' delimiter (position 25)
+
+  --- STEP 7d - NEGATIVE: payload without name/args ---
+  ValueError: legacy payload needs 'name' and 'args'
+
+  --- STEP 7e - NEGATIVE: unknown tool in legacy marker -> dispatcher rejects before execution ---
+  {
+   "tool_call_id": "legacy-48e1671f",
+   "name": "delete_all_files",
+   "status": "error",
+   "data": {
+    "message": "tool 'delete_all_files' is not in the allowlist (allowed: calculate_total, get_document, lookup_policy)"
+   },
+   "error_code": "unknown_tool",
+   "retryable": false
+  }
+
+Legacy vs native comparison:
+  - the legacy string needs EXTRA parsing steps (find prefix, strip ONLY
+    that prefix, json.loads, check name/args, build id); the native
+    envelope already has id/name/args fields and skips extraction entirely;
+  - NEITHER executes itself: 7a went through dispatch (status ok), 7e was
+    rejected by the allowlist - the marker and the native format meet the
+    SAME gates; parsing success never means permission;
+  - the legacy id is derived deterministically (sha1 of the raw text) so
+    the observation still correlates to its original proposal.
+  "CALL_TOOL:" is a bounded illustrative teaching format, not a claim
+  about any provider's historical syntax.
+
+--------------------------------------------------------------------------------
+STEP 8 - Recipe R11 offline run (ACTUAL)
+--------------------------------------------------------------------------------
+Command:
+  python C:\docpilot-lab\aisuite_adapter.py
+Environment observed before run:
+  DOCPILOT_AISUITE_LIVE   = None (unset -> mock path)
+  DOCPILOT_AISUITE_MODEL  = None (unset)
+  aisuite installed: False
+Actual output (exit code 0):
+  {'mode': 'mock', 'text': 'Receipt needs review.', 'usage': None}
+
+Provider-independent response fields: every branch of summarize() returns
+the SAME three keys - mode ("mock"/"live"), text, usage - so a caller can
+read the shape without knowing the provider. What normalization does NOT
+guarantee (R11 caution, honored here): identical outputs, feature parity,
+capability/safety/pricing equivalence, or timeout behavior. The live path
+(import aisuite) was NOT executed - the package is absent and no key or
+model is configured; enabling the live flag would fail at import, and no
+paid call is permitted in this lab anyway.
+
+--------------------------------------------------------------------------------
+STEP 4/5 - LangChain wrapper / bind_tools: NOT RUN (actual blocker)
+--------------------------------------------------------------------------------
+Command:
+  python -c "import langchain_core"
+Actual output:
+  ModuleNotFoundError: No module named 'langchain_core'
+
+Status: NOT RUN. Not installed in .venv (Python 3.12.10), and no model or
+API key is configured, so the @tool wrapper example, tool schema exposure
+through the framework, and bind_tools were NOT executed. bind_tools was
+NOT called on any invented object (per task rule).
+
+Schema comparison WITHOUT running the framework (label: inspected only):
+  Manual (LOOKUP_POLICY_SCHEMA, executed today): explicit JSON with
+    "required":["query"], "type":"string", "additionalProperties":false,
+    plus permission_level; validation enforced by our code at runtime.
+  Framework @tool (from inspected R17/R04-S1 docs, not run): schema is
+    DERIVED from the Python signature + docstring; the docs' printed
+    exposure shows name + description prose ("Input to this tool is a
+    comma-separated list..."); runtime checks depend on the wrapper and
+    the executing app. In the docs' own tool loop the executed tool still
+    receives whatever args the model produced - so advertised schema
+    never replaces runtime validation, in either world.
+
+--------------------------------------------------------------------------------
+STEP - Transfer: a second provider with a different call envelope
+--------------------------------------------------------------------------------
+Only ONE new adapter function would be written: <that provider's shape> ->
+{"id","name","args"} (like adapt_provider_call but for its field names),
+plus its result-message shape like adapt_tool_result. The three tools, the
+registry, TOOL_SPECS validation, dispatch, the controller loop and all
+stop conditions stay untouched - business logic never learns provider
+formatting. Normalization happens once at the adapter boundary (task
+fixHint), never scattered through tools.
+
+--------------------------------------------------------------------------------
+OBSERVATIONS + GATE STATUS
+--------------------------------------------------------------------------------
+Obs 1: Schema card created; "advertised, never trusted" recorded in it.
+Obs 2: Valid provider object -> envelope -> dispatch ok -> result message
+       with correlated call_reference (all ids preserved).
+Obs 3: Two malformed argument payloads rejected at the adapter with exact
+       ValueError messages; no stack traces.
+Obs 4: breakIt answered and EXECUTED both ways: dispatcher rejects a
+       JSON-string args; adapter parses it once when used properly.
+Obs 5: Legacy negatives (missing prefix / malformed JSON / missing
+       name+args) all ValueError; unknown tool rejected by allowlist.
+Obs 6: R11 mock output captured with environment facts (live unset,
+       aisuite absent); provider-independent fields = mode/text/usage.
+Obs 7: langchain-core absent -> wrapper/bind_tools honestly NOT RUN.
+
+Gate status: PASS (schema + adapter cases + legacy/native negatives +
+R11 mock run all executed and captured)
+Evidence status: adapter/dispatcher/legacy - mock-executed (plain Python);
+R17/R04-S1 docs - inspected; R11 - mock-executed offline;
+AI Suite SDK - not-run (package absent, live flag never set);
+LangChain wrapper/bind_tools - not-run (ModuleNotFoundError recorded);
+live provider/model - live-tested NEVER (no key, no paid calls).
+================================================================================

@@ -1,0 +1,154 @@
+================================================================================
+D02-T04 - Evidence and provenance
+Evidence date: 2026-11-16 (experiment date constant: 2026-11-11)
+Working dir: C:\docpilot-lab   PYTHONIOENCODING=utf-8
+================================================================================
+
+FIELD-EVIDENCE OBJECT (defined in ingest.py, built by extract_training_text)
+  {
+    "field":       "vendor" | "invoice_number" | "total",
+    "value":       normalized (trimmed, canonical) value,
+    "document_id": the document this evidence belongs to,
+    "locator":     { "kind": "char_span", "start": <int>, "end": <int>,
+                     "source_path": <actual path or None> },
+    "quote":       the EXACT source substring text[start:end]
+  }
+  - spans are observed character offsets, computed while parsing; no page
+    number exists anywhere in the object (the fixture declares "page": 1,
+    but we never rendered a page, so none is invented).
+  - three separate representations, none overwriting another:
+      value    = normalized field value
+      raw_values (result) = the untrimmed original after the colon
+      quote    = exact substring of the source text
+  - vendor / invoice_number: ONE object (the first span backs the kept
+    value; a conflicting repeat is an issue, not evidence).
+  - total: ONE object PER candidate - in the ambiguous case both candidates
+    stay provable (no winner is implied).
+  - absent field -> no evidence object (nothing fabricated to prove).
+
+VERIFY CONTRACT - ingest.verify_evidence(text, evidence, expected_document_id=None)
+  Returns a NEW list of problem codes; [] = VERIFIED. Non-empty = invalid,
+  and ingest.evidence_status() renders it visibly as "INVALID: <codes>".
+  Checks: required keys; quote occurs in text (changed digit ->
+  quote_not_found); observed span holds the quote
+  (locator_does_not_match_quote); document ids match when the caller
+  supplies the expected id (document_id_mismatch).
+
+  HONEST LIMIT (documented in the docstring): verification proves the quote
+  exists in the SOURCE TEXT we were given. If that text came from OCR or a
+  manual transcription, it may FAITHFULLY REPRODUCE A MISREAD of the
+  original image - e.g. a blurry "590.00" read as "598.00" would verify
+  perfectly against the OCR'd text while being wrong about the paper.
+  Verification = traceability to our source, NOT correctness of the read.
+
+--------------------------------------------------------------------------------
+COMMAND 1 - app.py review packet (D02-T04 display), actual output
+--------------------------------------------------------------------------------
+  cd C:\docpilot-lab
+  python app.py            (tail: the new D02-T04 section; exit code 0 -
+                            all Day 1 demos still run and assert first)
+
+  === D02-T04: review packet (value / locator / quote / issues) ===
+  document_id : doc-t04-demo
+  fields      : {"vendor": "Maple Stationery", "invoice_number": "INV-1001", "currency": "INR", "tax": "90.00", "total": "590.00", "lines": [{"description": "Notebook", "quantity": "2", "unit_price": "250.00"}]}
+
+  field            extracted value      source locator                               evidence quote         status
+  ----------------------------------------------------------------------------------------------------------------
+  vendor           Maple Stationery     char_span[8:24] @ (in-memory text)           Maple Stationery       verified
+  invoice_number   INV-1001             char_span[34:42] @ (in-memory text)          INV-1001               verified
+  total            590.00               char_span[103:109] @ (in-memory text)        590.00                 verified
+  no evidence : currency, tax, lines (values above are unverified by span evidence)
+
+  UNRESOLVED ISSUES: (none)
+
+  --- tampered evidence check (one digit changed by hand) ---
+  original : verified
+  tampered : INVALID: quote_not_found, locator_does_not_match_quote
+
+  Observations:
+  - the packet shows the four required things: extracted value, source
+    locator, evidence quote, unresolved issues
+  - fields without evidence are listed explicitly (currency, tax, lines
+    were not in the evidence spec - their lack of proof is visible)
+  - the fictional document is in memory, so source_path shows
+    "(in-memory text)" - a path is NOT invented for it
+  - invalid evidence is marked INVALID with its exact problems, visible
+
+--------------------------------------------------------------------------------
+COMMAND 2 - evidence for a real dev fixture (actual source path), actual output
+--------------------------------------------------------------------------------
+  python -c "import json, ingest; docs = ingest.load_development_documents(); r = ingest.extract_fixture_record(docs[0]); print(json.dumps(r['evidence'][0], ensure_ascii=False, indent=2)); print('verify ->', ingest.verify_evidence(r['source_text'], r['evidence'][0], 'dev-clean-001'))"
+
+  {
+    "field": "vendor",
+    "value": "Demo Stationery",
+    "document_id": "dev-clean-001",
+    "locator": {
+      "kind": "char_span",
+      "start": 8,
+      "end": 23,
+      "source_path": "C:\\docpilot-lab\\fixtures\\documents.json"
+    },
+    "quote": "Demo Stationery"
+  }
+  verify -> []
+
+  (extract_fixture_record fills the ACTUAL file path behind the fixture
+   text into every locator - no page number added.)
+
+--------------------------------------------------------------------------------
+COMMAND 3 - targeted tests, actual output
+--------------------------------------------------------------------------------
+  python -m unittest tests.test_day02 -v
+  -> Ran 22 tests in 0.007s / OK / python exit code: 0
+     (7 extraction + 8 schema + 7 provenance tests)
+
+  Provenance tests green (names as run):
+    test_evidence_for_vendor_invoice_number_and_total ....... ok
+    test_normalized_value_raw_and_quote_stay_separate ....... ok
+    test_changed_digit_invalidates_evidence ................. ok
+    test_mismatched_document_id_is_rejected ................. ok
+    test_ambiguous_total_keeps_two_provable_candidates ....... ok
+    test_fixture_evidence_carries_the_actual_source_path .... ok
+    test_missing_total_has_no_total_evidence ................ ok
+
+  Key assertions actually executed:
+  - every evidence object has EXACTLY the five documented keys
+  - text[start:end] == quote for every object (spans are observed)
+  - no "page" key exists in any locator
+  - changed digit 590.00 -> 598.00 gives problems
+    ["quote_not_found", "locator_does_not_match_quote"] and status
+    "INVALID: ..."
+  - document_id "doc-someone-else" vs expected "doc-t04-real" gives
+    ["document_id_mismatch"]; the same object with the matching id gives []
+  - ambiguous Total produces TWO evidence objects ("590.00", "610.00"),
+    each verifying clean against its own source
+  - an absent total produces NO total evidence (nothing fabricated)
+
+--------------------------------------------------------------------------------
+OBSERVATIONS
+--------------------------------------------------------------------------------
+1. Evidence is derived from spans recorded DURING parsing - nothing is
+   re-searched or remembered afterwards, so quote/locator/value cannot
+   drift apart.
+2. Invalidity is a first-class, visible state ("INVALID: ..."), not an
+   exception and not a silent drop.
+3. The OCR-fidelity limit matters for the CORD lane: our manual
+   transcription of train-ordinal-0002 could contain a faithful copy of a
+   human misread, and verify_evidence would still pass it against the
+   transcript. Independent source review stays required (adapter status
+   "needs_source_review" says exactly that).
+
+--------------------------------------------------------------------------------
+GATE STATUS - D02-T04
+--------------------------------------------------------------------------------
+Evidence object definition (5 keys) ....... PASS
+Evidence for vendor/invoice_number/total .. PASS (tests green)
+Normalized vs raw vs quote separated ...... PASS
+verify_evidence (quote + document id) ..... PASS
+Changed-digit test ....................... PASS (INVALID, visible)
+Mismatched-document-id test .............. PASS
+No invented page numbers .................. PASS (no page key anywhere)
+OCR misread documentation ................ PASS (docstring + this file)
+app.py review packet display ............. PASS (exit 0, output above)
+================================================================================

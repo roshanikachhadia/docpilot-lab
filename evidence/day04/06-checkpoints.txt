@@ -1,0 +1,188 @@
+================================================================================
+D04-T06 - Implement checkpoints and thread isolation
+Evidence date: 2026-11-17 (experiment date constant: 2026-11-11)
+Working dir: C:\docpilot-lab
+Python: C:\docpilot-lab\.venv\Scripts\python.exe (3.12.10)
+Console: PYTHONIOENCODING=utf-8 (all outputs below are actual captures)
+Files changed:
+  graph.py - snapshot_state() added (offline checkpoint)
+Snapshot saved (actual file, T06 step "save one actual snapshot"):
+  C:\docpilot-lab\evidence\day04\snapshot-dev-clean-001.json
+  (4789 bytes = the JSON text as measured at write time by the script's
+   len(text.encode("utf-8")). The file on disk is 5021 bytes because it
+   holds text + one trailing newline written in text mode on Windows,
+   where Python translates \n -> \r\n (4790 LF bytes + 231 CRLF bytes).
+   Verified byte-exact in the final check: disk ==
+   json.dumps(..., indent=1) + "\n" under CRLF translation, and the JSON
+   parses back to status=proposed/step_count=4/approved=False. Written
+   by the script below from the REAL final state of a run on
+   dev-clean-001 - not hand-written)
+Framework: langgraph 1.2.22 + langgraph-checkpoint 4.3.2 (installed
+           earlier today with user approval; offline, no keys)
+================================================================================
+
+--------------------------------------------------------------------------------
+STEP 1 - Recipe R12 inspected (LangGraph approval interrupt)
+--------------------------------------------------------------------------------
+R12 read from workbook_data.json before writing this task. Points relevant
+to T06 (the interrupt/approve part itself is Day 8, not today):
+  * compile(checkpointer=InMemorySaver()) - the checkpointer is attached
+    at COMPILE time, not at invoke time
+  * config = {"configurable": {"thread_id": "..."}} identifies WHICH run's
+    state get_state()/invoke() reads and continues - resuming without the
+    same thread_id starts a NEW run instead of continuing the old one
+  * "InMemorySaver survives only while this Python process exists.
+    Durable persistence and action idempotency are separate requirements."
+  * pre-interrupt work must be side-effect-free/idempotent (node restarts
+    on resume) - noted for the resume discussion below
+R12's caution also applies here: this is a local development demo, not an
+authenticated approval service.
+
+--------------------------------------------------------------------------------
+STEP 2 - Offline: snapshot_state (ACTUAL RUN)
+--------------------------------------------------------------------------------
+Command:
+  python C:\Users\kachh\AppData\Local\Temp\opencode\t06_checkpoints.py
+Output (snapshot section):
+  saved to: C:\docpilot-lab\evidence\day04\snapshot-dev-clean-001.json
+  json.dumps OK; bytes: 4789
+  snapshot_kind: docpilot_state_v1
+  keys: ['attempts_by_tool', 'deadline_seconds', 'document_id',
+         'emergency_stop', 'issues', 'max_steps', 'missing',
+         'observations', 'policy_evidence', 'proposal', 'question',
+         'record', 'request_id', 'review', 'searches_done',
+         'snapshot_kind', 'status', 'step_count']
+  status/step_count/attempts: proposed 4 {'get_document': 1}
+  document_id/record present: dev-clean-001 True
+  observations: 5
+  terminal output: proposal | approved flag: False
+  isolation: appending to the LIVE state after snapshotting does not
+             change the snapshot (deep copy via json round-trip) - OK
+  excluded on purpose: started_monotonic (process-local clock),
+                       trace_log (test-only)
+
+What snapshot_state does (graph.py):
+  * copies the resume-relevant fields only: identity (request_id,
+    document_id), verdict (status/missing/issues/emergency_stop),
+    progress (step_count/attempts_by_tool/max_steps/deadline_seconds),
+    evidence (record/observations/policy_evidence/searches_done) and
+    any terminal output (review/question/proposal)
+  * round-trips through json.dumps/loads: this BOTH proves
+    serializability (a non-JSON value would raise - schema violation)
+    AND deep-copies, so the snapshot shares no mutable object with the
+    live state (the isolation assertion above executed this)
+  * deliberately excludes started_monotonic - a monotonic reading is
+    meaningless in another process - and trace_log (test-only)
+
+Resume requirements (documented in the docstring, printed by the script):
+  1. the snapshot itself (identity + verdict + progress + evidence)
+  2. re-armed time: deadline_seconds from the snapshot, but
+     started_monotonic re-taken with time.monotonic() in the NEW process
+  3. the same code version - a snapshot stores DATA, not BEHAVIOUR
+  4. a human/decision source for whatever the snapshot lists as missing
+     (resume does not invent missing input)
+  5. framework path: thread id + checkpointer, restored automatically
+     by graph.invoke(..., config)
+
+--------------------------------------------------------------------------------
+STEP 3 - LangGraph: InMemorySaver + thread isolation (ACTUAL RUN)
+--------------------------------------------------------------------------------
+Implementation: a StateGraph with the SAME six node functions from
+graph.py (no logic duplication), compiled with checkpointer=
+InMemorySaver(); two invocations with different thread ids and different
+fictional documents.
+
+  learner-A invoke -> status: proposed | doc: dev-clean-001 | observations: 5
+  learner-A get_state -> values.status: proposed | values.document_id: dev-clean-001 | next: () (empty = run completed)
+  learner-B invoke -> status: needs_info | doc: dev-missing-currency-003 | observations: 5
+  learner-B get_state -> values.status: needs_info | values.document_id: dev-missing-currency-003 | next: ()
+  document ids seen in A's tool observations: {'dev-clean-001'}
+  document ids seen in B's tool observations: {'dev-missing-currency-003'}
+  request ids in A: ['req-t06-A']
+  request ids in B: ['req-t06-B']
+  PASS: document IDs and observations are fully separated per thread;
+        statuses differ per document.
+  checkpointer.list -> checkpoint entries: 12 | threads: ['learner-A', 'learner-B']
+
+Executed assertions (all passed, script exit 0):
+  * get_state(config_a).values.document_id == "dev-clean-001"
+  * get_state(config_b).values.document_id == "dev-missing-currency-003"
+    (the two are different, and neither run sees the other's id)
+  * the SET of document ids inside each thread's tool observations is a
+    singleton of that thread's own document - zero leakage either way
+  * request ids never cross threads (req-t06-B not in A, req-t06-A not in B)
+  * B.missing == ["currency"], A.missing == [] (document-specific detail
+    stays with its thread)
+  * statuses differ per document: A proposed, B needs_info
+  * checkpointer.list() contains entries for EXACTLY these two threads
+  * state_a.next == () - both runs completed; nothing half-applied
+
+Step 3 also verified the resume-relevant mechanics R12 calls out: the
+same thread_id + the same checkpointer are what make get_state() (and a
+future resume) read the SAME run - two different thread ids are two
+independent runs by construction.
+
+--------------------------------------------------------------------------------
+STEP 4 - InMemorySaver limitation (recorded, per workbook)
+--------------------------------------------------------------------------------
+LIMITATION: InMemorySaver is PROCESS-LOCAL - every entry lives in this
+Python process's memory. It vanishes on exit, is invisible to other
+processes/machines, and offers no durability, encryption or audit
+guarantees. It is a development/test checkpointer, NOT a production
+database (a production system would swap in a durable saver such as a
+SQL-backed checkpointer without changing the graph).
+This matches R12's own troubleshooting note ("InMemorySaver survives
+only while this Python process exists").
+
+--------------------------------------------------------------------------------
+STEP 5 - Four artifacts that are often confused (workbook requirement)
+--------------------------------------------------------------------------------
+checkpoint           : machine state of ONE workflow run at a point in
+                       time (this DocState + which node is next), keyed
+                       by thread_id; used to RESUME. Example:
+                       graph_cp.get_state(config_a).values.
+conversation history : the human/model message transcript of a chat,
+                       kept for context continuity; ordered turns, no
+                       workflow semantics - it cannot tell you which
+                       node runs next.
+curated lesson memory: distilled, reviewed knowledge a system keeps to
+                       improve later runs (e.g. ranked chunks, rules
+                       learned); not tied to one run, may outlive all
+                       runs, and is edited by a human/pipeline - not an
+                       automatic by-product of execution.
+approval audit record: WHO approved WHAT, WHEN, with which evidence - an
+                       append-only accountability log (Day 2's
+                       ledger/audit tables play this role). Never
+                       rewritten, never used to resume, and a checkpoint
+                       must never be mistaken for one: checkpoints are
+                       mutable run state, audit records are immutable
+                       history.
+Rule of thumb captured here: a checkpoint answers "where was this run?",
+an audit record answers "who decided what, and may it be undone?"
+(neither substitutes for the other; a resumed run may produce a NEW
+audit entry, it never rewrites an old one).
+
+--------------------------------------------------------------------------------
+OBSERVATIONS + GATE STATUS
+--------------------------------------------------------------------------------
+Obs 1: snapshot_state produces a JSON-serializable deep copy; a real
+       snapshot file (snapshot-dev-clean-001.json) was saved from an
+       actual run; post-snapshot mutation of the live state does not
+       affect it (assertion executed).
+Obs 2: Resume requirements documented: snapshot data, re-armed monotonic
+       clock, same code version, a source for missing input, and (for
+       the framework) thread id + checkpointer.
+Obs 3: InMemorySaver executed for REAL (langgraph 1.2.22):
+       get_state() inspected for learner-A; second thread learner-B with
+       a different document; document ids and observations verified
+       SEPARATE (12 checkpoint entries across exactly 2 threads).
+Obs 4: InMemorySaver's process-local limitation recorded; the four
+       artifacts (checkpoint / conversation history / curated lesson
+       memory / approval audit record) distinguished.
+
+Gate status: PASS (offline snapshot + framework thread-isolation test
+both executed with assertions; recipe R12 inspected first)
+Evidence status: SDK-EXECUTED for the framework part (langgraph 1.2.22,
+InMemorySaver, offline local fixtures); plain Python for snapshot_state;
+no live model, no provider, no API key, no holdout data.
+================================================================================

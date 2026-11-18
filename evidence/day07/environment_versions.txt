@@ -1,0 +1,60 @@
+D07-T06 - environment versions (observed, not assumed)
+============================================================
+probe date: 2026-11-18 (session date; fixture as-of date remains 2026-11-11)
+python: 3.12.10 (CPython)
+executable: C:\docpilot-lab\.venv\Scripts\python.exe
+
+IMPORT PROBES (exact observed errors):
+  autogen: FAIL - ModuleNotFoundError: No module named 'autogen'
+  autogen_core: FAIL - ModuleNotFoundError: No module named 'autogen_core'
+  autogen_agentchat: FAIL - ModuleNotFoundError: No module named 'autogen_agentchat'
+  autogen_ext: FAIL - ModuleNotFoundError: No module named 'autogen_ext'
+  google.genai: FAIL - ModuleNotFoundError: No module named 'google'
+  google.generativeai: FAIL - ModuleNotFoundError: No module named 'google'
+  openai: FAIL - ModuleNotFoundError: No module named 'openai'
+  anthropic: FAIL - ModuleNotFoundError: No module named 'anthropic'
+  aisuite: FAIL - ModuleNotFoundError: No module named 'aisuite'
+
+DISTRIBUTION PROBES (importlib.metadata):
+  autogen: NOT installed
+  autogen-core: NOT installed
+  autogen-agentchat: NOT installed
+  autogen-ext: NOT installed
+  pyautogen: NOT installed
+  google-genai: NOT installed
+  google-generativeai: NOT installed
+  openai: NOT installed
+  anthropic: NOT installed
+  aisuite: NOT installed
+  langgraph: installed 1.2.22
+  langchain-core: installed 1.8.1
+
+CREDENTIAL ENV VARS (presence booleans only; values are never read):
+  GEMINI_API_KEY: absent
+  GOOGLE_API_KEY: absent
+  GENAI_API_KEY: absent
+  OPENAI_API_KEY: absent
+  ANTHROPIC_API_KEY: absent
+  DOCPILOT_GEMINI_MODEL: absent
+  DOCPILOT_LIVE: absent
+  DOCPILOT_AISUITE_LIVE: absent
+
+COURSE RECIPES INSPECTED (from the workbook JSON):
+  R09 - AutoGen handoff (day 7)
+      step: Use the AgentChat environment from R08. Save as autogen_handoff.py.
+      step: Run it and identify the HandoffMessage from router to reviewer.
+      step: Break the target name or remove a replay response; explain the failure using the trace.
+      step: Compare against R08 using the same task. For a real provider, first test tool-calling support and prevent unintended parallel handoffs; do not infer those capabilities from this replay.
+      code imports: ['import asyncio', 'from autogen_core import FunctionCall', 'from autogen_core.models import CreateResult, RequestUsage', 'from autogen_agentchat.agents import AssistantAgent', 'from autogen_agentchat.conditions import MaxMessageTermination, TextMentionTermination', 'from autogen_agentchat.teams import Swarm', 'from autogen_ext.models.replay import ReplayChatCompletionClient']
+  R10 - Gemini provider adapter (day 7)
+      step: Save as provider_adapter.py and run it without setting DOCPILOT_LIVE. No package or key is needed for the mock path.
+      step: Optional only: install openai in a separate environment; set GEMINI_API_KEY securely and set DOCPILOT_GEMINI_MODEL to a currently available model from your provider account.
+      step: Set DOCPILOT_LIVE=1 only after approving the provider's data policy and a small spending limit. Use the fictional text in this recipe, never private documents.
+      step: Run once and record the real provider/model, latency, response, usage when available, and errors. Passing text chat does not establish tool calling, vision, JSON-schema, or AutoGen compatibility.
+      code imports: ['import os', 'from typing import Protocol', 'from openai import OpenAI']
+
+WHAT THIS MEANS FOR THE DAY 7 LIVE OPTION:
+  - no AutoGen distribution and no AutoGen module is importable, so R09's handoff replay cannot run here without installing new packages (Day 1 rule: ask before adding packages - not requested, not installed).
+  - no google-genai / google-generativeai / openai module is importable, so R10's Gemini adapter (which routes through the OpenAI-compatible endpoint using the openai package) cannot run here either.
+  - no credential env var is present, so even if the SDKs existed there is no key to use; keys were never requested, never read and never written anywhere.
+  - therefore: offline simulation EXECUTED (fixture adapter loop), live chat NOT RUN - exact blocker: dependencies not installed AND credentials absent. No package was installed and no new credential was created (no paid install).

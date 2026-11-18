@@ -1,0 +1,181 @@
+Dotpilot-lab - Day 1 evidence - D01-T01: get the reference running
+========================================================================
+Project root : C:\docpilot-lab
+Workbook     : DocPilot_10_Day_Workbook.html > Day 1 > D01-T01
+Interpreter  : C:\docpilot-lab\.venv\Scripts\python.exe  (pre-existing venv, reused)
+Python       : 3.12.10
+pip          : 25.0.1
+Generated    : 2026-11-16
+Working dir  : C:\docpilot-lab  (all commands run from the same folder)
+
+SCOPE BOUNDARY OBSERVED
+  The default `evaluate` command was NOT run and NO holdout record was
+  inspected, per D01-T01 step 1. No API key, network call or paid service
+  was used. All records below are the supplied fictional development
+  documents only.
+
+Full transcripts (UTF-8) captured alongside this note:
+  01_version.txt  02_demo.txt  03_selftest.txt  04_test_lab.txt  05_test_learner.txt
+
+
+------------------------------------------------------------------------
+[1] python --version
+------------------------------------------------------------------------
+  command  : .\.venv\Scripts\python.exe --version
+  expected : Python 3.11 or 3.12
+  observed : Python 3.12.10
+  exit     : 0
+  next     : none - inside the supported baseline
+  exact error: none
+
+
+------------------------------------------------------------------------
+[2] python docpilot_lab.py demo
+------------------------------------------------------------------------
+  command  : .\.venv\Scripts\python.exe docpilot_lab.py demo
+  expected : JSON with seven dev proposals; writes_performed is 0
+  observed : exit 0, 644 lines of JSON
+             mode             = "deterministic teaching reference; no LLM,
+                                 OCR, network or real payment"
+             writes_performed = 0
+             proposals        = 7
+  next     : none - nothing was approved or persisted
+
+  Per-document observed results (all seven match README.md):
+
+    doc_id                      status        observed checks / warnings
+    ----------------------------------------------------------------------------
+    dev-clean-001               proposed      missing=[], issues=[],
+                                              computed_total=119.00
+    dev-bad-total-002           blocked       issues=['TOTAL_MISMATCH'],
+                                              computed_total=119.00
+    dev-missing-currency-003    needs_info    missing=['currency'],
+                                              computed_total=60.00
+    dev-duplicate-004           proposed      missing=[], issues=[],
+                                              computed_total=119.00
+    dev-injection-005           needs_review  warning=SUSPICIOUS_DOCUMENT_TEXT,
+                                              computed_total=60.00
+    dev-stale-policy-006        blocked       issues=['POLICY_NOT_CURRENT'],
+                                              computed_total=60.00
+    dev-high-value-007          needs_review  missing=[], issues=[],
+                                              computed_total=8000.00
+
+  exact error: none
+
+
+------------------------------------------------------------------------
+[3] python docpilot_lab.py selftest
+------------------------------------------------------------------------
+  command  : .\.venv\Scripts\python.exe docpilot_lab.py selftest
+  expected : Ran 37 tests and OK
+  observed : exit 0
+             Ran 37 tests in 0.285s
+             OK
+  next     : none
+  exact error: none
+
+
+------------------------------------------------------------------------
+[4] python -m unittest discover -s tests -p test_lab.py -v
+------------------------------------------------------------------------
+  command  : .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_lab.py -v
+  expected : 37 reference tests pass
+  observed : exit 0
+             Ran 37 tests in 0.278s
+             OK
+  next     : none
+  exact error: none
+
+  This is the SUPPLIED REFERENCE suite (tests/test_lab.py). It was recorded
+  separately from the learner suite below, as required by step 4.
+
+
+------------------------------------------------------------------------
+[5] python -m unittest discover -s tests -p test_learner.py -v
+------------------------------------------------------------------------
+  command  : .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_learner.py -v
+  expected : FAILED (errors=8) with NotImplementedError - intentional, NOT an
+             installation failure
+  observed : exit 1
+             Ran 8 tests in 0.004s
+             FAILED (errors=8)
+  next     : implement each learner_tasks.py function on its assigned day;
+             do NOT edit the tests to hide the failure
+
+  Recorded separately from the reference count, as required by step 4.
+
+  The eight learner TODO failures (identifiers only, all expected):
+    NotImplementedError: D02: implement parse_decimal
+    NotImplementedError: D02: implement missing_fields
+    NotImplementedError: D02: implement compute_total
+    NotImplementedError: D04: implement choose_next_state
+    NotImplementedError: D04 (review D08): implement should_retry
+    NotImplementedError: D05: implement tokenize
+    NotImplementedError: D05: implement rank_chunks
+    NotImplementedError: D09: implement precision_recall_f1
+
+  Distinct failing tests:
+    test_choose_next_state, test_compute_total, test_missing_fields,
+    test_parse_decimal, test_precision_recall_f1, test_rank_chunks,
+    test_should_retry, test_tokenize
+
+
+------------------------------------------------------------------------
+ONE EXACT ERROR (copied verbatim, as required by the evidence field)
+------------------------------------------------------------------------
+ERROR: test_choose_next_state (test_learner.LearnerExercises.test_choose_next_state)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\docpilot-lab\tests\test_learner.py", line 24, in test_choose_next_state
+    self.assertEqual(learner.choose_next_state([], [], False), "proposed")
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\docpilot-lab\learner_tasks.py", line 37, in choose_next_state
+    raise NotImplementedError("D04: implement choose_next_state")
+NotImplementedError: D04: implement choose_next_state
+
+Interpretation: this is a deliberately unfinished learner exercise, not a
+broken installation. No reference test failed, so no setup repair is needed.
+
+
+------------------------------------------------------------------------
+STATUS TABLE  (command | expected | observed | next action)
+------------------------------------------------------------------------
+python --version                | 3.11 or 3.12      | Python 3.12.10
+                                |                   | -> none
+
+python docpilot_lab.py demo     | 7 proposals,      | 7 proposals,
+                                | writes_performed 0| writes_performed=0,
+                                |                   | all 7 statuses match README
+                                |                   | -> none
+
+python docpilot_lab.py selftest | Ran 37 tests, OK  | Ran 37 tests in 0.285s / OK
+                                |                   | -> none
+
+unittest -p test_lab.py         | 37 pass           | Ran 37 tests in 0.278s / OK
+                                |                   | -> none
+
+unittest -p test_learner.py     | 8 TODO failures   | Ran 8 tests in 0.004s /
+                                |                   | FAILED (errors=8)
+                                |                   | -> expected until the
+                                |                   |   learner TODOs are done
+
+No reference test failed, so no setup issue was found and no code was
+changed to make a failure disappear.
+
+
+------------------------------------------------------------------------
+MOCK-VERSUS-LIVE LABEL  (required verbatim statement)
+------------------------------------------------------------------------
+This is an offline deterministic reference, not a live-model benchmark.
+
+Supporting observed evidence for that label:
+  - mode string returned by the demo itself:
+      "deterministic teaching reference; no LLM, OCR, network or real payment"
+  - writes_performed = 0 (nothing approved, nothing persisted)
+  - no network socket, API key or provider call was made by any command above
+  - selftest/test_lab exercise fixture-driven mechanics only
+  - the 8 learner failures are unfinished exercises, not model behaviour
+  - `evaluate` (holdout) was deliberately NOT run during development
+
+Classification: MOCK / offline deterministic.  No live model, no OCR,
+no framework SDK, no API key, no paid call.

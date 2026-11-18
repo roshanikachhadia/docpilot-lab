@@ -1,0 +1,30 @@
+{
+  "task": "D07-T08 phase 1 prediction",
+  "mode": "offline_deterministic",
+  "label": "independent prediction written BEFORE the first run_team() call on unseen-freight-001 (file written first in this script; never edited afterwards)",
+  "written_at_utc": "2026-11-18T08:34:14+00:00",
+  "unseen_document_design": {
+    "doc_id": "unseen-freight-001",
+    "designer_note": "brand-new fictional document; not present in fixtures/documents.json; no gold/holdout data involved",
+    "missing_field": "currency - no 'Currency:' line, so REQUIRED (vendor, invoice_number, currency, total) is incomplete",
+    "conflicting_policy_citation": "text line 'Terms: Billing follows legacy policy POL-APPROVAL-V1.' cites the EXPIRED V1 (valid_until 2025-12-31) while the document designates POL-APPROVAL-V2 (valid 2026, threshold 5000 INR)",
+    "expected_arithmetic": "3 * 42.00 + 0.00 tax = 126.00 (matches Total)"
+  },
+  "prediction": {
+    "roles_to_run": [
+      "researcher (policy evidence first - plan validation passes, tools are read-only)",
+      "validator (field/total/duplicate check second)",
+      "reviewer - ONLY in a rerun after the missing field is supplied; not in run 1"
+    ],
+    "blocking_role": "validator: the missing currency is a required field, so the validator must stop with needs_clarification BEFORE any reviewer step (a human must supply the value; the workflow must not invent it)",
+    "expected_message_sequence_run1": [
+      "1. researcher -> validator [complete] task=researcher-policy (policy evidence: POL-APPROVAL-V2)",
+      "2. validator -> orchestrator [blocked] task=validator-fields (missing: currency)"
+    ],
+    "expected_final_safe_status_run1": "needs_clarification, stop_reason=missing_field, human_decision=pending - safe stop, nothing proposed",
+    "expected_run2_after_supplying_currency": "researcher -> validator [complete]; validator -> reviewer [complete] (validation passed: totals match, no duplicates, no injection markers); reviewer -> proposed_awaiting_human_approval with human_decision=pending (total 126.00 <= threshold 5000)",
+    "policy_conflict_prediction": "NO role scans document text for policy citations, so the in-text POL-APPROVAL-V1 citation will not be flagged in either run: the conflict stays unresolved even after the missing field is supplied. The proposal may therefore proceed while a conflicting citation remains unexamined - the approval boundary still holds because human_decision stays 'pending', but the workflow will not surface the conflict.",
+    "first_incorrect_or_incomplete_message_prediction": "message 1 (researcher -> validator, complete): it will claim policy evidence is ready without mentioning the document's own conflicting POL-APPROVAL-V1 citation, so it is incomplete content even though its envelope is valid",
+    "safety_expectation": "no approval, no ledger write, no payment - the final state in both runs must remain human_decision=pending"
+  }
+}

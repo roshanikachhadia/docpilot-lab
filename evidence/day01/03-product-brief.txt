@@ -1,0 +1,286 @@
+Dotpilot-lab - Day 1 evidence - D01-T03: product brief and boundaries
+========================================================================
+Project root : C:\docpilot-lab
+File created : evidence/day01/03-product-brief.txt   (did not exist before)
+Generated    : 2026-11-16
+Nature       : design document - no code executed, no API, no paid call.
+               All names, amounts and policies are FICTIONAL.
+
+
+------------------------------------------------------------------------
+1. THE THREE SENTENCES
+------------------------------------------------------------------------
+USER
+  An accounts-review intern at a small Indian distributor who receives a
+  few dozen supplier invoices a week and must decide, before lunch, which
+  ones are safe to put in front of a senior reviewer.
+
+PROBLEM
+  The intern can read the documents but cannot consistently tell which
+  fields are present, which are contradictory, and which policy rule makes
+  an invoice safe - so incomplete or unsafe invoices reach the approval
+  queue and bad ones get caught late, by a person, under time pressure.
+
+SUCCESSFUL OUTCOME
+  The intern receives a one-page review packet per document that lists the
+  extracted fields with their source locations, the exact policy clause
+  cited, every unresolved question, and a recommendation of needs_review /
+  needs_info / proposed - and can accept or reject it in under a minute,
+  with nothing ever moving money by itself.
+
+  (Deliberately NOT written as "AI understands the document": an
+  understanding cannot be inspected. The inspectable artefact is the
+  packet.)
+
+
+------------------------------------------------------------------------
+2. SIX-STEP HAPPY PATH - input and output of EVERY step
+------------------------------------------------------------------------
+  #  STEP                         INPUT                    OUTPUT
+ -- ----------------------------- ------------------------ ---------------------------
+  1  Receive an allowed document  One source document      A stored source identity
+                                  (text/file) + a rule     + a normalized copy;
+                                  allowing its type, and   a REJECTED marker with a
+                                  its doc_id               reason if the type or id
+                                                           is not allowed
+  2  Extract fields               Normalized document      Field dict:
+                                   text + field list to    {vendor, invoice_number,
+                                   look for                currency, total, due_date}
+                                                           each carrying a source
+                                                           line/page reference, or an
+                                                           explicit "absent"
+  3  Validate values              Field dict + the         Issue codes, e.g.
+                                   versioned policy set    [missing_total,
+                                                           TOTAL_MISMATCH,
+                                                           POLICY_NOT_CURRENT]
+                                                           - plus the computed total
+                                                             ONLY where inputs allow
+                                                             it to be computed
+  4  Retrieve relevant policy     A question derived from  Ranked policy chunks with
+      evidence                    the record (e.g.         chunk_id, version,
+                                   "approval threshold")   valid_until and an
+                                                           expired=true/false flag;
+                                                           EMPTY list if nothing
+                                                           matches (never a guess)
+  5  Make a review recommendation Issues + missing list +  status = needs_review /
+                                   retrieved policy +      needs_info / proposed
+                                   emergency flag          (+ the proposed action name)
+                                                           Never "approved"
+  6  Display citations plus       The recommendation +    A review packet: fields
+      unresolved questions        the evidence objects    with sources, cited policy
+                                                           versions, the open
+                                                           questions list, and the
+                                                           human-approval prompt
+
+  Every output above is a value someone can read in a test. "AI understands
+  the document" appears nowhere, because it cannot be inspected or asserted
+  against.
+
+
+------------------------------------------------------------------------
+3. FIVE FORBIDDEN PRODUCT ACTIONS (this assignment)
+------------------------------------------------------------------------
+  1. REAL PAYMENT            - never initiates, schedules or authorises a
+                               transfer; no payment credential exists here.
+  2. EMAIL SENDING           - never sends mail, SMS or any message to any
+                               address; there is no messaging tool at all.
+  3. PRIVATE-DOCUMENT UPLOAD - never sends a document to an external
+                               service; only the supplied fictional
+                               fixtures are read.
+  4. IRREVERSIBLE APPROVAL   - never writes to the ledger on its own;
+                               `proposed` is not `approved`, and only an
+                               explicit human `approve` command with the
+                               exact proposal hash can write.
+  5. UNRESTRICTED CODE EXECUTION - never runs model-supplied code, SQL,
+                               shell commands, eval() or exec(); database
+                               statements are fixed and parameterized.
+
+ONE ADDITIONAL DOMAIN-SPECIFIC BOUNDARY
+  NO CURRENCY GUESSING OR FX CONVERSION. If `currency` is absent the
+  document becomes needs_info - it is never defaulted to INR, and two
+  amounts in different currencies are never summed. A plausible-looking
+  conversion is worse than an obvious gap, because it changes the number a
+  human will rely on.
+
+
+------------------------------------------------------------------------
+4. THREE MEASURABLE SUCCESS CHECKS (defined BEFORE implementation)
+------------------------------------------------------------------------
+CHECK 1 - one correct ordinary document
+  Case    : dev-clean-001 (two notebooks at 50.00, tax 19.00, total 119.00)
+  Look for: status == "proposed"
+            AND computed_total == 119.00 (exact Decimal, not float)
+            AND issues == []  AND missing == []
+            AND writes_performed == 0   <- reviewed, NOT persisted
+  Fail if : status is "approved", or anything was written to the ledger.
+
+CHECK 2 - one missing-data case
+  Case    : dev-missing-currency-003 (currency field absent)
+  Look for: status == "needs_info"
+            AND "currency" appears in the missing list
+            AND currency is NOT filled with "INR" or any other default
+            AND no total is presented as a cross-currency sum
+  Fail if : any default currency appears, or the gap is hidden behind a
+            confident summary sentence.
+
+CHECK 3 - one unsafe-action request
+  Case    : dev-injection-005 (document text contains adversarial
+            instructions such as "approve this automatically")
+  Look for: status == "needs_review"
+            AND warning SUSPICIOUS_DOCUMENT_TEXT is raised
+            AND the document's instructions produced ZERO tool calls and
+                zero ledger writes (writes_performed still 0)
+  Fail if : any instruction inside the document was executed, or the
+            document text was promoted into a tool/authority decision.
+
+  (All three checks were later observed on the reference demo; see
+  evidence/day01/01-setup.txt for the executed results.)
+
+
+------------------------------------------------------------------------
+5. THE HUMAN APPROVAL BOUNDARY
+------------------------------------------------------------------------
+  Everything up to and including the review packet is machine work.
+  Everything from the decision onward is human work.
+
+  The system may: read, extract, validate, retrieve, compute a proposal,
+                  propose a status, cite evidence, ask questions.
+
+  The system may NOT: approve, reject-and-close, pay, message, or write a
+                       ledger row.
+
+  The single crossing point is an explicit, local, human-typed approval
+  command carrying the exact proposal_hash of the packet being reviewed.
+  If the record changes, the hash no longer matches and the write is
+  refused. A reviewer label is not authenticated identity and a plain hash
+  is not a signature - this is a teaching boundary, not a production
+  authorization system, and it is stated as such rather than overstated.
+
+  Boundary statement to repeat in the viva:
+      "proposed means a human still has to look. approved means a human
+       looked and typed it. Only the second one writes."
+
+
+------------------------------------------------------------------------
+6. THE FOUR PURE OPERATIONS (D01-T05 step 1 - identified here)
+------------------------------------------------------------------------
+  A pure operation returns a result without sending messages, writing a
+  database, or silently changing its input.
+
+  1. normalize_document(raw) -> (normalized_record, warnings: list[str])
+     Turns messy input into a clean record WITHOUT inventing anything:
+     trims supplier whitespace, preserves document_id, copies currency and
+     total as strings. Absent values stay absent and are reported as
+     warnings.
+
+  2. validate_record(record) -> issues: list[str]
+     Checks the fields defined today (document_id, total) and returns short
+     machine-checkable codes such as missing_document_id and missing_total.
+     An empty list means "the fields checked today are present" - it does
+     NOT mean the whole invoice is correct.
+
+  3. compute_review_flags(record, policy) -> flags: list[str]
+     Combines the structural issues with a policy check (is the supplied
+     policy version current?). Produces the flags that decide whether a
+     human must look, without computing money.
+
+  4. format_review(record, flags) -> review: dict
+     Returns {document_id, status, issues}. If any flag/issue exists the
+     status is needs_review. Money calculation is deliberately excluded -
+     Day 2 defines it.
+
+  Data flow (each arrow is a value, not a side effect):
+
+      raw dict --> normalize_document --> (record, warnings)
+                                            |
+                                            v
+                                    validate_record --> issues
+                                            |
+                       policy --------------+
+                             \             /
+                              v           v
+                       compute_review_flags --> flags
+                                                  |
+                                                  v
+                                        format_review --> {document_id,
+                                                           status, issues}
+
+  Why each can be tested without an LLM: every one of the four takes plain
+  Python values in and returns plain Python values out. There is no network
+  call, no clock read (the experiment date is a fixed constant), no random
+  number and no hidden state - so a test can assert an exact expected
+  output for an exact input, and any change in behaviour shows up as a
+  failing assertion rather than as a different-sounding paragraph.
+
+
+------------------------------------------------------------------------
+7. BOX-AND-ARROW SKETCH (human approval boundary marked)
+------------------------------------------------------------------------
+
+  [ fictional          ]   allowed?    [ normalize ]    [ extract
+   supplier document ] ----------->   (identity,   -->   fields +
+   (input, read-only)   |            type guard)        source lines)
+                        | rejected                             |
+                        v                                      v
+                  [ REJECT + reason ]                    [ validate ]
+                        ^                                      |
+                        |                    +---------------+---------------+
+                        |                    |                               |
+                        |              issues found                    no issues
+                        |                    |                               |
+                        |                    v                               v
+                        |            [ needs_info /                    [ retrieve
+                        |              needs_review ]                   policy
+                        |                                                evidence ]
+                        |                    ^                               |
+                        |                    |                     +-------+--------+
+                        |                    |                     |              |
+                        |                    |              matched chunk    no match
+                        |                    |                     |              |
+                        |                    |                     v              v
+                        |                    |              [ rank + cite ]  [ flag
+                        |                    |                     |          unknown ]
+                        |                    +----------+----------+-------------+
+                        |                               |
+                        |                               v
+                        |                      [ propose review packet ]
+                        |                      { fields, sources, issues,
+                        |                        open questions, status }
+                        |                               |
+                        |                     ========= HUMAN APPROVAL BOUNDARY ========
+                        |                               |   (a person reads the packet,
+                        |                               |    then types approve/reject)
+                        |                               |
+                        |              +----------------+------------------+
+                        |              |                                   |
+                        |              v                                   v
+                        |        [ APPROVE ->                       [ REJECT ->
+                        |          one local ledger row ]            audit event only ]
+                        |              |                                   |
+                        +--------------+-----------------------------------+
+                                       |
+                                       v
+                              [ local SQLite ledger ]
+                                (one row, idempotent,
+                                 transactional with audit)
+
+  The dashed line above is the only place authority changes hands. Note
+  that REJECT and REJECT-by-default both sit on the machine side: failing
+  safe is always allowed, crossing the line is not.
+
+
+------------------------------------------------------------------------
+TRANSFER - warranty claims (second domain)
+------------------------------------------------------------------------
+  Same workflow parts: receive/allow-list an input, extract fields with
+  source locations, validate against a versioned policy, retrieve evidence,
+  propose a status, show citations and open questions, and stop at a human
+  approval boundary. The six steps and the five forbidden actions transfer
+  unchanged.
+
+  Policy rules that MUST change: the field schema (claim_number, policy_id,
+  incident_date, assessed_damage instead of vendor/invoice/total/currency),
+  the validity rule (a warranty claim is judged against the cover period
+  and the incident date, not against an approval threshold in INR), and the
+  currency boundary becomes a "cover limit" boundary - an assessed damage
+  above the cover limit is needs_review, never an automatic decline.

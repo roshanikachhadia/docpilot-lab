@@ -1,0 +1,79 @@
+{
+  "task": "D07 final verification",
+  "mode": "offline_deterministic",
+  "checks": [
+    {
+      "name": "01_day07_targeted_tests",
+      "passed": true,
+      "detail": "Ran 62 tests -> OK (expected 62, OK)"
+    },
+    {
+      "name": "02_full_suite_200_only_d09_error",
+      "passed": true,
+      "detail": "Ran 200 tests, failing lines=[('ERROR', 'test_precision_recall_f1 (test_learner.LearnerExercises.test_precision_recall_f1)')] (expected 200 with exactly the known D09 error)"
+    },
+    {
+      "name": "03_learner_tests_baseline",
+      "passed": true,
+      "detail": "Ran 8 tests, failing lines=[('ERROR', 'test_precision_recall_f1 (tests.test_learner.LearnerExercises.test_precision_recall_f1)')] (expected 8 with only the D09 precision_recall_f1 error)"
+    },
+    {
+      "name": "04_day01_to_day06_still_green",
+      "passed": true,
+      "detail": "Ran 130 tests across 5 modules, failing=none (expected 130, all OK)"
+    },
+    {
+      "name": "05_valid_plan_accepted_invalid_rejected_pre_execution",
+      "passed": true,
+      "detail": "valid=4 steps; codes={'send_payment': 'UNAUTHORIZED_TOOL', 'missing_dep': 'MISSING_DEPENDENCY', 'cycle': 'DEPENDENCY_CYCLE'}; dispatch calls during validation=0; evidence proof=0; all 6 codes in plans.json=True"
+    },
+    {
+      "name": "06_malformed_and_cross_run_messages_blocked",
+      "passed": true,
+      "detail": "outcomes={'missing_document_id': 'MISSING_DOCUMENT_ID', 'unknown_role': 'UNKNOWN_ROLE', 'malformed_envelope': 'INVALID_MESSAGE', 'cross_run_evidence': 'CROSS_RUN_EVIDENCE', 'reviewer_pending_handoff': 'UNVALIDATED_HANDOFF'}"
+    },
+    {
+      "name": "07_reviewer_requires_both_specialist_results",
+      "passed": true,
+      "detail": "empty=(False, ['researcher_policy_result', 'validator_result']), researcher_only=(False, ['validator_result']), both=(True, []), failed_researcher=(False, ['researcher_policy_result', 'validator_result'])"
+    },
+    {
+      "name": "08_failed_validation_not_overridable_by_majority",
+      "passed": true,
+      "detail": "2-to-1 majority + failed validation -> decision='block_for_human_review', unresolved=[{'kind': 'validation_failure', 'finding_ids': ['v1'], 'source_ids': ['TOTAL_MISMATCH'], 'timestamps': ['2026-11-11T10:00:00Z']}, {'kind': 'policy_conflict', 'policy_ids': ['POL-A', 'POL-B'], 'finding_ids': ['a1', 'a2', 'a3'], 'timestamps': ['2026-11-11T10:00:00Z', '2026-11-11T10:00:00Z', '2026-11-11T10:00:00Z']}]"
+    },
+    {
+      "name": "09_max_2_workers_and_safe_timeout",
+      "passed": true,
+      "detail": "cap error='ParallelOpError: max_workers=3 exceeds the cap of 2'; statuses={'op-ok': 'ok', 'op-slow': 'timeout'}; gate=False; quarantined=1; evidence equivalent=True"
+    },
+    {
+      "name": "10_no_generated_code_executed",
+      "passed": true,
+      "detail": "eval/exec call nodes in team.py + tests/test_day07.py: none"
+    },
+    {
+      "name": "11_no_gold_or_holdout_access",
+      "passed": true,
+      "detail": "source token hits=none; gold/holdout files opened during live runs=none (total files opened while spying=2)"
+    },
+    {
+      "name": "12_no_payment_ledger_or_approval_added",
+      "passed": true,
+      "detail": "approval/ledger call hits=none; write tools in allowlists: plans=[] ops=[]; happy path ends status='proposed_awaiting_human_approval' human_decision='pending'"
+    },
+    {
+      "name": "13_evidence_actual_results_and_mode_labels",
+      "passed": true,
+      "detail": "16 expected files checked; problems=none"
+    }
+  ],
+  "passed": 13,
+  "total": 13,
+  "all_passed": true,
+  "test_counts_observed": {
+    "day07_targeted": 62,
+    "full_suite": 200,
+    "known_baseline_error": "test_precision_recall_f1 (D09, present before Day 7)"
+  }
+}

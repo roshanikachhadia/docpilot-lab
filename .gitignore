@@ -1,0 +1,9 @@
+.venv/
+.venv-sdk/
+.env
+__pycache__/
+*.sqlite
+*.db
+*.db-wal
+*.db-shm
+private_data/

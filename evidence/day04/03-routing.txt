@@ -1,0 +1,185 @@
+================================================================================
+D04-T03 - Implement conditional routing with explicit priority
+Evidence date: 2026-11-17 (experiment date constant: 2026-11-11)
+Working dir: C:\docpilot-lab
+Python: C:\docpilot-lab\.venv\Scripts\python.exe (3.12.10)
+Console: PYTHONIOENCODING=utf-8 (all outputs below are actual captures)
+Files changed:
+  learner_tasks.py - choose_next_state implemented (was NotImplementedError)
+  graph.py - temporary selector replaced; ROUTES + route_after_decide;
+             request_info_node + proposal_node added; run_plain now routes
+================================================================================
+
+--------------------------------------------------------------------------------
+STEP 1 - choose_next_state implementation (learner_tasks.py)
+--------------------------------------------------------------------------------
+Priority, first match wins (exactly as documented in the docstring):
+  1. emergency_stop is True     -> "blocked"   (kill switch beats everything)
+  2. issues non-empty           -> "blocked"   (hard defect blocks even when
+                                   data is also merely missing - see mixed
+                                   case below for why)
+  3. missing non-empty          -> "needs_info"(absent data is requestable,
+                                   not a defect)
+  4. otherwise                  -> "proposed"  (NEVER "approved")
+Input guard: non-list issues/missing raise TypeError (programming error,
+never silently coerced).
+
+--------------------------------------------------------------------------------
+STEP 2 - Targeted learner test (ACTUAL RUN)
+--------------------------------------------------------------------------------
+Command:
+  python -m unittest tests.test_learner.LearnerExercises.test_choose_next_state -v
+Actual output:
+  test_choose_next_state (tests.test_learner.LearnerExercises.test_choose_next_state) ... ok
+  ----------------------------------------------------------------------
+  Ran 1 test in 0.000s
+  OK
+Exit code: 0
+
+--------------------------------------------------------------------------------
+STEP 3 - Complete eight-combination truth table (ACTUAL RUN)
+--------------------------------------------------------------------------------
+Command:
+  python C:\Users\kachh\AppData\Local\Temp\opencode\t03_routing.py
+
+ # | stop  | issues       | missing      | expected    | actual | match
+----------------------------------------------------------------------------
+ 1 | False | []           | []           | proposed    | proposed | True
+ 2 | False | []           | ['currency'] | needs_info  | needs_info | True
+ 3 | False | ['bad']      | []           | blocked     | blocked | True
+ 4 | False | ['bad']      | ['currency'] | blocked     | blocked | True
+ 5 | True  | []           | []           | blocked     | blocked | True
+ 6 | True  | []           | ['currency'] | blocked     | blocked | True
+ 7 | True  | ['bad']      | []           | blocked     | blocked | True
+ 8 | True  | ['bad']      | ['currency'] | blocked     | blocked | True
+----------------------------------------------------------------------------
+all 8 combinations match the priority contract: True
+
+Reading of the table: emergency_stop dominates rows 5-8; issues dominate
+rows 3-4 and 7-8; needs_info only appears when stop=False, issues empty
+and something is missing (row 2); proposed requires everything clean
+(row 1). Row 4 is the mixed case in miniature - blocked with BOTH inputs
+non-empty.
+
+--------------------------------------------------------------------------------
+STEP 4 - Routing map (business status -> node) (ACTUAL)
+--------------------------------------------------------------------------------
+ROUTES: {"blocked": "finish", "needs_info": "request_info", "proposed": "proposal"}
+  route_after_decide('blocked') -> 'finish'
+  route_after_decide('needs_info') -> 'request_info'
+  route_after_decide('proposed') -> 'proposal'
+  route_after_decide('approved') -> ValueError (fails loudly): no route for business status 'approved' (allowed: blocked, needs_info, proposed)
+
+Node names and business statuses stay separate vocabularies: the ONLY
+translation point is route_after_decide. An unknown status (including the
+non-status "approved") raises ValueError instead of defaulting to a
+permissive route.
+
+Live routes through run_plain (trace=True shows which terminal ran):
+  dev-clean-001: status='proposed' missing=[] issues=[]
+    route -> 'proposal'; terminal node executed: proposal_node; step_count=4
+  dev-missing-currency-003: status='needs_info' missing=['currency'] issues=[]
+    route -> 'request_info'; terminal node executed: request_info_node; step_count=4
+  dev-bad-total-002: status='blocked' missing=[] issues=['total_mismatch: stated 120.00 != computed 119.00']
+    route -> 'finish'; terminal node executed: finish_node; step_count=4
+  dev-clean-999: status='blocked' missing=[] issues=['document_not_found: not_found']
+    route -> 'finish'; terminal node executed: finish_node; step_count=4
+
+--------------------------------------------------------------------------------
+STEP 5 - request_info_node: concrete question naming missing fields (ACTUAL)
+--------------------------------------------------------------------------------
+{
+ "request_id": "req-t03-q",
+ "document_id": "dev-missing-currency-003",
+ "status": "needs_info",
+ "missing_fields": ["currency"],
+ "question": "Document dev-missing-currency-003 (Demo Supplies, invoice INV-003) is missing: currency. Please supply this field before a proposal can be prepared.",
+ "approved": false
+}
+Assertions executed: "currency" appears in the question text;
+missing_fields == ["currency"]; approved is False.
+
+--------------------------------------------------------------------------------
+STEP 6 - proposal_node: recommendation WITH evidence (ACTUAL)
+--------------------------------------------------------------------------------
+{
+ "request_id": "req-t03-p",
+ "document_id": "dev-clean-001",
+ "status": "proposed",
+ "recommendation": "Review invoice INV-001 from Demo Stationery: total 119.00 INR (1 line item(s)) - meets the validation gates; a human decision is still required.",
+ "evidence_field_ids": ["vendor", "invoice_number", "total"],
+ "evidence_sample": [
+  {"field": "vendor", "value": "Demo Stationery",
+   "document_id": "dev-clean-001",
+   "locator": {"kind": "char_span", "start": 8, "end": 23, "source_path": null},
+   "quote": "Demo Stationery"}
+ ],
+ "provenance": {
+  "load_tool_call_id": "req-t03-p-load-1",
+  "source": {"file": "synthetic_invoice_001.txt", "page": 1},
+  "policy_id": "POL-APPROVAL-V2",
+  "split": "dev"
+ },
+ "missing_fields": [],
+ "hard_issues": [],
+ "approved": false,
+ "disclaimer": "This is a recommendation for human review. 'proposed' is not 'approved'; nothing was paid, written or committed."
+}
+(evidence_sample shows the first of the three field-evidence objects; all
+three are present in the actual run - each carries quote + char-span +
+document_id so a human can verify the value against the source text.)
+Assertions executed: approved is False; status == "proposed";
+len(evidence) > 0 (evidence IS included in the proposal).
+"proposed" never becomes "approved": route_after_decide("approved")
+raises, proposal.review/approval fields are hard-coded False, and no
+approval code exists in graph.py.
+
+--------------------------------------------------------------------------------
+STEP 7 - MIXED CASE: missing currency + total mismatch (ACTUAL)
+--------------------------------------------------------------------------------
+Controlled test document (NOT from fixtures/documents.json - clearly
+labelled test input; load step ran extract_training_text on this text
+directly, then the REAL validate/decide/routing/terminal nodes executed):
+  "Vendor: Demo Supplies
+   Invoice: INV-MIX-001
+   Item: Folder | 3 | 20.00
+   Tax: 0.00
+   Total: 99.99"          (computed would be 60.00 -> mismatch)
+
+record fields: {"vendor": "Demo Supplies", "invoice_number": "INV-MIX-001", "currency": null, "tax": "0.00", "total": "99.99", "lines": [{"description": "Folder", "quantity": "3", "unit_price": "20.00"}]}
+validate -> missing: ['currency'] | issues: ['total_mismatch: stated 99.99 != computed 60.00']
+decide   -> status: blocked
+route    -> 'finish' | terminal status: blocked
+BOTH REASONS PRESERVED:
+  missing: ['currency']
+  issues : ['total_mismatch: stated 99.99 != computed 60.00']
+  review packet missing_fields: ['currency']
+  review packet hard_issues   : ['total_mismatch: stated 99.99 != computed 60.00']
+
+Why blocked wins (the workbook's "explain the choice"):
+  choose_next_state checks issues BEFORE missing. The total mismatch is a
+  KNOWN hard defect inside the record; a needs_info route would send a
+  "please supply currency" request to a human while the arithmetic
+  conflict sits unnoticed at the top of the queue. Blocking puts the
+  defect in front of the human first. Crucially, blocking does not ERASE
+  the other reason: state.missing and the review packet both still list
+  "currency", so the human resolves both in one pass.
+
+--------------------------------------------------------------------------------
+OBSERVATIONS + GATE STATUS
+--------------------------------------------------------------------------------
+Obs 1: Targeted learner test OK (exit 0); full 8-row truth table matches
+       the priority contract (script assertion).
+Obs 2: ROUTES map is explicit; unknown status fails loudly (ValueError).
+Obs 3: All four fixtures routed correctly; terminal node in each trace
+       matches the route; step_count 4 in every full run.
+Obs 4: request_info question names the missing field and the document;
+       proposal carries field evidence + provenance, approved False.
+Obs 5: Mixed case BLOCKED with both reasons preserved in state AND in the
+       review packet (assertions executed).
+
+Gate status: PASS (truth table, routing, both terminal nodes and the
+mixed case all executed and captured)
+Evidence status: plain Python - executed; learner function implemented
+and unit-tested; no framework, no model, no provider.
+================================================================================

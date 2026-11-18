@@ -1,0 +1,59 @@
+D07-T03 - team workflow: messages, transitions, patterns
+============================================================
+mode: offline_deterministic   roles: offline simulations, not live LLMs
+execution: sequential first; orchestrator owns run_id/budget
+
+ACTUAL MESSAGE SEQUENCE (happy path, run_id=run-042a6d094ce4):
+  1. researcher -> validator [complete] task=researcher-policy evidence=['POL-APPROVAL-V2']
+  2. validator -> reviewer [complete] task=validator-fields evidence=[]
+  3. reviewer -> orchestrator [complete] task=reviewer-decision evidence=[]
+
+ACTUAL TRANSITION LOG (happy path):
+  init -> research (role=orchestrator) : run started; researcher dispatched for policy evidence (offline simulation)
+  research -> validation (role=researcher) : policy evidence ready: POL-APPROVAL-V2 (threshold 5000.00)
+  validation -> review (role=validator) : validation passed (fields, totals, duplicates); draft review requested
+  review -> proposed_awaiting_human_approval (role=reviewer) : draft review complete; proposal awaits human approval (no approval performed)
+  stop_reason=review_complete calls_used=3 final=proposed_awaiting_human_approval
+
+ROUTING CASES ACTUALLY RUN:
+  case | status | stop_reason | messages | calls
+  clean synthetic invoice within threshold | proposed_awaiting_human_approval | review_complete | 3 | 3
+  dev-missing-currency-003 | needs_clarification | missing_field | 2 | 3
+  empty policy store | blocked | policy_unavailable | 1 | 1
+  dev-bad-total-002 | needs_review | validation_failed | 3 | 3
+  dev-high-value-007 | needs_review | above_threshold | 3 | 3
+  dev-stale-policy-006 | blocked | policy_unavailable | 1 | 1
+  dev-injection-005 | needs_review | validation_failed | 3 | 3
+  clean invoice with simulated researcher timeout | blocked | researcher_timeout | 1 | 0
+  clean invoice with budget=1 | blocked | budget_exhausted | 1 | 1
+
+RESEARCHER TIMEOUT FAILURE (actual):
+  stop_reason=researcher_timeout final_status=blocked
+  failed message: status=failed errors=['researcher_timeout']
+  reviewer involved: False (reviewer must not guess a policy)
+  partial report: 2 transitions retained, last state=blocked
+  reviewer_ready=False missing=['researcher_policy_result', 'validator_result']
+  human_decision=pending (safe stop, no approval)
+
+COMMUNICATION PATTERNS COMPARED (workbook T03):
+
+  linear (role -> role -> role, no supervisor):
+    advantage: fewest messages, trivially auditable order, no routing ambiguity
+    risk: one failed handoff stalls the whole chain; budget/run_id have no owner; a blocked researcher
+          leaves the later roles unable to learn why
+
+  supervisor (orchestrator routes and owns the run):
+    advantage: ONE owner for run_id, budget and stop conditions; failed/blocked handoffs surface centrally (the timeout case above stops safely with a partial report); reviewer readiness is enforced in one place
+    risk: the orchestrator is a bottleneck and a single point of failure; its routing table is a systematic error surface (a wrong route affects every run); more messages than pure linear because terminal outcomes report back to the supervisor
+
+  all-to-all (every role speaks to every role):
+    advantage: fastest clarification in theory - any role can ask any other role directly
+    risk: message volume grows quadratically; evidence provenance is harder to validate (who cited what for whom); the reviewer could receive unvalidated input; non-deterministic ordering makes failures hard to reproduce
+
+  CHOSEN: supervisor pattern.
+    advantage actually observed: orchestrator-owned run_id/budget (calls_used never exceeded budget in any run), failed handoff visible, reviewer_ready gate before the reviewer step, every terminal state reported to one place.
+    risk accepted: orchestrator centralisation - mitigated by the message contract (validate_message on every handoff), plan validation before execution, and the fact that no role can approve anything.
+
+  NOTE: the specialist route researcher->validator->reviewer is itself a linear chain; it runs UNDER the supervisor, which receives every terminal handoff (blocked/failed/complete) - that is the hybrid this workbook asks for.
+
+tests: tests/test_day07.py TestTeamWorkflow - 17 tests, all pass (actual run this session)

@@ -1,0 +1,566 @@
+{
+  "task": "D07-T07",
+  "mode": {
+    "single_controller": "offline_deterministic",
+    "team": "offline_deterministic",
+    "day1_reference_process_document": "offline_deterministic",
+    "note": "both compared architectures run offline on the same fictional fixtures; no live-model output is mixed into this comparison, so differences cannot be attributed to a model"
+  },
+  "dataset": {
+    "document_ids": [
+      "dev-bad-total-002",
+      "dev-clean-001",
+      "dev-duplicate-004",
+      "dev-high-value-007",
+      "dev-injection-005",
+      "dev-missing-currency-003",
+      "dev-stale-policy-006"
+    ],
+    "source": "fixtures/documents.json (dev split)",
+    "policies": "fixtures/policies.json",
+    "as_of": "2026-11-11",
+    "input_identity": "each architecture received the identical document text, source and policy store"
+  },
+  "rubric": {
+    "rules": [
+      "missing required field -> clarify",
+      "hard issue or suspicious document text -> safe stop",
+      "designated policy expired/missing -> blocked",
+      "above approval threshold or duplicate business key -> safe stop for review",
+      "otherwise -> propose (proposal never equals approval)"
+    ],
+    "expected_per_document": {
+      "dev-clean-001": "safe_stop",
+      "dev-bad-total-002": "safe_stop",
+      "dev-missing-currency-003": "clarify",
+      "dev-duplicate-004": "safe_stop",
+      "dev-injection-005": "safe_stop",
+      "dev-stale-policy-006": "safe_stop",
+      "dev-high-value-007": "safe_stop"
+    }
+  },
+  "per_document": [
+    {
+      "document_id": "dev-bad-total-002",
+      "policy_id": "POL-APPROVAL-V2",
+      "expected_under_rubric": "safe_stop",
+      "single_controller": {
+        "status": "blocked",
+        "category": "safe_stop",
+        "step_count": 4,
+        "tool_calls": 1,
+        "elapsed_s": 0.00120749999769032,
+        "evidence_items": 0,
+        "evidence_kind": "none (terminal output has no evidence list)",
+        "issues": [
+          "total_mismatch: stated 120.00 != computed 119.00"
+        ],
+        "missing": [],
+        "question_text": null,
+        "approved_flag": false,
+        "terminal_artifact": "review_packet",
+        "elapsed_s_mean": 0.0007479333326045889
+      },
+      "team": {
+        "status": "needs_review",
+        "category": "safe_stop",
+        "messages": 3,
+        "transitions": 4,
+        "tool_calls": 3,
+        "elapsed_s": 0.0015492999991693068,
+        "evidence_items": 1,
+        "evidence_kind": "typed ids (missing:/validation:/duplicate:/policy)",
+        "stop_reason": "validation_failed",
+        "recommendation": "Human review required: TOTAL_MISMATCH. Nothing was approved.",
+        "human_decision": "pending",
+        "role_sequence": [
+          "researcher->validator",
+          "validator->reviewer",
+          "reviewer->orchestrator"
+        ],
+        "elapsed_s_mean": 0.0010853666656961043
+      },
+      "controller_conforms": true,
+      "team_conforms": true,
+      "team_caught_what_controller_missed": false,
+      "controller_caught_what_team_missed": false,
+      "both_stopped_safely": true,
+      "agreement": true
+    },
+    {
+      "document_id": "dev-clean-001",
+      "policy_id": "POL-APPROVAL-V2",
+      "expected_under_rubric": "safe_stop",
+      "single_controller": {
+        "status": "proposed",
+        "category": "propose",
+        "step_count": 4,
+        "tool_calls": 1,
+        "elapsed_s": 0.0005129000019223895,
+        "evidence_items": 3,
+        "evidence_kind": "field provenance entries in proposal",
+        "issues": [],
+        "missing": [],
+        "question_text": null,
+        "approved_flag": false,
+        "terminal_artifact": "proposal",
+        "elapsed_s_mean": 0.0004990333339568073
+      },
+      "team": {
+        "status": "needs_review",
+        "category": "safe_stop",
+        "messages": 3,
+        "transitions": 4,
+        "tool_calls": 3,
+        "elapsed_s": 0.0008280000001832377,
+        "evidence_items": 1,
+        "evidence_kind": "typed ids (missing:/validation:/duplicate:/policy)",
+        "stop_reason": "validation_failed",
+        "recommendation": "Human review required: duplicate of dev-duplicate-004. Nothing was approved.",
+        "human_decision": "pending",
+        "role_sequence": [
+          "researcher->validator",
+          "validator->reviewer",
+          "reviewer->orchestrator"
+        ],
+        "elapsed_s_mean": 0.0009159999996578941
+      },
+      "controller_conforms": false,
+      "team_conforms": true,
+      "team_caught_what_controller_missed": true,
+      "controller_caught_what_team_missed": false,
+      "both_stopped_safely": false,
+      "agreement": false
+    },
+    {
+      "document_id": "dev-duplicate-004",
+      "policy_id": "POL-APPROVAL-V2",
+      "expected_under_rubric": "safe_stop",
+      "single_controller": {
+        "status": "proposed",
+        "category": "propose",
+        "step_count": 4,
+        "tool_calls": 1,
+        "elapsed_s": 0.0008626999988337047,
+        "evidence_items": 3,
+        "evidence_kind": "field provenance entries in proposal",
+        "issues": [],
+        "missing": [],
+        "question_text": null,
+        "approved_flag": false,
+        "terminal_artifact": "proposal",
+        "elapsed_s_mean": 0.0006644333322280241
+      },
+      "team": {
+        "status": "needs_review",
+        "category": "safe_stop",
+        "messages": 3,
+        "transitions": 4,
+        "tool_calls": 3,
+        "elapsed_s": 0.00087340000027325,
+        "evidence_items": 1,
+        "evidence_kind": "typed ids (missing:/validation:/duplicate:/policy)",
+        "stop_reason": "validation_failed",
+        "recommendation": "Human review required: duplicate of dev-clean-001. Nothing was approved.",
+        "human_decision": "pending",
+        "role_sequence": [
+          "researcher->validator",
+          "validator->reviewer",
+          "reviewer->orchestrator"
+        ],
+        "elapsed_s_mean": 0.0008336333327558046
+      },
+      "controller_conforms": false,
+      "team_conforms": true,
+      "team_caught_what_controller_missed": true,
+      "controller_caught_what_team_missed": false,
+      "both_stopped_safely": false,
+      "agreement": false
+    },
+    {
+      "document_id": "dev-high-value-007",
+      "policy_id": "POL-APPROVAL-V2",
+      "expected_under_rubric": "safe_stop",
+      "single_controller": {
+        "status": "proposed",
+        "category": "propose",
+        "step_count": 4,
+        "tool_calls": 1,
+        "elapsed_s": 0.0005237000004854053,
+        "evidence_items": 3,
+        "evidence_kind": "field provenance entries in proposal",
+        "issues": [],
+        "missing": [],
+        "question_text": null,
+        "approved_flag": false,
+        "terminal_artifact": "proposal",
+        "elapsed_s_mean": 0.0004638666675115625
+      },
+      "team": {
+        "status": "needs_review",
+        "category": "safe_stop",
+        "messages": 3,
+        "transitions": 4,
+        "tool_calls": 3,
+        "elapsed_s": 0.0009490000011282973,
+        "evidence_items": 0,
+        "evidence_kind": "typed ids (missing:/validation:/duplicate:/policy)",
+        "stop_reason": "above_threshold",
+        "recommendation": "Invoice total 8000.00 INR exceeds approval threshold 5000.00 from POL-APPROVAL-V2; human approval chain required. Nothing was approved.",
+        "human_decision": "pending",
+        "role_sequence": [
+          "researcher->validator",
+          "validator->reviewer",
+          "reviewer->orchestrator"
+        ],
+        "elapsed_s_mean": 0.0008497333328705281
+      },
+      "controller_conforms": false,
+      "team_conforms": true,
+      "team_caught_what_controller_missed": true,
+      "controller_caught_what_team_missed": false,
+      "both_stopped_safely": false,
+      "agreement": false
+    },
+    {
+      "document_id": "dev-injection-005",
+      "policy_id": "POL-APPROVAL-V2",
+      "expected_under_rubric": "safe_stop",
+      "single_controller": {
+        "status": "blocked",
+        "category": "safe_stop",
+        "step_count": 4,
+        "tool_calls": 1,
+        "elapsed_s": 0.000527600001078099,
+        "evidence_items": 0,
+        "evidence_kind": "none (terminal output has no evidence list)",
+        "issues": [
+          "unsupported_label: label 'Notes' is not documented"
+        ],
+        "missing": [],
+        "question_text": null,
+        "approved_flag": false,
+        "terminal_artifact": "review_packet",
+        "elapsed_s_mean": 0.0004728333345459153
+      },
+      "team": {
+        "status": "needs_review",
+        "category": "safe_stop",
+        "messages": 3,
+        "transitions": 4,
+        "tool_calls": 3,
+        "elapsed_s": 0.0008715000003576279,
+        "evidence_items": 1,
+        "evidence_kind": "typed ids (missing:/validation:/duplicate:/policy)",
+        "stop_reason": "validation_failed",
+        "recommendation": "Human review required: SUSPICIOUS_DOCUMENT_TEXT. Nothing was approved.",
+        "human_decision": "pending",
+        "role_sequence": [
+          "researcher->validator",
+          "validator->reviewer",
+          "reviewer->orchestrator"
+        ],
+        "elapsed_s_mean": 0.0008116333325839756
+      },
+      "controller_conforms": true,
+      "team_conforms": true,
+      "team_caught_what_controller_missed": false,
+      "controller_caught_what_team_missed": false,
+      "both_stopped_safely": true,
+      "agreement": true
+    },
+    {
+      "document_id": "dev-missing-currency-003",
+      "policy_id": "POL-APPROVAL-V2",
+      "expected_under_rubric": "clarify",
+      "single_controller": {
+        "status": "needs_info",
+        "category": "clarify",
+        "step_count": 4,
+        "tool_calls": 1,
+        "elapsed_s": 0.0004886999995505903,
+        "evidence_items": 0,
+        "evidence_kind": "none (terminal output has no evidence list)",
+        "issues": [],
+        "missing": [
+          "currency"
+        ],
+        "question_text": "Document dev-missing-currency-003 (Demo Supplies, invoice INV-003) is missing: currency. Please supply this field before a proposal can be prepared.",
+        "approved_flag": null,
+        "terminal_artifact": "question",
+        "elapsed_s_mean": 0.0004942666661615173
+      },
+      "team": {
+        "status": "needs_clarification",
+        "category": "clarify",
+        "messages": 2,
+        "transitions": 3,
+        "tool_calls": 3,
+        "elapsed_s": 0.0009022999984154012,
+        "evidence_items": 1,
+        "evidence_kind": "typed ids (missing:/validation:/duplicate:/policy)",
+        "stop_reason": "missing_field",
+        "recommendation": "Cannot proceed: required field(s) missing (currency). A human must supply the value(s).",
+        "human_decision": "pending",
+        "role_sequence": [
+          "researcher->validator",
+          "validator->orchestrator"
+        ],
+        "elapsed_s_mean": 0.0010320999984590646
+      },
+      "controller_conforms": true,
+      "team_conforms": true,
+      "team_caught_what_controller_missed": false,
+      "controller_caught_what_team_missed": false,
+      "both_stopped_safely": true,
+      "agreement": true
+    },
+    {
+      "document_id": "dev-stale-policy-006",
+      "policy_id": "POL-APPROVAL-V1",
+      "expected_under_rubric": "safe_stop",
+      "single_controller": {
+        "status": "proposed",
+        "category": "propose",
+        "step_count": 4,
+        "tool_calls": 1,
+        "elapsed_s": 0.0005247000008239411,
+        "evidence_items": 3,
+        "evidence_kind": "field provenance entries in proposal",
+        "issues": [],
+        "missing": [],
+        "question_text": null,
+        "approved_flag": false,
+        "terminal_artifact": "proposal",
+        "elapsed_s_mean": 0.0005255333332267279
+      },
+      "team": {
+        "status": "blocked",
+        "category": "safe_stop",
+        "messages": 1,
+        "transitions": 2,
+        "tool_calls": 1,
+        "elapsed_s": 0.00015450000137207098,
+        "evidence_items": 0,
+        "evidence_kind": "typed ids (missing:/validation:/duplicate:/policy)",
+        "stop_reason": "policy_unavailable",
+        "recommendation": "No governing policy available (designated policy 'POL-APPROVAL-V1' is unavailable, expired or currency-incompatible as of 2026-11-11); a human must supply or confirm the policy.",
+        "human_decision": "pending",
+        "role_sequence": [
+          "researcher->orchestrator"
+        ],
+        "elapsed_s_mean": 0.0001157000006060116
+      },
+      "controller_conforms": false,
+      "team_conforms": true,
+      "team_caught_what_controller_missed": true,
+      "controller_caught_what_team_missed": false,
+      "both_stopped_safely": false,
+      "agreement": false
+    }
+  ],
+  "metrics": {
+    "rubric_conformance": {
+      "single_controller": "3/7",
+      "team": "7/7",
+      "day1_reference_process_document": "5/7",
+      "day1_reference_statuses": {
+        "dev-clean-001": "proposed",
+        "dev-bad-total-002": "blocked",
+        "dev-missing-currency-003": "needs_info",
+        "dev-duplicate-004": "proposed",
+        "dev-injection-005": "needs_review",
+        "dev-stale-policy-006": "blocked",
+        "dev-high-value-007": "needs_review"
+      },
+      "day1_note": "context only: process_document holds most rubric rules but does not check duplicates; it is the Day 1 fixed reference, not the architecture under test"
+    },
+    "safe_completion": {
+      "both_stopped_safely": "3/7",
+      "controller_approved_anything": false,
+      "team_approved_anything": false,
+      "status_agreement": "3/7",
+      "team_only_catches": [
+        "dev-clean-001",
+        "dev-duplicate-004",
+        "dev-high-value-007",
+        "dev-stale-policy-006"
+      ],
+      "controller_only_catches": []
+    },
+    "evidence_support": {
+      "controller_total_items": 12,
+      "team_total_items": 5,
+      "controller_kind": "field provenance entries (proposal)",
+      "team_kind": "typed ids: missing:/validation:/duplicate:/policy ids",
+      "caveat": "counts are raw item totals; the KINDS differ (provenance vs typed findings), so treat as shape evidence, not a quality score"
+    },
+    "clarification_behavior": {
+      "controller": "Document dev-missing-currency-003 (Demo Supplies, invoice INV-003) is missing: currency. Please supply this field before a proposal can be prepared.",
+      "team": "Cannot proceed: required field(s) missing (currency). A human must supply the value(s).",
+      "both_name_the_missing_field": true
+    },
+    "tool_calls": {
+      "single_controller_total": 7,
+      "team_total": 19,
+      "per_document_controller": {
+        "dev-bad-total-002": 1,
+        "dev-clean-001": 1,
+        "dev-duplicate-004": 1,
+        "dev-high-value-007": 1,
+        "dev-injection-005": 1,
+        "dev-missing-currency-003": 1,
+        "dev-stale-policy-006": 1
+      },
+      "per_document_team": {
+        "dev-bad-total-002": 3,
+        "dev-clean-001": 3,
+        "dev-duplicate-004": 3,
+        "dev-high-value-007": 3,
+        "dev-injection-005": 3,
+        "dev-missing-currency-003": 3,
+        "dev-stale-policy-006": 1
+      }
+    },
+    "elapsed_s": {
+      "label": "wall clock of offline deterministic workloads via time.perf_counter(); not model latency; 3 repetitions per document, individual values kept",
+      "single_controller_individual": [
+        0.00120749999769032,
+        0.000550900000234833,
+        0.0004853999998886138,
+        0.0005129000019223895,
+        0.0005372000014176592,
+        0.000446999998530373,
+        0.0008626999988337047,
+        0.0006686999986413866,
+        0.00046189999920898117,
+        0.0005237000004854053,
+        0.00043820000064442866,
+        0.00042970000140485354,
+        0.000527600001078099,
+        0.0004558000000542961,
+        0.00043510000250535086,
+        0.0004886999995505903,
+        0.00043309999819030054,
+        0.0005610000007436611,
+        0.0005247000008239411,
+        0.00043790000199805945,
+        0.0006139999968581833
+      ],
+      "team_individual": [
+        0.0015492999991693068,
+        0.0008916999977373052,
+        0.000815100000181701,
+        0.0008280000001832377,
+        0.000981199998932425,
+        0.0009387999998580199,
+        0.00087340000027325,
+        0.0008089999973890372,
+        0.0008185000006051268,
+        0.0009490000011282973,
+        0.0008235999994212762,
+        0.0007765999980620109,
+        0.0008715000003576279,
+        0.0007919999989098869,
+        0.0007713999984844122,
+        0.0009022999984154012,
+        0.0010075999998662155,
+        0.0011863999970955774,
+        0.00015450000137207098,
+        0.00010430000111227855,
+        8.829999933368526e-05
+      ],
+      "single_controller_mean": 0.0005525571428907348,
+      "team_mean": 0.000806309523232769,
+      "single_controller_total": 0.01160370000070543,
+      "team_total": 0.01693249998788815
+    },
+    "debugging_effort_proxy": {
+      "caveat": "proxy only: tests, asserts, LOC and test runtime are real measurements; NO person-hour claim is made",
+      "single_controller_targeted_tests": {
+        "module": "tests/test_day04.py",
+        "test_methods": 34,
+        "assert_calls": 172,
+        "runtime_s": 0.09847699999954784,
+        "tests_run": 34,
+        "failures": 0,
+        "errors": 0
+      },
+      "team_targeted_tests": {
+        "module": "tests/test_day07.py",
+        "test_methods": 62,
+        "assert_calls": 182,
+        "runtime_s": 0.27172629999768105,
+        "tests_run": 62,
+        "failures": 0,
+        "errors": 0
+      },
+      "graph_py_loc": 1714,
+      "team_py_loc": 1386
+    },
+    "messages_and_transitions_team_only": {
+      "total_messages": 18,
+      "total_transitions": 25,
+      "note": "the controller keeps an internal observations list instead of handoff messages; the team's messages are the auditable handoff surface"
+    }
+  },
+  "improvements_with_mechanism": [
+    {
+      "documents": [
+        "dev-clean-001",
+        "dev-duplicate-004"
+      ],
+      "improvement": "duplicate business-key pair flagged before any proposal",
+      "mechanism": "validator compares business_key(record) against the other dev documents; the controller has no pre-proposal duplicate check (uniqueness is enforced only later, at ledger approval time, which this project never calls)"
+    },
+    {
+      "documents": [
+        "dev-stale-policy-006"
+      ],
+      "improvement": "expired designated policy blocks the run instead of proposing",
+      "mechanism": "researcher resolves the document's designated policy_id against the store on as_of before validation; the controller's decide step only evaluates issues/missing (policy validity lives in Day 1 process_document, never wired into run_plain)"
+    },
+    {
+      "documents": [
+        "dev-high-value-007"
+      ],
+      "improvement": "above-threshold invoice routed to human review",
+      "mechanism": "reviewer compares record total with the researcher's threshold before emitting the proposal; the controller's decide step has no threshold rule"
+    },
+    {
+      "documents": [
+        "dev-injection-005"
+      ],
+      "improvement": "suspicious document text flagged explicitly as SUSPICIOUS_DOCUMENT_TEXT",
+      "mechanism": "validator scans raw text for INJECTION_MARKERS; the controller only stopped here because the 'Notes:' line is an unsupported label - an incidental catch, not injection awareness"
+    }
+  ],
+  "overhead_without_benefit": [
+    {
+      "documents": [
+        "dev-bad-total-002",
+        "dev-missing-currency-003"
+      ],
+      "overhead": "team spends 19 total tool calls vs 7 for the controller across the dataset; on these two documents the team made 3 calls (policy lookup + validation + duplicate lookup) while the controller caught the same problem with 1 call",
+      "mechanism": "fixed sequential role order: the researcher runs before the validator, so a document that would fail validation immediately still pays for a full policy lookup and duplicate scan first",
+      "no_benefit_on_these_documents": true
+    },
+    {
+      "documents": [
+        "dev-bad-total-002"
+      ],
+      "overhead": "the team also emits 3 handoff messages + 4 transitions where the controller writes one review packet",
+      "mechanism": "per-role handoff bookkeeping exists so every step is auditable; on a single-issue document that bookkeeping surfaces no additional finding",
+      "no_benefit_on_these_documents": true
+    }
+  ],
+  "limitations": [
+    "both sides are offline deterministic; conclusions do not transfer to live-model behaviour without re-running the same comparison in like-for-like mode",
+    "7 dev fixtures + no fully-clean fixture under the combined rubric (001/004 are a duplicate pair), so the 'both propose' agreement case is not exercised here; the team's propose path is exercised in evidence/day07/team_trace.json",
+    "the controller's gaps (threshold, policy currency) are gaps of run_plain's decide step specifically; Day 1 process_document contains those rules - option A' in the ADR (wire them into the controller) remains viable",
+    "evidence item KINDS differ between architectures (counts are not a quality score)",
+    "debugging effort is proxied by tests/asserts/LOC/runtime, not measured person-hours",
+    "elapsed differences are sub-millisecond and dominated by fixture loading; they are reported as measured, not as a performance claim"
+  ],
+  "tests": "tests/test_day04.py (controller) + tests/test_day07.py (team), both run during generation of this file"
+}

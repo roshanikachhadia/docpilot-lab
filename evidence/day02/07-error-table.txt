@@ -1,0 +1,327 @@
+================================================================================
+D02-T07 - Extraction failure table and one repair
+Evidence date: 2026-11-16 (experiment date constant: 2026-11-11)
+Working dir: C:\docpilot-lab   PYTHONIOENCODING=utf-8
+Method: freeze cases -> predict -> run -> classify -> repair ONE cause ->
+        rerun the SAME cases (no case added, removed or excluded)
+================================================================================
+
+NOTE ON FIXTURES (all eight cases are FICTIONAL, invented for this table):
+  Every document text below was handcrafted by the learner for this
+  exercise. No CORD receipt content, no holdout record and no model output
+  is used in this table. Case inputs live in the runner script
+  (t07_cases.py, temp) and in tests/test_day02.py (Day02ErrorTableTests).
+
+--------------------------------------------------------------------------------
+1. THE EIGHT-CASE TABLE (cases frozen BEFORE any run)
+--------------------------------------------------------------------------------
+# | Case                          | Document text (fictional)
+--+-------------------------------+------------------------------------------------
+1 | clean document                | Vendor: Maple Stationery / Invoice: INV-101 /
+  |                               | Currency: INR / Item: Notebook | 2 | 250.00 /
+  |                               | Tax: 90.00 / Total: 590.00
+2 | missing total                 | same, but NO Total line
+3 | blank vendor                  | "Vendor:   " (whitespace-only) + Invoice/
+  |                               | Currency/Total: 590.00
+4 | duplicate conflicting total   | ... Tax: 90.00 / Total: 590.00 / Total: 610.00
+5 | decimal-format ambiguity      | Vendor/Invoice/Currency + "Total: 590,00"
+  |                               | (comma as decimal separator; NO line items)
+6 | OCR-like letter substitution  | ... Item: Gadget | 1 | 100.00 / Tax: 8.00 /
+  |                               | Total: 1O0.00   (letter O, not zero)
+7 | wrong document ID in evidence | same text as case 1, run with CORRUPTED
+  |                               | evidence (evidence.document_id replaced by
+  |                               | "doc-from-another-pipeline")
+8 | total mismatch                | Item: Notebook | 2 | 250.00 / Item: Pen Set |
+  |                               | 1 | 100.00 / Tax: 108.00 / Total: 700.00
+
+--------------------------------------------------------------------------------
+2. PREDICTIONS - written BEFORE the first run (status, issue code, component)
+--------------------------------------------------------------------------------
+Case                           Predicted status   Predicted issue code(s)           Component
+1 clean document               ready              (none)                            routing
+2 missing total                needs_review       missing_total                     extraction
+3 blank vendor                 needs_review       empty_value, missing_field:vendor schema
+4 duplicate conflicting total  needs_review       ambiguous_total                   extraction
+5 decimal-format ambiguity     needs_review       total: not a valid decimal string schema
+6 OCR-like letter substitution needs_review       total_mismatch                    arithmetic
+7 wrong document ID            needs_review       evidence_document_id_mismatch     provenance
+8 total mismatch               needs_review       total_mismatch                    arithmetic
+
+Why-rationales as predicted (runner printed them before any case ran):
+  1: text route chosen; extraction, schema, provenance and arithmetic all clean
+  2: no Total label -> missing_total; no arithmetic possible
+  3: whitespace-only vendor carries no fact (scenario D02-S02)
+  4: both totals kept, no winner chosen
+  5: comma-decimal total must be rejected at the boundary even when no line
+     items exist to cross-check
+  6: unreadable stated total ('1O0.00') is never silently corrected;
+     comparison fails to read it -> review
+  7: evidence carrying another document's id must fail verification
+  8: 2x250.00 + 1x100.00 + 108.00 = 708.00 vs stated 700.00 (scenario D02-S03)
+
+--------------------------------------------------------------------------------
+3. FIRST RUN (BEFORE the repair) - actual output of t07_cases.py
+--------------------------------------------------------------------------------
+  Command: python C:\Users\kachh\AppData\Local\Temp\opencode\t07_cases.py
+
+  CASE 1 clean document
+    predicted : status=ready issues=[] [routing]
+    actual    : status=ready issues=[]
+    arithmetic: computed_total=590.00 total_mismatch=False
+    MATCH     : True
+  CASE 2 missing total
+    predicted : status=needs_review issues=['missing_total'] [extraction]
+    actual    : status=needs_review issues=['missing_total', 'missing_field:total']
+    MATCH     : True
+  CASE 3 blank vendor
+    predicted : status=needs_review issues=['empty_value', 'missing_field:vendor'] [schema]
+    actual    : status=needs_review issues=['empty_value', 'missing_field:vendor']
+    MATCH     : True
+  CASE 4 duplicate conflicting total
+    predicted : status=needs_review issues=['ambiguous_total'] [extraction]
+    actual    : status=needs_review issues=['ambiguous_total', 'missing_field:total']
+    MATCH     : True
+  CASE 5 decimal-format ambiguity
+    predicted : status=needs_review issues=['total: not a valid decimal string'] [schema]
+    actual    : status=ready issues=[]
+    MATCH     : False
+  CASE 6 OCR-like letter substitution
+    predicted : status=needs_review issues=['total_mismatch'] [arithmetic]
+    actual    : status=needs_review issues=['total_mismatch']
+    arithmetic: computed_total=108.00 total_mismatch=True
+    MATCH     : True
+  CASE 7 wrong document ID in evidence
+    predicted : status=needs_review issues=['evidence_document_id_mismatch'] [provenance]
+    actual    : status=needs_review issues=['evidence_document_id_mismatch']
+    arithmetic: computed_total=590.00 total_mismatch=False
+    MATCH     : True
+  CASE 8 total mismatch
+    predicted : status=needs_review issues=['total_mismatch'] [arithmetic]
+    actual    : status=needs_review issues=['total_mismatch']
+    arithmetic: computed_total=708.00 total_mismatch=True
+    MATCH     : True
+
+  => 7/8 predictions matched (BEFORE repair)
+
+  Notes on the mismatches that still MATCHED on codes but carried extra
+  codes (recorded, not hidden): cases 2 and 4 additionally report
+  missing_field:total - the presence gate corroborates the extraction
+  verdict. A case the parser does not support fails CLEARLY (issue codes),
+  never disappears from the table.
+
+--------------------------------------------------------------------------------
+4. THE SELECTED FAILURE + HYPOTHESIS (step 4)
+--------------------------------------------------------------------------------
+Selected: CASE 5 (decimal-format ambiguity) - the most CONSEQUENTIAL failure
+in this set: it was the ONLY case where a defective document ended with
+status "ready". A silently-passing wrong total is worse than a loud
+rejection, because nothing downstream ever questions it.
+
+HYPOTHESIS (written before the fix):
+  "No gate enforces the schema card's rule 'total is a decimal string at
+  the input boundary' whenever arithmetic never runs: extraction keeps
+  strings by design (by contract it must), and compare_totals/compute_total
+  only run when line items exist - so a totals-only document like
+  'Total: 590,00' skips every format check and passes as ready."
+
+Component classification: SCHEMA (ingest.validate_types) is the first gate
+with enough information to detect it - extraction correctly reports the
+string as-is, arithmetic never runs, provenance has nothing to check.
+
+--------------------------------------------------------------------------------
+5. RED -> FIX -> GREEN (the regression cycle, actual transcripts)
+--------------------------------------------------------------------------------
+RED (failing regression test added FIRST, before touching the code):
+  Command: python -m unittest tests.test_day02.Day02ErrorTableTests -v
+  python exit code: 1
+  FAIL: test_case5_unreadable_decimal_total_rejected_at_boundary
+    AssertionError: False is not true : boundary decimal rule not enforced, got []
+  FAIL: test_eight_failure_cases_match_predictions (case='5 decimal-format ambiguity')
+    AssertionError: 'ready' != 'needs_review'
+  Ran 2 tests ... FAILED (failures=2)
+
+SMALLEST REPAIR (one cause only, in ingest.py):
+  - added "import re"
+  - in validate_types(), AFTER the existing type check (so a dict/int total
+    keeps its original "expected string, got ..." message), added for a
+    present string `total`:
+        if re.fullmatch(r"[0-9]+(\.[0-9]{1,2})?", value) is None:
+            problems.append(f"total: not a valid decimal string: {value!r}")
+  - absence is untouched (missing_fields still owns presence); no other
+    gate, no case input and no expected value was changed.
+
+GREEN:
+  Command: python -m unittest tests.test_day02.Day02ErrorTableTests -v
+  python exit code: 0
+  test_case5_unreadable_decimal_total_rejected_at_boundary ... ok
+  test_eight_failure_cases_match_predictions ... ok
+  Ran 2 tests ... OK
+
+FULL RERUN OF THE SAME EIGHT CASES (no case list changes):
+  Command: python t07_cases.py  =>  8/8 predictions matched
+  CASE 5 actual now: status=needs_review
+    issues=["total: not a valid decimal string: '590,00'"]   MATCH: True
+  CASE 6 actual now: status=needs_review
+    issues=["total: not a valid decimal string: '1O0.00'", 'total_mismatch']
+    MATCH: True   (honest side effect: the boundary check ALSO flags the
+    letter-O total now - a second unreadable form caught by the same fix;
+    predicted code total_mismatch still present, so the prediction matches)
+  Cases 1,2,3,4,7,8 unchanged from the before-run.
+
+REGRESSION AFTER THE REPAIR (previously working behaviour kept):
+  python -m unittest tests.test_day02       -> Ran 24 tests, OK, exit 0
+  python -m unittest tests.test_day01       -> Ran 6 tests, OK, exit 0
+  (learner Day-2 trio) test_missing_fields / test_parse_decimal /
+  test_compute_total                        -> Ran 3 tests, OK, exit 0
+  python app.py                             -> exit 0, all Day-1 + Day-2
+                                               demos intact
+
+BEFORE/AFTER COUNTS - LABELLED HONESTLY:
+  Before repair: 7/8 matched.  After repair: 8/8 matched.
+  These are results on THIS TINY INVENTED PRACTICE SET ONLY (eight fictional
+  cases). They are not an accuracy measurement of any system on real
+  documents, and no claim beyond this table is made from them.
+
+--------------------------------------------------------------------------------
+6. BREAK-IT / EXCLUSION NOTE (fixHint: keep a stable case list)
+--------------------------------------------------------------------------------
+  - Case list was frozen BEFORE the first run and is IDENTICAL in both
+    runs: same 8 texts, same predictions, same matcher.
+  - Exclusions: NONE. No difficult case was removed when computing either
+    count; unsupported or failing cases count as unresolved, not invisible.
+  - The only test-set change anywhere in this cycle was ADDING the
+    regression test that pins case 5 (it fails before the fix, passes
+    after) - it does not remove or alter any of the eight cases.
+  - A hypothetical "remove case 5" score would read 7/7 = 100%; that would
+    be a higher number with no improvement in the system - exactly the
+    distortion the workbook warns about. Not done here.
+
+--------------------------------------------------------------------------------
+7. OPEN DATA NOTE (step 6)
+--------------------------------------------------------------------------------
+  - Downloading a public file does NOT automatically grant permission to
+    republish it or make it non-sensitive.
+  - Verified dataset/source notes used in this project:
+      * CORD (naver-clova-ix/cord-v2): license CC BY 4.0, revision
+        7f0115a4b758a71d6473b8d085751692da2fef98, source
+        github.com/clovaai/cord - recorded in data/cord_sample/manifest.json
+        (Day 1 R01) and re-verified against the live dataset card on
+        2026-11-16 (see 01-input-inventory.txt; attribution obligations of
+        CC BY 4.0 still apply to any republication).
+      * evaluator_gold (labels) was never opened; holdout records were
+        never read.
+  - THIS EXERCISE STAYS ON FICTIONAL FIXTURES: all eight cases and the
+    transfer case are invented documents. No receipt image content, no
+    gold label and no real customer data participates in the table.
+  - Dataset license check status: COMPLETE for CORD (license identified
+    and verified); no other external dataset was introduced.
+
+--------------------------------------------------------------------------------
+8. SCENARIO EVIDENCE (D02-S03 and D02-S04, captured inside the table)
+--------------------------------------------------------------------------------
+D02-S03 "Exact arithmetic with disagreement" (case 8):
+  hand calculation : 2 x 250.00 = 500.00; 1 x 100.00 = 100.00;
+                     500.00 + 100.00 + 108.00 (tax) = 708.00
+  program result   : computed_total=708.00 (Decimal, exact)
+  document states  : 700.00  (preserved verbatim in stated_total)
+  mismatch status  : total_mismatch=True -> issue 'total_mismatch'
+                     -> packet status needs_review; BOTH totals remain
+                     visible in computed_values / normalized_fields
+  targeted test    : python -m unittest
+                     tests.test_learner.LearnerExercises.test_compute_total -v
+                     -> ok, exit 0 (recorded in 05-money.txt)
+
+D02-S04 "Evidence from another document" (case 7):
+  pipeline document_id : doc-t07
+  tampered evidence id : doc-from-another-pipeline   (both IDs shown)
+  issue code           : evidence_document_id_mismatch
+  original source      : UNCHANGED - the tamper only corrupts the evidence
+                         copy inside the packet; the source text and the
+                         extracted value are identical to case 1
+                         (verified: case 1 and case 7 share the same text
+                         and case 1 stays ready with issues=[])
+  even if a number happens to match, the id mismatch is rejected - the
+  verifier returns ['document_id_mismatch'] and the packet is routed to
+  review.
+
+--------------------------------------------------------------------------------
+9. TRANSFER CASE - unfamiliar variation, kept SEPARATE (workbook transfer step)
+--------------------------------------------------------------------------------
+Honesty note: no classmate/tutor is available in this lab, so the learner
+chose and predicted the variation alone; it is reported separately and is
+NOT part of the 7/8 or 8/8 counts.
+
+  Case: a clean document whose last line says "Subtotal: 590.00"
+        (the exact-label idea from the fixHint hypothesis)
+
+  PREDICTION (stated before running):
+    status = needs_review; issues contain missing_total (exact label
+    matching means "Subtotal:" is NOT accepted as Total) and
+    missing_field:total; NO total value invented from the Subtotal line;
+    component = extraction.
+  ACTUAL (python t07_transfer.py):
+    status = needs_review
+    issues = ['unsupported_label', 'missing_total', 'missing_field:total']
+    normalized total = None        computed_total = None
+    extraction saw the line (not silently dropped):
+      label 'Subtotal' is not documented  spans: [(95, 103)]
+      span check: source_text[95:103] == 'Subtotal'
+    prediction matched: True
+  Observation: the actual list carries one EXTRA code beyond the predicted
+  ones (unsupported_label) - the line is visible as an unsupported label
+  rather than vanishing, which is the required "fail clearly, not
+  disappear" behaviour.
+
+--------------------------------------------------------------------------------
+10. COMPONENT RESPONSIBILITY TABLE (as classified)
+--------------------------------------------------------------------------------
+Component    | Cases | What it owns here
+-------------+-------+-------------------------------------------------------
+routing      |  1    | text route chosen for usable labelled text
+extraction   |  2,4, | label matching, missing/ambiguous totals, raw span
+             |  9*   | recording (*transfer case)
+schema       |  3,5  | presence (blank vendor) + boundary decimal format
+provenance   |  7    | evidence document_id verification
+arithmetic   |  6,8  | exact Decimal compute_total + compare_totals
+(no single component owns a document: case 7 still runs arithmetic cleanly;
+ the packet is the union of all gate verdicts)
+
+--------------------------------------------------------------------------------
+11. OBSERVATIONS
+--------------------------------------------------------------------------------
+1. The most dangerous failure was the quiet one: 7/8 looked healthy while
+   one defective document passed as ready. Prediction-first discipline is
+   what exposed it (an after-the-fact run would have "passed" case 5).
+2. One narrow repair at the right boundary (validate_types) fixed case 5
+   without touching any case input, any expected value or any other gate -
+   which is why the before/after difference is interpretable.
+3. The same fix incidentally caught case 6's letter-O total at the
+   boundary too; recorded as a side effect, not counted as a second fix.
+4. Presence, type, format, provenance and arithmetic are five separate
+   gates; case 5 proved that a gap in ONE gate is invisible to the others
+   when that gate never runs.
+
+--------------------------------------------------------------------------------
+GATE STATUS - D02-T07
+--------------------------------------------------------------------------------
+Eight fictional cases created ................ PASS (table in section 1)
+Predictions before running ................... PASS (section 2, printed
+                                             before first run in script)
+Run + observed status/component + match ...... PASS (7/8 before, 8/8 after)
+Unsupported case fails clearly, not hidden ... PASS (cases 2,4 extra codes;
+                                             transfer case unsupported_label)
+Most consequential failure + hypothesis ...... PASS (case 5, section 4)
+Failing regression test added FIRST .......... PASS (RED transcript, exit 1)
+Smallest repair, one cause ................... PASS (import re + total
+                                             format branch only)
+All eight rerun, previously working intact ... PASS (8/8; 24+6+3 tests OK)
+Before/after labelled as practice-set only ... PASS (section 5)
+Stable case list, exclusions explained ....... PASS (none removed, section 6)
+Open data / license note ..................... PASS (section 7; fictional
+                                             fixtures only)
+Scenario S03 evidence ....................... PASS (hand calc + result +
+                                             mismatch, section 8)
+Scenario S04 evidence ....................... PASS (both IDs + code +
+                                             unchanged source, section 8)
+Transfer case, separate from counts ......... PASS (section 9)
+================================================================================

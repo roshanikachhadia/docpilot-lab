@@ -1,0 +1,293 @@
+================================================================================
+D02-T01 - Inventory inputs and inspect three public receipts
+Evidence date: 2026-11-16 (experiment date constant: 2026-11-11)
+Working dir: C:\docpilot-lab
+Python: C:\docpilot-lab\.venv\Scripts\python.exe (3.12.10)
+Console: PYTHONIOENCODING=utf-8 (all outputs below are actual captures)
+================================================================================
+
+--------------------------------------------------------------------------------
+STEP 1 - Inspect ONLY the first two development records (holdout never read)
+--------------------------------------------------------------------------------
+Command:
+  python C:\Users\kachh\AppData\Local\Temp\opencode\t01_dev.py
+  (script prints only records where split == "dev", first 2; holdout content
+   is never printed - only the counts by split are shown)
+
+Actual output:
+  top-level keys: ['as_of', 'dataset', 'documents', 'license', 'warning']
+  document count by split: {'dev': 7, 'holdout': 4} (structure only - holdout CONTENT never printed)
+  dev records available: 7; inspecting first 2 only
+  ==========================================================================================
+  --- DEV RECORD 1 ---
+  keys: ['doc_id', 'policy_id', 'source', 'split', 'text']
+  doc_id  : "dev-clean-001"
+  split   : dev
+  source  : {"file": "synthetic_invoice_001.txt", "page": 1}
+  format-ish fields: {'policy_id': 'POL-APPROVAL-V2'}
+  text    :
+  Vendor: Demo Stationery
+  Invoice: INV-001
+  Currency: INR
+  Item: Notebook | 2 | 50.00
+  Tax: 19.00
+  Total: 119.00
+
+  --- DEV RECORD 2 ---
+  keys: ['doc_id', 'policy_id', 'source', 'split', 'text']
+  doc_id  : "dev-bad-total-002"
+  split   : dev
+  source  : {"file": "synthetic_invoice_002.txt", "page": 1}
+  format-ish fields: {'policy_id': 'POL-APPROVAL-V2'}
+  text    :
+  Vendor: Demo Stationery
+  Invoice: INV-002
+  Currency: INR
+  Item: Notebook | 2 | 50.00
+  Tax: 19.00
+  Total: 120.00
+
+Observation: both are JSON-wrapped LABELLED TEXT fixtures. They are
+"fixture record" entries, NOT real PDFs. The "page" value (1) is declared
+by the fixture's own source field, not observed from a real renderer.
+
+--------------------------------------------------------------------------------
+DEVELOPMENT-FIXTURE INVENTORY (first two dev records - the inspected ones)
+--------------------------------------------------------------------------------
+Document ID   | Format                        | Text availability | Pages | Language        | Extraction route
+--------------+-------------------------------+-------------------+-------+-----------------+------------------
+dev-clean-001 | fixture record (labelled text | full text present | 1     | English labels, | text -> parse
+              | inside a JSON wrapper; NOT a  | (6 labelled      | (from | currency INR    | (classify_input
+              | real PDF)                     | lines)            | fixture          |                 |  -> "text")
+              |                               |                   | source)          |                 |
+dev-bad-total-002 | fixture record (same shape)| full text present | 1     | English labels, | text -> parse
+              |                               |                   | currency INR     |                 |
+
+Note: loader output below shows 7 dev doc_ids exist; per the task only the
+first two were inspected in detail.
+
+--------------------------------------------------------------------------------
+STEP 4 - load_development_documents() in ingest.py (json.load, dev only)
+--------------------------------------------------------------------------------
+Command:
+  python C:\Users\kachh\AppData\Local\Temp\opencode\t01_run.py
+
+Actual output (part 1):
+  load_development_documents(): 7 records
+  doc_ids: ['dev-clean-001', 'dev-bad-total-002', 'dev-missing-currency-003', 'dev-duplicate-004', 'dev-injection-005', 'dev-stale-policy-006', 'dev-high-value-007']
+  all splits present: {'dev'} (must be {'dev'})
+  first record repr: {"doc_id": "dev-clean-001", "split": "dev", "source": {"file": "synthetic_invoice_001.txt", "page": 1}, "policy_id": "POL-APPROVAL-V2", "text": "Vendor: Demo Stationery\nInvoice: INV-001\nCurrency: INR\nItem: Notebook | 2 | 50.00\nTax: 19.00\nTotal: 119.00"}
+  non-dev records returned (must be 0): 0
+
+Observation: json.load is used (stdlib). Selection is split == "dev" only.
+The holdout records stay in the file and are never returned, printed or
+passed onward from this function.
+
+--------------------------------------------------------------------------------
+STEP 5 - classify_input() routing tests (10 cases)
+--------------------------------------------------------------------------------
+FIRST RUN (bug found and recorded honestly):
+  classify_input('image png'          ) -> unsupported     <-- WRONG
+  (cause: media-type style value "image/png" was not matched by the
+   IMAGE_FORMATS set that contains bare "png")
+FIX APPLIED in ingest.py: also test the part after "/" for media-type values.
+RERUN (actual output of the same script after the fix):
+  classify_input('JSON wrapper'        ) -> structured
+  classify_input('structured alias'    ) -> structured
+  classify_input('usable text'         ) -> text
+  classify_input('image png'           ) -> needs_ocr
+  classify_input('image scan'          ) -> needs_ocr
+  classify_input('empty text'          ) -> needs_ocr
+  classify_input('whitespace text'     ) -> needs_ocr
+  classify_input('unknown format'      ) -> unsupported
+  classify_input('not a dict'          ) -> unsupported
+  classify_input('missing format'      ) -> unsupported
+
+Routing rule implemented (comments in ingest.py):
+  structured fields        -> validate   (classify: structured)
+  usable non-blank text    -> parse      (classify: text)
+  image or empty/blank text-> OCR or human review (classify: needs_ocr)
+  unknown / wrong shape    -> unsupported_input, NEVER a guessed record
+
+Scenario D02-S01 satisfied: an image-like input with no usable text routes to
+needs_ocr (the documented review route), not a fabricated invoice record.
+
+--------------------------------------------------------------------------------
+STEP 6 - CORD official repository / dataset card: license, attribution, revision
+--------------------------------------------------------------------------------
+(a) Local manifest (data/cord_sample/manifest.json, written by R01 in Day 1):
+    dataset     : naver-clova-ix/cord-v2
+    revision    : 7f0115a4b758a71d6473b8d085751692da2fef98
+    split       : train
+    license     : CC BY 4.0
+    source      : https://github.com/clovaai/cord
+    attribution : CORD dataset, Clova AI / NAVER Clova; see original paper and dataset license.
+
+(b) Live dataset-card check (Day 2, webfetch of
+    https://huggingface.co/datasets/naver-clova-ix/cord-v2):
+    - "License: cc-by-4.0"  -> MATCHES manifest license field
+    - dataset page shows: 1,000 rows (train 800 / validation 100 / test 100)
+    - "README.md exists but content is empty" on Hugging Face, so the GitHub
+      repository (clovaai/cord) remains the authoritative description source
+      (read in Day 1 via R01; see evidence/day01 for the R01 transcript)
+    HONESTY NOTE: the HF page embeds a public data viewer whose preview
+    rendered sample ground-truth rows as part of the page HTML. I did NOT
+    open any local data/cord_sample/evaluator_gold/*.json file, and no
+    ground-truth content from that page was copied into this project or used
+    to alter the manual transcription below (the transcription was written
+    BEFORE this fetch, from the image alone).
+
+--------------------------------------------------------------------------------
+STEP 7 - Visual inspection of the three downloaded training images
+--------------------------------------------------------------------------------
+All three opened as images only (evaluator_gold never opened).
+
+train-ordinal-0000.png  (sha256 76b9cc9c48cd15bb41b2197aff9f2aebd9f28b51296c5e0d46199f6753def438)
+  Quality     : photo of a paper receipt on a woven mat; faded dot-matrix print;
+                store header/address region BLURRED (unreadable)
+  Language/format: Indonesian/English menu items ("Nasi Campur Bali", "Ice Lemon
+                Tea"); amounts use comma as thousands separator; NO currency
+                symbol visible
+  Visible totals: Sub-Total 1,346,000 | Service 100,950 | PB1 144,695 |
+                Rounding -45 | Grand Total 1,591,600
+                (arithmetic check: 1,346,000 + 100,950 + 144,695 - 45 =
+                 1,591,600 - consistent)
+  Parser limitations: no "Vendor:"/"Invoice:"/"Total:" labelled lines at all;
+                "Grand Total" label differs from the fictional schema; blurred
+                header means no store/vendor identity available; faded lines
+                (e.g. "Organic Green Sa") may be misread; Service/PB1/Rounding
+                have no counterpart in the fictional invoice schema.
+
+train-ordinal-0001.png  (sha256 17706a425488126e3208486a66484809222d0125704e8e734e2fbf5b9cada406)
+  Quality     : photo of a white receipt; faded BLUE dot-matrix print; header
+                and "TABLE" region BLURRED; moderate legibility
+  Language/format: English dish names with original misspellings preserved
+                ("SPGTHY BOLOGNASE", "NUTTEL A BROWNIES"); comma-thousands
+                amounts; NO currency symbol visible
+  Visible totals: SUBTOTAL 503,000 | PB1 52,815 | SVC CHRG 25,150 | DUE 580,965
+                (arithmetic check: 503,000 + 52,815 + 25,150 = 580,965 -
+                 consistent)
+  Parser limitations: "DUE" not "Total"; quantity column separated from item
+                name; sub-lines ("WELL DONE", "MEDIUM WELL") are options, not
+                items; original misspellings must NOT be silently corrected;
+                blurred header -> no vendor identity.
+
+train-ordinal-0002.png  (sha256 b2f6fae81294a8f09183b5cadb5132e8d926911861b3c483eefe12fbf507863f)
+  Quality     : photo of a white receipt; header/address/footer BLURRED;
+                item block legible; slight skew
+  Language/format: Indonesian food items ("HAKAU UDANG", "TAHU GORENG");
+                comma-thousands amounts; NO currency symbol visible
+  Visible totals: Subtotal 334,000 | Total 334,000 | CASH 350,000 |
+                Cash CHANGE -16,000 | Total Item 5 | Total Qty 16
+  Parser limitations: no labelled Vendor/Invoice/Currency lines; blurred
+                regions hide any store/payment identity.
+
+Common: none of the three matches the fictional labelled format
+(Vendor:/Invoice:/Currency:/Item:/Tax:/Total:). Per R18, CORD labels/layout/
+language are unsupported here: store_info / payment_info style labels are NOT
+invented - the blurred regions simply have no readable identity to record.
+
+--------------------------------------------------------------------------------
+STEP 8 - Recipe R18: digital PDF vs receipt-image ingestion boundary
+--------------------------------------------------------------------------------
+File created: ingestion_adapter.py (Recipe R18 code, saved as the recipe
+instructs; behavior identical to the recipe listing).
+
+RUN A - no arguments (shows required inputs):
+  Command: python ingestion_adapter.py
+  Output (stderr): usage: ingestion_adapter.py [-h] [--transcript TRANSCRIPT] source
+                   ingestion_adapter.py: error: the following arguments are required: source
+  Exit code: 2
+
+RUN B - image + manual transcription (human transcription, NOT OCR):
+  Command: python ingestion_adapter.py "data\cord_sample\images\train-ordinal-0002.png" --transcript "data\cord_sample\transcripts\train-ordinal-0002.txt"
+  Output (actual JSON):
+  {
+    "source_name": "train-ordinal-0002.png",
+    "source_sha256": "b2f6fae81294a8f09183b5cadb5132e8d926911861b3c483eefe12fbf507863f",
+    "ocr_performed": false,
+    "pages": [
+      { "page": 1,
+        "text": "[illegible: store name header, blurred]\n[illegible: address lines, blurred]\n[illegible: two blurred label/value rows]\n4 HAKAU UDANG          92,000\n4 SIAO MAI BABI        80,000\n3 CEKER AYAM           60,000\n2 BAKPAO BKR C         42,000\nCRISPY\n3 TAHU GORENG          60,000\nCRISPY\n              Subtotal       334,000\n                 Total       334,000\n                 CASH        350,000\n         Cash CHANGE        -16,000\n             Total Item             5\n              Total Qty            16\n[illegible: footer lines, blurred]\n",
+        "method": "human_manual_transcription",
+        "transcript_sha256": "833cf8146be7581bdafa406c13fbf267d9d5ecebeb99fb8d6aabf739c66cd4a5",
+        "status": "needs_source_review" }
+    ],
+    "status": "candidate_text_requires_review"
+  }
+  Exit code: 0
+  Recorded method: human_manual_transcription; ocr_performed = false.
+  The image sha256 matches manifest.json item train-ordinal-0002 exactly.
+  The transcript was written by hand from the image only: line breaks and
+  original spelling preserved, blurred regions marked [illegible], no
+  currency/vendor/date guessed, no ground-truth labels copied.
+
+RUN C - same image WITHOUT transcript (no OCR engine exists here):
+  Command: python ingestion_adapter.py "data\cord_sample\images\train-ordinal-0002.png"
+  Output (actual JSON):
+  {
+    "source_name": "train-ordinal-0002.png",
+    "source_sha256": "b2f6fae81294a8f09183b5cadb5132e8d926911861b3c483eefe12fbf507863f",
+    "ocr_performed": false,
+    "pages": [ { "page": 1, "text": null, "method": "image_only",
+                 "status": "needs_ocr_or_manual_review" } ],
+    "status": "candidate_text_requires_review"
+  }
+  Exit code: 0
+  Observation: text stays null -> needs_ocr_or_manual_review. No document is
+  fabricated from a picture.
+
+RUN D - digital-PDF lane (pypdf availability check):
+  Command: python -c "import pypdf; print('pypdf', pypdf.__version__)"
+  Output: ModuleNotFoundError: No module named 'pypdf'
+  Exit code: 1
+
+  EXACT BLOCKER: pypdf is not installed in C:\docpilot-lab\.venv (verified by
+  the ModuleNotFoundError above), so the R18 digital-PDF text-layer lane was
+  NOT executed. No trusted digital PDF has been selected either.
+  -> DIGITAL-PDF LANE GATE: PENDING (decision offered to the project owner:
+     install pypdf with `python -m pip install pypdf` and supply a small
+     trusted/licensed one-page PDF; not done automatically because Day 1
+     rules require asking before adding packages).
+
+R02 alternate (Pydantic example from the framework reference):
+  Command: python -c "import pydantic; print('pydantic', pydantic.VERSION)"
+  Output: ModuleNotFoundError: No module named 'pydantic'
+  Exit code: 1
+  -> R02 pydantic alternate NOT executed; recorded only (stdlib
+     validate_types() in ingest.py is the implemented path).
+
+--------------------------------------------------------------------------------
+OBSERVATIONS
+--------------------------------------------------------------------------------
+1. Fixture inputs are structured wrappers around labelled text; real receipt
+   images are a completely different shape (no labels, comma-thousands
+   money, blurred identity regions). Routing them through the wrong lane
+   would invent fields - classify_input() exists to prevent that.
+2. The image/manual R18 lane works end-to-end with provenance (source hash +
+   transcript hash + method + page + status) and honestly reports
+   "ocr_performed: false".
+3. The digital-PDF lane is blocked by a missing optional package (pypdf).
+4. No OCR engine was run at any point. No evaluator_gold file was opened.
+5. No holdout record was read, printed or passed to any function.
+
+--------------------------------------------------------------------------------
+GATE STATUS - D02-T01
+--------------------------------------------------------------------------------
+Fixture inventory + routing tests ............... PASS (with one recorded
+                                                    bug found & fixed: image/png)
+CORD license/attribution/revision verification .. PASS (manifest + live card;
+                                                    CC BY 4.0 confirmed)
+Three-image download (R01, Day 1) ............... PASS (3/3 images on disk,
+                                                    hashes match manifest)
+Three-image visual inspection ................... PASS (observations above)
+R18 image + manual transcription lane ........... PASS (human_manual_transcription,
+                                                    ocr_performed=false)
+R18 image-only lane ............................. PASS (needs_ocr_or_manual_review)
+R18 digital-PDF lane ............................ PENDING - BLOCKER: pypdf not
+                                                    installed (ModuleNotFoundError)
+R02 pydantic alternate .......................... NOT RUN - BLOCKER: pydantic not
+                                                    installed (recorded only)
+OCR ............................................. NOT RUN (no OCR engine; never
+                                                    claimed otherwise)
+================================================================================

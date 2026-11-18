@@ -1,0 +1,118 @@
+{
+  "task": "D07-T02",
+  "mode": "offline_deterministic",
+  "module": "team.py (make_message, validate_message, roles)",
+  "roles": [
+    "researcher",
+    "validator",
+    "reviewer",
+    "orchestrator"
+  ],
+  "statuses": [
+    "pending",
+    "complete",
+    "blocked",
+    "failed"
+  ],
+  "message_fields": [
+    "sender",
+    "recipient",
+    "task_id",
+    "status",
+    "payload",
+    "evidence_ids",
+    "errors",
+    "document_id",
+    "run_id"
+  ],
+  "valid_handoff": {
+    "label": "valid researcher -> validator handoff",
+    "outcome": "accepted",
+    "error_code": null,
+    "error_message": null,
+    "message": {
+      "sender": "researcher",
+      "recipient": "validator",
+      "task_id": "researcher-policy",
+      "status": "complete",
+      "payload": {
+        "policy_ids": [
+          "POL-APPROVAL-V2"
+        ]
+      },
+      "evidence_ids": [
+        "POL-APPROVAL-V2"
+      ],
+      "errors": [],
+      "document_id": "dev-clean-001",
+      "run_id": "run-demo-1"
+    }
+  },
+  "valid_revalidated_independently": true,
+  "rejected_handoffs": [
+    {
+      "label": "missing document_id",
+      "outcome": "rejected",
+      "error_code": "MISSING_DOCUMENT_ID",
+      "error_message": "every message needs a document_id",
+      "message": null,
+      "attempted": {
+        "sender": "researcher",
+        "recipient": "validator",
+        "status": "complete",
+        "evidence_ids": [
+          "POL-APPROVAL-V2"
+        ],
+        "document_id": null,
+        "run_id": "run-demo-1"
+      }
+    },
+    {
+      "label": "evidence cited across runs",
+      "outcome": "rejected",
+      "error_code": "CROSS_RUN_EVIDENCE",
+      "error_message": "evidence 'POL-APPROVAL-V2' belongs to run(s) ['run-demo-1', 'run-other-9'], not 'run-demo-2'",
+      "message": null,
+      "attempted": {
+        "sender": "researcher",
+        "recipient": "validator",
+        "status": "complete",
+        "evidence_ids": [
+          "POL-APPROVAL-V2"
+        ],
+        "document_id": "dev-clean-001",
+        "run_id": "run-demo-2"
+      }
+    },
+    {
+      "label": "reviewer receives pending handoff",
+      "outcome": "rejected",
+      "error_code": "UNVALIDATED_HANDOFF",
+      "error_message": "reviewer may only receive complete|blocked messages, got 'pending'",
+      "message": null,
+      "attempted": {
+        "sender": "validator",
+        "recipient": "reviewer",
+        "status": "pending",
+        "evidence_ids": [
+          "POL-APPROVAL-V2"
+        ],
+        "document_id": "dev-clean-001",
+        "run_id": "run-demo-1"
+      }
+    }
+  ],
+  "counts": {
+    "valid": 1,
+    "rejected": 3
+  },
+  "contract_rules": [
+    "sender and recipient must be known roles",
+    "status must be one of pending|complete|blocked|failed",
+    "document_id and run_id are mandatory on every message",
+    "evidence must be registered for this run and this document",
+    "reviewer only receives complete|blocked (validated) handoffs",
+    "envelope carries exactly the nine contract fields"
+  ],
+  "tests": "tests/test_day07.py TestMessageContract - 11 tests, all pass (actual run this session)"
+}
