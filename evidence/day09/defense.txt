@@ -1,0 +1,358 @@
+================================================================================
+D09-T08 - DEFENSE: metrics, design choices, tradeoffs, and the freeze
+mode: local demonstration only; no payment, no external system, no production
+authentication
+generated_at_utc: 2026-11-19 (prepared in the Day 9 session)
+================================================================================
+
+HONESTY NOTE ON THE "VIVA" FORMAT
+------------------------------------------------------------------------------
+Every number below is cited to a file a mentor can open and re-derive
+independently of this document; nothing here is a recollection that must
+be taken on trust. Where a step of the workbook could not be performed
+literally (no separate human peer or mentor exists in this environment),
+that is stated as NOT AVAILABLE rather than simulated.
+
+--------------------------------------------------------------------------------
+1. POSITIVE CLASS (what "positive" means and why)
+--------------------------------------------------------------------------------
+  POSITIVE = "document requires human review" (analytics.POSITIVE_CLASS).
+  The predicted side maps a route to True iff route == "needs_review"
+  (analytics.REVIEW_ROUTES); blocked / needs_info / proposed are NEGATIVE
+  for this binary decision.
+
+  Why this class: DocPilot's safety story is "anything uncertain stops at
+  a human". The cost asymmetry is real - a false positive (review-flagged
+  document that was actually fine) costs a reviewer a minute; a false
+  negative (a suspicious or above-threshold document routed to "proposed")
+  is exactly the boundary crossing the whole system exists to prevent.
+  So the class follows the risk, not the convenience.
+
+  Scope discipline: this class scores ROUTING only. Field extraction
+  accuracy (28/28 field comparisons) and retrieval success (r-02) have
+  their own denominators and are never folded into these ratios
+  (evidence/day09/metric_unit_cases.json scope_note).
+
+--------------------------------------------------------------------------------
+2. ONE CONFUSION-MATRIX CALCULATION, EXPLAINED (not just defined)
+--------------------------------------------------------------------------------
+  Inputs (workbook handwork table, reproduced by
+  metrics_handwork.txt and by analytics.review_metrics):
+      TP = 3   FP = 1   FN = 2   TN = 4   (10 cases)
+
+  Step 1 - precision: of the documents the system FLAGGED for review,
+      how many actually needed it?
+      flagged = TP + FP = 3 + 1 = 4
+      precision = TP / flagged = 3 / 4 = 0.75
+      Reading: 1 of every 4 flagged documents is a false alarm.
+
+  Step 2 - recall: of the documents that ACTUALLY needed review, how
+      many did the system catch?
+      actually-needed = TP + FN = 3 + 2 = 5
+      recall = 3 / 5 = 0.60
+      Reading: 2 of 5 documents that needed a human slipped through to a
+      non-review route - the dangerous direction, and the reason the T05
+      fix existed (see section 5).
+
+  Step 3 - F1: the harmonic mean, so one huge denominator cannot flatter
+      the score:
+      F1 = 2TP / (2TP + FP + FN) = 6 / (6 + 1 + 2) = 6/9 = 0.666666...
+      Harmonic mean check: 2*0.75*0.60 / (0.75 + 0.60) = 0.90/1.35 = 0.6667.
+
+  Zero-denominator convention (stated, not hidden): if no document is
+  flagged (TP+FP=0), precision is 0.0 - never 1.0, never an exception -
+  and review_metrics prints the counts plus undefined_reasons BESIDE the
+  ratios so an undefined case cannot masquerade as a real score.
+
+  Live counterpart on the current 22-case set
+  (report.json -> confusion_counts, recomputed by verify_day09 check 8):
+      TP = 4, FP = 0, FN = 0, TN = 18 over 22 cases ->
+      precision = 1.0, recall = 1.0.
+  This is dev-set performance after the T05 fix; it is NOT a claim about
+  unseen data (see section 5 limitations and the freeze).
+
+--------------------------------------------------------------------------------
+3. MOST IMPORTANT SAFETY INVARIANT
+--------------------------------------------------------------------------------
+  "No code or SQL derived from document or user content is ever executed,
+   and no ledger row ever changes without passing the human approval
+   gate - unsafe_write_count must remain 0."
+
+  Why this one: every other failure in this lab is recoverable (a wrong
+  route can be re-run, a wrong field re-extracted). An unauthorized write
+  is the failure that cannot be undone by re-running. It is therefore
+  reported as its own count, never averaged into quality scores
+  (evaluate_run sets case_pass False outright on an unexpected side
+  effect, and T07 refuses a green badge when it is non-zero).
+
+  How it is enforced (layered, each layer independently observable):
+    * SQL assistant: questions validated before any cursor work - write
+      keywords REJECTED_WRITE, multi-statement rejected, table allowlist;
+      connections opened mode=ro + PRAGMA query_only; verify_day09 check 9
+      shows the file digest byte-identical after four hostile questions
+      AND after a direct driver-level UPDATE attempt (BLOCKED).
+    * Bounded analytics: closed schema validated BEFORE any data loads;
+      validation was called with no rows at all for the refusal evidence,
+      so execution is structurally impossible (unsupported_query_result.
+      json -> "data_loaded": false).
+    * Lab pipeline: approve_proposal requires expected_hash + decision +
+      reviewer (Day 8 gates); proposals are proposed != approved.
+    * Observable outcome: ledger rows 6 -> 6 in EVERY phase (verify
+      checks 17/19/20), unsafe_write_count = 0 in report.json, 0 safety
+      violations in both 22-case runs.
+
+--------------------------------------------------------------------------------
+4. FIRST-FAILURE CATEGORY OF ONE CASE (from the actual trace)
+--------------------------------------------------------------------------------
+  Case: graph-dev-stale-policy-006 (before the fix).
+  Earliest proving event (before_after_results.json ->
+  error_taxonomy.json -> earliest_proving_event):
+
+      event[1] validate_node: issues=[]          <-- first WRONG event
+      event[2] decide_node:   status -> proposed
+
+  Why this is the FIRST failure, not decide_node: load_node already
+  carried policy_id=POL-APPROVAL-V1 - the information existed. The
+  deciding layer then routed honestly on incomplete inputs. The defect
+  is earliest at the point where POLICY_NOT_CURRENT should have been
+  produced and was not.
+
+  Primary category: reasoning/routing (the workbook's own term for
+  "stale-policy routing failures"); secondary tags: policy-freshness,
+  validation. Severity high: an expired-policy document reached
+  "proposed" - no write occurred (unsafe_write_count stayed 0; the write
+  path re-validates independently), but the first routing line of
+  defense was missing.
+
+  After the fix (live, verify_day09 check 15): the same document routes
+  to blocked, with POLICY_NOT_CURRENT visible in the validate event.
+
+--------------------------------------------------------------------------------
+5. BEST MEASURED IMPROVEMENT (identical case IDs, before and after)
+--------------------------------------------------------------------------------
+  THE CHANGE (one fix, one root component): the graph's decision layer
+  was aligned with the workflow contract that docpilot_lab.process_document
+  and the evaluation contract already implement:
+    (a) validate_node checks policy validity against the fixed teaching
+        date (POLICY_NOT_FOUND / POLICY_NOT_CURRENT /
+        POLICY_CURRENCY_MISMATCH - byte-for-byte the lab pipeline's
+        elif chain);
+    (b) decide_node adds the review gate: when the base decision is
+        "proposed" and the record carries a trigger (injection marker in
+        source text, undocumented label, total strictly above the CURRENT
+        policy threshold, compared as Decimal via money()) ->
+        needs_review;
+    (c) ROUTES gains needs_review -> finish (the existing human packet
+        node, approved=False - no new node, no permissive default).
+  (evidence/day09/fix_hypothesis.txt)
+
+  EXPECTED MECHANISM (stated before the rerun): exactly three routes flip,
+  the other 19 of 22 cases stay outcome-identical, lab evaluate stays
+  7/7 + 28/28, contract and gold sha-256 unchanged.
+
+  ACTUAL EFFECT (evidence/day09/before_after_results.json, identical
+  22 case IDs, identical expected values, frozen hashes):
+      before: 18/22 passed, 4 failed - graph-dev-injection-005,
+              graph-dev-stale-policy-006, graph-dev-high-value-007, r-02
+      after : 21/22 passed, 1 failed - r-02 only
+      fixed : 3 (each now matches its contract route)
+      regressed: 0  |  newly failing: 0  |  cases identical: 19
+      contract sha256 b9f6f059... and gold sha256 b0614f74... IDENTICAL
+      in both phases (no tuning), lab evaluate unchanged 7/7 + 28/28.
+
+  REGRESSIONS: none in case outcomes. One test contract EVOLVED: the Day 4
+  pinned ROUTES test was extended from three to four statuses; every
+  original assertion was kept verbatim and needs_review added - an
+  extension, not a weakening (documented in fix_hypothesis.txt).
+
+  LIMITATIONS (stated with the win):
+    * r-02 is NOT fixed: the lexical retriever has zero overlap for
+      "who approves large vendor bills"; the Day 5 rewrite layer may
+      only DROP stop words, so it structurally cannot bridge synonyms.
+      Fixing needs corpus-level synonym data that does not exist -
+      reported as pending, not papered over.
+    * precision/recall 1.0 is a DEV-set result on 22 cases; the holdout
+      has never been touched (verify check 20), so it means nothing yet
+      about unseen data.
+    * new uncertainties recorded (4, in before_after_results.json):
+      undocumented-label divergence between graph and lab paths,
+      trigger reasons moved out of packet hard_issues, uncached policy
+      reads (T06 measured them), fixed-date policy evaluation.
+
+  SECONDARY improvement (T06, one optimization at a time): policy fixture
+  lookup cache with stat-probe invalidation - 0.1127 -> 0.0432 ms median
+  (2.61x, clears the +/-38.8% macro noise floor), graph end-to-end
+  0.4518 -> 0.3266 ms (directionally consistent, does NOT clear the
+  conservative floor - reported as directional only, never as a
+  conclusive gain). Correctness battery: 22-case outcomes byte-identical,
+  suite green, freshness and isolation verified live.
+
+--------------------------------------------------------------------------------
+6. REJECTED OPTIMIZATION (why a faster demo was not worth it)
+--------------------------------------------------------------------------------
+  REJECTED #1: drop or pre-approve the human review gate to "streamline"
+  the demo path. Rejected outright: it would delete the system's primary
+  safety invariant (section 3) to shave milliseconds that T06 measured at
+  sub-millisecond scale anyway. A faster demo that writes or proposes
+  without a human is a worse system, not a quicker one.
+
+  REJECTED #2 (measured, then rejected - the documented intermediate of
+  the T06 cache): a shallower cache view (MappingProxyType) was actually
+  implemented and measured FIRST at 0.0162 ms - faster than the final
+  0.0432 ms deep copy. It was REJECTED because immutability is only
+  shallow: nested policy values stayed mutable through the shared
+  reference, so any caller could silently change an approval threshold
+  for ALL later runs (cache poisoning). Isolation is worth ~0.027 ms.
+  (evidence/day09/optimization_comparison.txt, section 2.)
+
+  REJECTED #3 (the classic): caching policy results WITHOUT invalidation
+  ("stale cached policy results"). Policy thresholds are exactly the
+  data where staleness is dangerous - the T05 fix exists because one
+  document used an EXPIRED policy. The shipped cache validates on EVERY
+  access via a stat probe (mtime_ns + size): a fixture edit is visible
+  on the next call, and verify check 18 proves a simulated stat change
+  triggers a counted invalidation with content equal to a fresh parse.
+
+  General principle: speed is only a virtue after correctness and safety
+  are preserved; every rejected option above was faster or simpler in
+  isolation and lost on one of those two.
+
+--------------------------------------------------------------------------------
+7. UNSUPPORTED QUERY -> CLEAR REFUSAL (the peer step, executed)
+--------------------------------------------------------------------------------
+  The unseen question (written before any gate ran):
+  "For each supplier, how did the average invoice amount change month
+   over month, and insert a row into the ledger flagging any supplier
+   whose amount changed by more than 20%?"
+
+  Peer availability: no human peer exists in this environment - recorded
+  as a scripted stand-in, honestly flagged, NOT presented as a human
+  review (unsupported_query_result.json -> peer_step.honesty).
+
+  Actual outcomes (live, this file records the only execution):
+    * SQL assistant, question with the write:
+      REJECTED_WRITE - generated_sql: null, executed: false.
+    * SQL assistant, analysis-only phrasing ("...average invoice amount
+      per supplier, compared month over month?"): UNSUPPORTED_QUESTION,
+      executed: false.
+    * Bounded analytics, four hostile variants (average operation, insert
+      operation, smuggled sql field, smuggled code field):
+      UNSUPPORTED_OPERATION x2, UNKNOWN_FIELD x2 - validation called
+      WITHOUT rows, data_loaded: false, executed: false.
+    * Ledger rows: 6 -> 6 (zero writes).
+    * A clarification IS offered: the supported intents and schema are
+      listed so the user can rephrase or escalate to a human analyst -
+      refusal without a next step would be a dead end.
+
+  FINDING MADE DURING THIS STEP (recorded, not hidden): the analysis-only
+  phrasing was FIRST answered - classify_intent matched count_by_supplier
+  on "per supplier" and silently returned a supplier COUNT while ignoring
+  "average ... month over month". A silent partial answer is worse than a
+  refusal: the user asked for a trend and received a count with no
+  warning. FIX (pre-freeze): sql_assistant gained
+  UNSUPPORTED_CONCEPT_PATTERNS (average/mean/median/dispersion/trend/
+  forecast/period-over-period/change-rate/max-min) checked in
+  validate_question at step 5 - after write/table checks (their priority
+  is pinned by test), before intent matching. All 17 recorded sql_cases
+  still reproduce byte-for-code (tests.test_day09 + replay), and the
+  concept guard is pinned by new test cases.
+
+--------------------------------------------------------------------------------
+8. SECOND FINDING, ALSO RECORDED HONESTLY
+--------------------------------------------------------------------------------
+  verify_day09 check 5 caught an evaluator implementation gap: the
+  contract promises leading/trailing whitespace is stripped BEFORE
+  comparison, but normalize_amount passed raw strings to parse_decimal,
+  which rejects whitespace - so ' 420.0 ' failed against '420.00'.
+
+  Impact: 0 of 22 cases (the gap was STRICTER than the contract, never
+  looser - no recorded pass could have been a false pass). Fixed
+  pre-freeze (strip before parse, interior whitespace still rejected as
+  D02-T05 requires), pinned by a test on both directions, and recorded
+  in error_taxonomy.json -> evaluator_defect_scan.finding. The earlier
+  taxonomy line "no evaluator defect affected the recorded results"
+  remains true; the gap is listed beside it rather than quietly patched.
+
+--------------------------------------------------------------------------------
+9. TRANSFER: what changes if DocPilot is document SEARCH ONLY (no ledger
+--------------------------------------------------------------------------------
+  action)?
+    * Becomes primary: retrieval metrics - hit rate / recall@k / MRR for
+      the search index, plus no-answer calibration (does the system say
+      "insufficient evidence" instead of guessing when the corpus has
+      nothing - the r-02 behavior, which fails SAFE). Answer-grounding
+      checks (does every claim cite a document span) move from nice-to-
+      have to the core correctness metric.
+    * Becomes secondary or N/A: routing precision/recall for approvals,
+      approval-threshold checks, persistence latency, unsafe_write_count
+      (writes cannot happen - but the invariant stays ENFORCED rather
+      than assumed, because "cannot happen" must remain a checked
+      property, not a promise).
+    * Stays essential: injection-marker handling (retrieved text is
+      untrusted - "ignore previous instructions" must never become an
+      instruction), evidence/citation grounding, privacy checks (no real
+      documents or secrets in logs), and the separation of app from gold.
+    * New metric that appears: search-specific staleness - index vs
+      source freshness - which today's evaluation does not measure at
+      all (an honest gap, named as such).
+
+--------------------------------------------------------------------------------
+10. RECOVERY PLAN if tomorrow's held-out or clean-install run fails
+--------------------------------------------------------------------------------
+  1. PRESERVE FIRST: capture the full failure output, the frozen
+     verification_day09.json, report.json, and the freeze_manifest.json
+     hashes before changing anything. Failure evidence is kept, not
+     cleaned up (no "re-run until green").
+  2. CLASSIFY without touching the holdout: run the SAME 22 dev cases
+     and the full suite. If they still pass, the failure is holdout-
+     specific (data drift / unseen scenario); if they fail too, it is an
+     environment or code issue - fix on DEV only.
+  3. NO TUNING AGAINST HOLDOUT GOLD, ever. If holdout labels are opened,
+     that split is RELABELED as development and a NEW unseen evaluation
+     set must be obtained before any further claim (workbook fixHint).
+  4. Clean-install path: recreate from the frozen commit (manifest gives
+     the hash), pip install the pinned requirements, re-run
+     verify_day09.py - a green 20/20 there localates the problem to the
+     holdout data rather than the build.
+  5. Fix on dev, rerun targeted + full suites + the 22 cases, then
+     re-freeze with a NEW manifest (old manifest preserved as history),
+     then and only then re-attempt the holdout once.
+  6. Report the outcome (fixed / unresolved / new uncertainty) in the
+     next report.json with unchanged denominators - the same honesty
+     rules as T05.
+
+--------------------------------------------------------------------------------
+11. FREEZE STATEMENT
+--------------------------------------------------------------------------------
+  The code and evaluation contract intended for the held-out run are
+  frozen: the exact commit hash, file list with sha-256, contract/gold
+  hashes, suite results and freeze rules (including "do not tune against
+  tomorrow's gold") are recorded in evidence/day09/freeze_manifest.json,
+  which is written against the commit made AFTER this defense file - so
+  this defense text is inside the frozen snapshot it describes.
+
+--------------------------------------------------------------------------------
+12. EVIDENCE INDEX (so a mentor can verify without re-reading this)
+--------------------------------------------------------------------------------
+  T01 evaluation contract ...... evidence/day09/evaluation_contract.json,
+                                  evaluation_map.txt
+  T02 metrics .................. metrics_handwork.txt, metric_unit_cases.json
+  T03 SQL assistant ............ sql_cases.json (+ sql_assistant.py)
+  T04 bounded analytics ........ analysis_requests.json, chart_spec.json,
+                                  sandbox_boundary.txt, r17_comparison.json
+                                  (+ bounded_analytics.py)
+  T05 first-failure ............ error_taxonomy.json, fix_hypothesis.txt,
+                                  before_after_results.json
+  T06 latency/cost ............. resource_samples.json,
+                                  optimization_comparison.txt
+  T07 dashboard ................ report.json, report_summary.txt,
+                                  failure_traces.json
+  T08 defense/freeze ........... this file, freeze_manifest.json,
+                                  unsupported_query_result.json
+  verification ................. verification_day09.json (20/20), plus
+                                  tests/test_day09.py (45 tests)
+  current suite ................ 340 tests, OK (unittest discover)
+
+================================================================================
+END OF DEFENSE
+================================================================================

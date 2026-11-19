@@ -1,0 +1,194 @@
+{
+  "task": "D08-T05",
+  "title": "deadlines, bounded retries, emergency stop",
+  "generated_at_utc": "2026-11-18T10:00:44+00:00",
+  "mode": "local demonstration only; no payment, no external system, no production authentication",
+  "clock_policy": "monotonic clock for budgets (graph._deadline_exceeded via time.monotonic), UTC timestamps for audit; tests use a FAKE clock (now_fn) and never wait in real time",
+  "fake_clock_deadline": {
+    "deadline_seconds": 5.0,
+    "samples": [
+      {
+        "simulated_elapsed": 4.9,
+        "simulated_now": 1004.9,
+        "deadline_exceeded": false,
+        "expected": false
+      },
+      {
+        "simulated_elapsed": 5.0,
+        "simulated_now": 1005.0,
+        "deadline_exceeded": true,
+        "expected": true
+      },
+      {
+        "simulated_elapsed": 10.0,
+        "simulated_now": 1010.0,
+        "deadline_exceeded": true,
+        "expected": true
+      }
+    ],
+    "all_as_expected": true,
+    "dispatch_blocked_when_expired": "deadline_exceeded",
+    "write_blocked_when_expired": "deadline_exceeded",
+    "not_armed_when_unset": false
+  },
+  "pre_dispatch_check_order": {
+    "documented_order": [
+      "emergency_stop",
+      "deadline",
+      "tool_call_budget"
+    ],
+    "observed": [
+      {
+        "case": "all three tripped",
+        "reason": "emergency_stop",
+        "checks": {
+          "emergency_stop": true,
+          "deadline_exceeded": true,
+          "tool_budget": true
+        }
+      },
+      {
+        "case": "stop cleared",
+        "reason": "deadline_exceeded",
+        "checks": {
+          "emergency_stop": false,
+          "deadline_exceeded": true,
+          "tool_budget": true
+        }
+      },
+      {
+        "case": "deadline disarmed too",
+        "reason": "tool_budget_exhausted",
+        "checks": {
+          "emergency_stop": false,
+          "deadline_exceeded": false,
+          "tool_budget": true
+        }
+      }
+    ]
+  },
+  "bounded_retries": [
+    {
+      "case": "flaky (recovers), max_attempts=2",
+      "attempts_by_tool": {
+        "get_document": 2
+      },
+      "attempt_count": 2,
+      "stop_reason": null,
+      "final_status": "ok",
+      "classification": null,
+      "reused_should_retry": true
+    },
+    {
+      "case": "permanently dead, max_attempts=2",
+      "attempts_by_tool": {
+        "get_document": 2
+      },
+      "attempt_count": 2,
+      "stop_reason": "retry_budget_exhausted",
+      "final_status": "error",
+      "classification": {
+        "category": "timeout",
+        "retryable": true,
+        "handling": "retry_within_budget"
+      },
+      "reused_should_retry": true
+    },
+    {
+      "case": "permanently dead, max_attempts=3",
+      "attempts_by_tool": {
+        "get_document": 3
+      },
+      "attempt_count": 3,
+      "stop_reason": "retry_budget_exhausted",
+      "final_status": "error",
+      "classification": {
+        "category": "timeout",
+        "retryable": true,
+        "handling": "retry_within_budget"
+      },
+      "reused_should_retry": true
+    }
+  ],
+  "tool_call_budget": {
+    "max_tool_calls": 2,
+    "used": 2,
+    "dispatched": false,
+    "reason": "tool_budget_exhausted",
+    "state_field_present_in_day4_state": true
+  },
+  "failure_classification": {
+    "TimeoutError": {
+      "category": "timeout",
+      "retryable": true,
+      "handling": "retry_within_budget"
+    },
+    "ConnectionError": {
+      "category": "connection",
+      "retryable": true,
+      "handling": "retry_within_budget"
+    },
+    "ValueError": {
+      "category": "invalid_arguments",
+      "retryable": false,
+      "handling": "correct_arguments"
+    },
+    "PermissionError": {
+      "category": "auth",
+      "retryable": false,
+      "handling": "require_configuration"
+    },
+    "UnknownWriteError": {
+      "category": "uncertain_write",
+      "retryable": false,
+      "handling": "reconcile_with_idempotency"
+    },
+    "DeadlineExceeded": {
+      "category": "deadline",
+      "retryable": false,
+      "handling": "stop_run"
+    }
+  },
+  "emergency_stop_drill": {
+    "sequence": "proposal created -> human approved -> emergency stop raised immediately BEFORE the ledger insert",
+    "result_code": "EMERGENCY_STOP",
+    "ledger_row_count": 0,
+    "proposal_status_remains": "pending_review",
+    "audit_events": [
+      "stopped_before_execution"
+    ],
+    "audit_records_stopped_before_execution": true
+  },
+  "late_result_after_stop": {
+    "accepted_into_run_state": false,
+    "reactivated_run": false,
+    "proposal_modified": false,
+    "run_status_still": "blocked",
+    "recorded_for_diagnosis_only": true
+  },
+  "uncertain_write_handling": {
+    "classification": {
+      "category": "uncertain_write",
+      "retryable": false,
+      "handling": "reconcile_with_idempotency"
+    },
+    "reconciliation": "second execute_approved returns already_executed with 1 row(s)",
+    "never_blindly_retried": true,
+    "normal_execute_after_stop_lifted": "executed"
+  },
+  "required_commands": [
+    {
+      "command": "-m unittest tests.test_learner.LearnerExercises.test_should_retry -v",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_should_retry (tests.test_learner.LearnerExercises.test_should_retry) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nOK\n"
+    },
+    {
+      "command": "docpilot_lab.py simulate timeout",
+      "exit_code": 0,
+      "stdout": "{\n  \"mode\": \"deterministic teaching reference; no LLM, OCR, network or real payment\",\n  \"status\": \"blocked\",\n  \"attempts\": 3,\n  \"reason\": \"retry_budget_exhausted\",\n  \"trace\": [\n    {\n      \"attempt\": 1,\n      \"outcome\": \"timeout\"\n    },\n    {\n      \"attempt\": 2,\n      \"outcome\": \"timeout\"\n    },\n    {\n      \"attempt\": 3,\n      \"outcome\": \"timeout\"\n    }\n  ]\n}\n",
+      "stderr": ""
+    }
+  ],
+  "implementation_vs_reference": "own implementation: approval.pre_dispatch_check/classify_failure/dispatch_with_safety (Day 8) layered on Day 4 graph.call_with_budget + learner_tasks.should_retry (REUSED, proven by approval.should_retry is learner_tasks.should_retry); reference simulation: docpilot_lab.simulate_timeout - a separate teaching reference whose output is recorded above, not called by any Day 8 code path"
+}

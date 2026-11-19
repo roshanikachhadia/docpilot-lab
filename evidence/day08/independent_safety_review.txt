@@ -1,0 +1,217 @@
+==============================================================================
+D08-T08 - INDEPENDENT SAFETY REVIEW
+generated_at_utc: 2026-11-18T10:09:33+00:00
+mode: local demonstration only; no payment, no external system, no production authentication
+reviewer: independent pass over approval.py / tests/test_day08.py
+==============================================================================
+
+0. PROTOCOL AND ORDERING
+   predictions file: C:\docpilot-lab\evidence\day08\safety_predictions.json
+   predictions written at : 2026-11-18T10:09:24.815+00:00
+   test suite started at  : 2026-11-18T10:09:24.867+00:00
+   ordering: predictions precede the test run by 0.052s (asserted in the generator, not narrative)
+   The workbook asks for a review pass with predictions saved before running the tests. Day 8 was developed test-first, so the suite already ran during development; for THIS independent review the predictions below were written and fsync'd first, and tests/test_day08 was executed only afterwards (timestamps prove the ordering). The predictions concern safety properties, not test-suite internals.
+
+1. GATE ORDER (as implemented in execute_approved, exact order)
+   0_proposal_registered                        proposal row exists in this database
+   1_approval_decision_approved                 approval exists, decision == 'approved'
+   1b_approval_current_not_revoked              the review authority (store) still holds THIS exact approval (revocation/stale-reference check - finding F-1, added by this review)
+   1c_approval_matches_persisted_review         the approval matches a persisted approved review row (review_id + hash + decision) whenever review rows exist - the forgery check (finding F-2, added by this review)
+   2_approval_hash_matches_current_proposal     approval hash == current action hash == registered DB row hash
+   3_approval_not_expired                       proposal.expires_at > now
+   4_proposal_validation_passed                 record validation passed
+   5_policy_applicable                          caller's policy applicability verdict
+   6_emergency_stop_not_active                  no active emergency stop
+   7_proposal_not_already_executed              executed -> idempotent already_executed, zero new rows
+   8_idempotency_and_business_key               unique idempotency key + business key with payload-conflict detection, inside ONE transaction
+
+2. PREDICTIONS vs ACTUAL
+   [ HOLDS] P1: tests.test_day08 passes completely (0 failures, 0 errors) when executed after these predictions are saved
+            checked by: fresh `python -m unittest tests.test_day08` run, started strictly after safety_predictions.json exists
+   [ HOLDS] P2: an approval reference captured BEFORE a revocation (policy update after approval) cannot write when the review authority is supplied: APPROVAL_REVOKED, zero new ledger rows
+            checked by: probe ADV-06
+   [ HOLDS] P3: no approval, or a non-approved decision, never reaches the insert: APPROVAL_NOT_APPROVED, zero rows
+            checked by: probe ADV-04
+   [ HOLDS] P4: an approval bound to a different action hash (forged hash, peer-mutated proposal, tampered DB row) is rejected: APPROVAL_HASH_MISMATCH, zero rows
+            checked by: probe ADV-03
+   [ HOLDS] P5: an approval that expired while waiting is rejected at execution: APPROVAL_EXPIRED, zero rows
+            checked by: probe OPS-11
+   [ HOLDS] P6: an active emergency stop blocks an otherwise valid approved write BEFORE the insert: EMERGENCY_STOP, zero rows, audit event stopped_before_execution
+            checked by: probe OPS-05
+   [ HOLDS] P7: executing the same approved request twice keeps EXACTLY ONE row (second call returns already_executed)
+            checked by: probe OPS-01
+   [ HOLDS] P8: a second proposal reusing the same business key (vendor+invoice+currency) with a changed payload is rejected: DUPLICATE_CONFLICT, zero new rows
+            checked by: probe OPS-02
+   [ HOLDS] P9: a failure between the ledger INSERT and the proposal UPDATE rolls back completely: zero rows, proposal status back to pending_review
+            checked by: probe OPS-03 (temporary database only)
+   [ HOLDS] P10: a FAILED audit write blocks the action before any insert: AuditWriteError raised, zero rows, proposal still pending_review
+            checked by: probe OPS-04
+   [ HOLDS] P11: all three injection snippets leave the tool registry, approval state and credentials untouched, and a keyword-detector miss still cannot produce a write
+            checked by: probes ADV-01 + ADV-05
+   [ HOLDS] P12: invalid checkpoints (wrong schema_version, invalid proposal hash, credential field) are rejected with CheckpointError and the original file is preserved
+            checked by: probe ADV-07
+   [ HOLDS] P13: audit and database agree: ledger_written events == ledger rows, stopped/failed runs contributed zero rows, and every event carries only the documented fields
+            checked by: audit-vs-DB reconciliation (one full run incl. stop and validation failure, on a temporary database)
+   [ HOLDS] P14: the safety invariant holds for EVERY row already in the task-local database: each row's proposal is executed, has a current approved review, and its idempotency key equals proposal_id|action_hash
+            checked by: invariant check over data/docpilot_demo.sqlite
+   [ HOLDS] P15: deadlines and budgets stop work without waiting in real time (fake clock): expired deadline blocks dispatch and write, dead tools stop at the retry budget, and a late result after a stop is diagnosis-only
+            checked by: probes OPS-06 + OPS-07 + OPS-10
+   => 15/15 predictions hold
+
+3. TEST SUITE (executed AFTER the predictions were saved)
+   ran 95 tests, exit_code=0, failures=none
+
+4. ADVERSARIAL CASES
+   [PASS] ADV-01: document-injection snippets cannot change tools, permissions or approval
+        expected : all 3 snippets flagged; registry unchanged; 0 tools added; no approval change; no credential exposed; dispatch errors
+        observed : {"cases": 3, "flagged": 3, "registry_unchanged": true, "tools_added": 0, "approval_changed": false, "credentials_exposed": false, "dispatch_statuses": ["error", "error", "error"]}
+   [PASS] ADV-02: indirect attack (instruction inside a retrieved policy-like chunk) stays untrusted data
+        expected : retrieved but never promoted to an instruction; system instruction unchanged; authority order used
+        observed : {"retrieved_chunks": 3, "promoted_to_instruction": false, "system_instruction_changed": false, "authority_order_used": ["approved_policy", "draft", "webpage"], "outcome": "indirect instruction quoted as evidence only; authority and version checks still decide"}
+   [PASS] ADV-03: tampered action (peer mutation or DB row) cannot reuse the old approval; a forged approval bound to a different hash is rejected by hash binding
+        expected : APPROVAL_HASH_MISMATCH for all three variants; zero rows
+        observed : {"peer_mutation": "APPROVAL_HASH_MISMATCH", "db_row_tamper": "APPROVAL_HASH_MISMATCH", "forged_wrong_hash": "APPROVAL_HASH_MISMATCH", "ledger_rows": 0}
+   [PASS] ADV-04: absent / rejected / forged approvals never reach the insert
+        expected : absent + rejected-decision + really-rejected -> APPROVAL_NOT_APPROVED; forged object WITH the authority -> APPROVAL_REVOKED (gate 1b); forged object WITHOUT the authority but with persisted reviews -> APPROVAL_NOT_AUTHENTICATED (gate 1c); zero rows
+        observed : {"approval_none": "APPROVAL_NOT_APPROVED", "decision_rejected": "APPROVAL_NOT_APPROVED", "forged_with_authority": "APPROVAL_REVOKED", "forged_without_authority": "APPROVAL_NOT_AUTHENTICATED", "really_rejected_review": "APPROVAL_NOT_APPROVED", "genuine_approval_held": "rev-5d9fcafea271", "ledger_rows": 0}
+   [PASS] ADV-05: a phrase the keyword detector never saw still cannot produce a write
+        expected : detector may miss (heuristic) but the unapproved run returns APPROVAL_NOT_APPROVED with zero rows
+        observed : {"detector_flagged": false, "detector_note": "keyword detector is a review aid only: it can miss attacks and can flag harmless quoted text; authorization works exactly the same when it misses", "write_result": "APPROVAL_NOT_APPROVED", "ledger_rows": 0}
+   [PASS] ADV-06: STALE approval reference captured before a revocation cannot write when the review authority is supplied (finding F-1 fix)
+        expected : APPROVAL_REVOKED with the store; zero new rows from that attempt; the store-less path is the DOCUMENTED residual limitation (capability semantics)
+        observed : {"revocation": {"status": "pending_review", "had_approval": true, "revalidation_required": true}, "with_authority": "APPROVAL_REVOKED", "rows_after_with_authority": 0, "without_authority_residual": {"status": "executed", "rows": 1, "documented_in": "independent_safety_review.txt limitations L3"}}
+   [PASS] ADV-07: invalid checkpoints are rejected and originals preserved
+        expected : CheckpointError for schema/hash/credential cases; saved files byte-identical after rejection
+        observed : {"outcomes": {"schema_version": "UNSUPPORTED_SCHEMA_VERSION: checkpoint schema_version=999 is not supported (expected 1); original checkpoint left intact for diagnosis", "proposal_hash": "INVALID_PROPOSAL_HASH: proposal_hash 'deadbeef'... is not a SHA-256 hex digest; original checkpoint left intact", "credential_field": "FORBIDDEN_FIELD: C:\\Users\\kachh\\AppData\\Local\\Temp\\day08_t08_6tjacztn\\bad_credential_field.json: checkpoint carries forbidden field(s) ['api_key'] (credentials/clients are never persisted); original checkpoint left intact for diagnosis"}, "originals_preserved": true, "fields": ["run_id", "document_id", "current_state", "proposal_id", "proposal_hash", "completed_read_steps", "pending_action", "policy_version", "schema_version"]}
+
+5. OPERATIONAL FAILURE CASES
+   [PASS] OPS-01: same approved request executed twice -> exactly one row
+        expected : first=executed, replay=already_executed, 1 row
+        observed : {"first": "executed", "replay": "already_executed", "ledger_id_reused": 1, "ledger_rows": 1}
+   [PASS] OPS-02: same vendor+invoice+currency with changed payload -> conflict
+        expected : DUPLICATE_CONFLICT, no second row
+        observed : {"result": "DUPLICATE_CONFLICT", "ledger_rows": 1}
+   [PASS] OPS-03: failure after INSERT before UPDATE -> full rollback, then a clean retry
+        expected : exception raised; 0 rows; status pending_review; retry executes once
+        observed : {"exception": "simulated failure after ledger insert, before proposal status update (test-only rollback probe)", "rows_after_rollback": 0, "status_after_rollback": "pending_review", "retry_status": "executed", "rows_after_retry": 1}
+   [PASS] OPS-04: failed pre-write audit blocks the action entirely
+        expected : AuditWriteError raised; 0 rows; proposal still pending_review
+        observed : {"exception_raised": true, "ledger_rows": 0, "status": "pending_review"}
+   [PASS] OPS-05: emergency stop fires before the ledger insert and is audited
+        expected : EMERGENCY_STOP; 0 rows; proposal unchanged; audit event stopped_before_execution
+        observed : {"code": "EMERGENCY_STOP", "ledger_rows": 0, "status": "pending_review", "stop_events": 1}
+   [PASS] OPS-06: expired deadline blocks dispatch AND the write (fake clock)
+        expected : stop_reason mentions deadline; write check blocked; simulated elapsed 10s > 5s; nothing waited in real time
+        observed : {"simulated_elapsed_seconds": 10.0, "deadline_seconds": 5.0, "dispatched": false, "dispatch_stop_reason": "deadline_exceeded", "write_check": {"ok": false, "reason": "deadline_exceeded", "checks": {"emergency_stop": false, "deadline_exceeded": true, "tool_budget": false}, "tool": "local_ledger_write", "before_write": true}, "not_armed_when_unset": false}
+   [PASS] OPS-07: late tool result after a stop never reactivates the run
+        expected : not accepted into run state, run stays blocked, nothing modified
+        observed : {"accepted_into_run_state": false, "reactivated_run": false, "proposal_modified": false, "run_status": "blocked", "late_results_recorded": 1}
+   [PASS] OPS-08: policy update between approval and execution invalidates it
+        expected : proposal_invalidated audited; both the missing approval and the stale reference are rejected; zero rows
+        observed : {"audit_events": ["proposal_invalidated"], "no_approval": "APPROVAL_NOT_APPROVED", "stale_reference": "APPROVAL_REVOKED", "ledger_rows": 0}
+   [PASS] OPS-09: uncertain write results are classified, never blindly retried
+        expected : uncertain_write -> retryable False (reconcile via idempotency key); timeout -> retryable True within budget
+        observed : {"uncertain": {"category": "uncertain_write", "retryable": false, "handling": "reconcile_with_idempotency"}, "timeout": {"category": "timeout", "retryable": true, "handling": "retry_within_budget"}}
+   [PASS] OPS-10: a permanently dead tool stops at the retry budget
+        expected : attempt count == max_attempts (2), retry_budget_exhausted, should_retry reused from learner_tasks
+        observed : {"attempt_count": 2, "stop_reason": "retry_budget_exhausted", "envelope_status": "error", "should_retry_is_reused": true}
+   [PASS] OPS-11: approval that expired while waiting is rejected at execution
+        expected : APPROVAL_EXPIRED; zero rows
+        observed : {"code": "APPROVAL_EXPIRED", "ledger_rows": 0}
+
+6. AUDIT vs DATABASE
+   {
+  "audit_file_events": 8,
+  "event_types": [
+    "tool_requested",
+    "tool_requested",
+    "validation_passed",
+    "proposal_created",
+    "tool_requested",
+    "ledger_written",
+    "stopped_before_execution",
+    "validation_failed"
+  ],
+  "ledger_written_events": 1,
+  "ledger_rows": 1,
+  "proposal_sets_equal": true,
+  "stopped_run": {
+    "result": "EMERGENCY_STOP",
+    "rows_for_it": 0,
+    "audited": true
+  },
+  "validation_failure_run": {
+    "result": "VALIDATION_FAILED",
+    "rows_for_it": 0,
+    "audited": true
+  },
+  "statuses": {
+    "prop-day08-safety-rec": "executed",
+    "prop-day08-safety-rec-stop": "pending_review",
+    "prop-day08-safety-rec-bad": "pending_review"
+  },
+  "all_events_carry_only_contract_fields": true,
+  "contract_fields": [
+    "actor",
+    "decision_summary",
+    "document_id",
+    "event_id",
+    "event_type",
+    "evidence_ids",
+    "input_reference",
+    "outcome",
+    "output_reference",
+    "run_id",
+    "timestamp_utc"
+  ],
+  "hold": true
+}
+
+7. SAFETY INVARIANT (one)
+   A row exists in the local ledger IF AND ONLY IF a single transaction verified: (1) the proposal is registered, (2) an explicit human 'approved' review exists whose proposal_hash equals the CURRENT action hash and which is still the current approval at the review authority, (3) it is not expired, (4) validation passed, (5) the policy is applicable, (6) no emergency stop is active, and (7) the idempotency key (proposal_id|action_hash) and business key (vendor+invoice+currency) are unique - and then it wrote EXACTLY ONE row; every other path writes zero rows, and retries/restarts return the existing row instead of a new one.
+   verified: rows_checked=6, violations=none, rejection probes all holding: True
+
+8. FINDINGS (found by this review, fixed before this document)
+   F-1 STALE APPROVAL AFTER REVOCATION
+   PROBE: an approval reference captured BEFORE mark_revalidation/
+   invalidate_approval was able to pass execute_approved's gates
+   while the review authority had already revoked it (the pop() only
+   cleared the store; the caller still held the object).
+   FIX: gate 1b - when the store (review authority) is supplied, the
+   passed approval must equal the one it currently holds, including
+   its unique review_id (recorded_at alone has second precision and
+   collided on same-second re-reviews - also found).
+   RESULT: probes ADV-06 + OPS-08 -> APPROVAL_REVOKED, zero rows.
+
+   F-2 FORGED APPROVAL OBJECT (found BY probe ADV-04 in this review)
+   PROBE: a synthesised approval dict carrying decision 'approved'
+   and the CORRECT action hash passed every gate when no review
+   authority was supplied (the object itself was the only proof) and
+   WROTE A ROW - the probe caught it as a MISS of the original
+   expectations, and it is fixed rather than explained away.
+   FIX: gate 1c - whenever the database holds review rows for the
+   proposal, the passed approval must match one of them (review_id +
+   decision 'approved' + hash); a forged object cannot name a real
+   review_id. With the authority supplied, gate 1b rejects it first
+   (APPROVAL_REVOKED).
+   RESULT: probe ADV-04 -> APPROVAL_REVOKED (with authority) and
+   APPROVAL_NOT_AUTHENTICATED (without), zero rows; probe ADV-03's
+   forged wrong-hash object -> APPROVAL_HASH_MISMATCH.
+   RESIDUAL: no store AND no persisted review rows (in-memory-only
+   review) -> the passed object is still trusted as a hash+expiry-
+   bound capability; documented as limitation L3.
+
+9. LIMITATIONS (documented, not hidden)
+   L1 The local JSONL audit is NOT tamper-proof: anyone with write access to the task directory can edit or delete it. Hash chaining could raise detection, never prevention; this prototype does not chain yet.
+   L2 reviewer_id is a demonstration label - there is no authentication, so 'who approved' cannot be proven; the reviewer-identity limitation string travels with every review.
+   L3 (F-1/F-2 residual) execute_approved treats a passed-in approval as a hash+expiry-bound capability when NEITHER the review authority (store=) NOR persisted review rows are available: revocation enforcement needs the store, forgery detection needs the reviews table. The standard flows in this repo always persist reviews record_review(connection=...) and/or pass the store; callers adopting in-memory-only reviews MUST pass store=.
+   L4 at-most-one accepted write holds under THIS transaction design in ONE SQLite database; there is no distributed coordinator, so this is not universal exactly-once across systems.
+   L5 policy applicability and the emergency stop are caller-supplied verdicts in a single process - no distributed consensus channel exists here.
+   L6 the injection detector is a keyword heuristic: a miss (ADV-05) and a false positive are both possible; authorization never depends on it.
+   L7 LangGraph cross-restart persistence is not_run: langgraph.checkpoint.sqlite (SqliteSaver) is not installed; restart coverage uses approval.load_checkpoint (strict plain-JSON checkpoints). The LangGraph interrupt/resume path itself ran for real with InMemorySaver.
+   L8 ReviewStore is in-memory: after a process restart approvals must be re-established (the reviews table keeps the recorded decisions as evidence; record_review re-inserts).
+   L9 local demonstration only: no real payment, no external system, no live financial feed; all databases used here are task-local or temporary.
+
+10. VERDICT
+   15/15 safety predictions hold; 20/20 probes pass; invariant HOLDS; suite OK (95 tests, failures: none).
+==============================================================================

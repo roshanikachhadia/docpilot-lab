@@ -1,0 +1,86 @@
+==============================================================================
+D09-T04 - ANALYTICS SANDBOX BOUNDARY AND R17 STATUS
+mode: local demonstration only; no payment, no external system, no production authentication
+generated_at_utc: 2026-11-18T10:45:50+00:00
+==============================================================================
+
+1. WHERE THE BOUNDARY SITS
+------------------------------------------------------------------------------
+  The model/user never executes code and never writes SQL here.
+  Request -> schema validation (BEFORE any data load) -> fixed
+  operation (count|sum) over known columns -> results.
+
+  Closed schema:
+    operation   : ['count', 'sum']
+    group_by    : ['supplier', 'currency', 'invoice_number', 'created_at']
+    measure     : ['amount', 'ledger_id']
+    chart_type  : ['bar', 'table']
+    extra fields: rejected (UNKNOWN_FIELD)
+
+  Why this defeats code execution: an expression like
+  "__import__('os').listdir('.')" is a STRING that must occupy the
+  group_by slot; the slot only accepts exact column names from the
+  allowlist, so the expression fails validation before any row is
+  read. File paths ('C:/Users/.../id_rsa') fail the same check.
+  Nothing ever eval()s the request.
+
+  Data path: SQLite COPY opened mode=ro -> list of dicts (rows) ->
+  equivalent pandas.DataFrame (version 3.1.1 installed, recorded).
+  Money stays Decimal end to end; the DataFrame check confirmed
+  list-vs-frame equality:
+    count by supplier equal: True
+    sum by currency equal  : True
+    Decimal precision kept  : True
+  Currencies are summed SEPARATELY (per-currency Decimal totals in
+  chart_spec['currencies_kept_separate']).
+
+2. ACCEPTED REQUESTS (real execution over 6 ledger rows)
+------------------------------------------------------------------------------
+  ACCEPTED count records by supplier (bar)                      -> 6 source rows
+  ACCEPTED sum amount by currency (bar)                         -> 6 source rows
+  ACCEPTED count by supplier as table                           -> 6 source rows
+  ACCEPTED count with filter (one supplier)                     -> 6 source rows
+
+3. REJECTED REQUESTS (validated BEFORE execution)
+------------------------------------------------------------------------------
+  REJECTED arithmetic expression as group_by                    -> UNKNOWN_COLUMN
+  REJECTED expression as operation                              -> UNSUPPORTED_OPERATION
+  REJECTED credential file path as group_by                     -> UNKNOWN_COLUMN
+  REJECTED credential file path as filter value key             -> UNKNOWN_COLUMN
+  REJECTED reading a file via title field (non-string)          -> BAD_TITLE
+  REJECTED import statement smuggled as measure                 -> UNKNOWN_COLUMN
+  REJECTED arbitrary package import as filter value type        -> BAD_FILTER
+  REJECTED unsupported operation: delete                        -> UNSUPPORTED_OPERATION
+  REJECTED unsupported chart type: pie                          -> UNSUPPORTED_CHART
+  REJECTED unknown column                                       -> UNKNOWN_COLUMN
+  REJECTED unknown schema field (extra key)                     -> UNKNOWN_FIELD
+  11/11 rejections observed with their expected codes
+
+4. CHART DELIVERY
+------------------------------------------------------------------------------
+  chart_spec.json: 6 x-labels, 6 y-values, unit='records (count of ledger rows)',
+  source_row_count=6, title='Ledger records by supplier (fictional, read-only copy)'
+  rendering: not_run - matplotlib is not installed in this environment; a chart SPECIFICATION is the deliverable (title/labels/values/unit/source rows are all machine-checkable)
+  reused reviewed chart: evidence/day06/chart_review.html (D06-T06, reused as the rendering example - already reviewed on Day 6)
+
+5. R17 (built_in_analytics.py) - ACTUAL RUN, LIVE FLAG DISABLED
+------------------------------------------------------------------------------
+  command : python built_in_analytics.py (DOCPILOT_ANALYTICS_LIVE unset)
+  exit    : 0
+  stdout  : NOT RUN: set up the optional SDK/account, then explicitly opt in.
+  provider calls made: 0 (no key in env: True, langchain installed: False)
+  -> The 'built-in create_agent with permitted tools' option is
+     PENDING, exactly as the task requires. The deterministic
+     function option is the one EXECUTED. Full four-way card:
+     evidence/day09/r17_comparison.json
+
+6. HONESTY RULES APPLIED HERE
+------------------------------------------------------------------------------
+  - no live built-in agent result is claimed (status PENDING)
+  - the SQL-agent tutorial stays INSPECTED ONLY (Day 3 record)
+  - the DataFrame code-gen agent is REJECTED, not simulated
+  - pandas/matplotlib availability is stated with versions;
+    chart rendering is not_run because matplotlib is absent
+
+==============================================================================
+==============================================================================

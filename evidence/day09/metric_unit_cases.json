@@ -1,0 +1,215 @@
+{
+  "task": "D09-T02",
+  "mode": "local demonstration only; no payment, no external system, no production authentication",
+  "generated_at_utc": "2026-11-18T10:40:23+00:00",
+  "positive_class": "document requires human review",
+  "zero_denominator_convention": "precision_recall_f1 returns 0.0 for a zero denominator - never 1.0, never an exception - and review_metrics always reports TP/FP/FN/TN plus undefined_reasons beside the ratios so the undefined case stays visible",
+  "handwork": {
+    "counts": {
+      "tp": 3,
+      "fp": 1,
+      "fn": 2,
+      "tn": 4
+    },
+    "formulas": {
+      "precision": "TP/(TP+FP) = 3/4 = 0.75",
+      "recall": "TP/(TP+FN) = 3/5 = 0.60",
+      "f1": "2*TP/(2*TP+FP+FN) = 6/9 = 2/3 ~ 0.666667"
+    },
+    "expected": {
+      "precision": 0.75,
+      "recall": 0.6,
+      "f1": 0.666666666667
+    },
+    "actual_from_code": {
+      "precision": 0.75,
+      "recall": 0.6,
+      "f1": 0.666666666667
+    },
+    "hand_and_code_agree": true
+  },
+  "scope_note": "these are ROUTING metrics only; field extraction accuracy and retrieval success have their own denominators and are never mixed into these ratios",
+  "case_count": 16,
+  "passed": 16,
+  "failed_labels": [],
+  "all_pass": true,
+  "cases": [
+    {
+      "label": "hand-worked TP=3 FP=1 FN=2 TN=4",
+      "expected": {
+        "precision": 0.75,
+        "recall": 0.6,
+        "f1": 0.666666666667
+      },
+      "actual": {
+        "precision": 0.75,
+        "recall": 0.6,
+        "f1": 0.666666666667
+      },
+      "pass": true
+    },
+    {
+      "label": "all-negative predictions (TP=0 FP=0 FN=1 TN=1)",
+      "expected": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "undefined_reasons_contains_precision": true,
+        "no_division_by_zero": true
+      },
+      "actual": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "undefined_reasons": [
+          "precision undefined: no predicted positives (TP+FP=0)"
+        ],
+        "counts": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 1,
+          "tn": 1
+        }
+      },
+      "pass": true
+    },
+    {
+      "label": "empty dataset (no rows)",
+      "expected": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "counts": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 0
+        },
+        "case_count": 0
+      },
+      "actual": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "case_count": 0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "tn": 0
+      },
+      "pass": true
+    },
+    {
+      "label": "FP-only (tp=0 fp=5 fn=0)",
+      "expected": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "actual": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "pass": true
+    },
+    {
+      "label": "negative tp",
+      "expected": "ValueError",
+      "actual": "ValueError: counts must be nonnegative, got tp=-1, fp=0, fn=0",
+      "pass": true
+    },
+    {
+      "label": "negative fp",
+      "expected": "ValueError",
+      "actual": "ValueError: counts must be nonnegative, got tp=0, fp=-1, fn=0",
+      "pass": true
+    },
+    {
+      "label": "negative fn",
+      "expected": "ValueError",
+      "actual": "ValueError: counts must be nonnegative, got tp=0, fp=0, fn=-1",
+      "pass": true
+    },
+    {
+      "label": "float count",
+      "expected": "ValueError",
+      "actual": "ValueError: precision_recall_f1 expects integer counts, got tp=1.5, fp=0, fn=0",
+      "pass": true
+    },
+    {
+      "label": "bool count (True)",
+      "expected": "ValueError",
+      "actual": "ValueError: precision_recall_f1 expects integer counts, got tp=True, fp=0, fn=0",
+      "pass": true
+    },
+    {
+      "label": "str count",
+      "expected": "ValueError",
+      "actual": "ValueError: precision_recall_f1 expects integer counts, got tp='3', fp=0, fn=0",
+      "pass": true
+    },
+    {
+      "label": "confusion_counts row missing 'predicted'",
+      "expected": "ValueError",
+      "actual": "ValueError: row 0 needs boolean 'actual' and 'predicted', got actual=True, predicted=None",
+      "pass": true
+    },
+    {
+      "label": "confusion_counts non-bool actual",
+      "expected": "ValueError",
+      "actual": "ValueError: row 0 needs boolean 'actual' and 'predicted', got actual='yes', predicted=True",
+      "pass": true
+    },
+    {
+      "label": "confusion_counts non-list input",
+      "expected": "TypeError",
+      "actual": "TypeError: confusion_counts expects a list of rows, got dict",
+      "pass": true
+    },
+    {
+      "label": "ten fictional rows -> TP=3 FP=1 FN=2 TN=4",
+      "expected": {
+        "tp": 3,
+        "fp": 1,
+        "fn": 2,
+        "tn": 4
+      },
+      "actual": {
+        "tp": 3,
+        "fp": 1,
+        "fn": 2,
+        "tn": 4
+      },
+      "pass": true
+    },
+    {
+      "label": "ten fictional rows -> same ratios as handwork",
+      "expected": {
+        "precision": 0.75,
+        "recall": 0.6,
+        "f1": 0.666666666667
+      },
+      "actual": {
+        "precision": 0.75,
+        "recall": 0.6,
+        "f1": 0.666666666667
+      },
+      "pass": true
+    },
+    {
+      "label": "parity with docpilot_lab.metrics(3,1,2)",
+      "expected": {
+        "precision": 0.75,
+        "recall": 0.6,
+        "f1": 0.666666666667
+      },
+      "actual": {
+        "precision": 0.75,
+        "recall": 0.6,
+        "f1": 0.666666666667
+      },
+      "pass": true
+    }
+  ]
+}

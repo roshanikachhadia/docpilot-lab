@@ -71,7 +71,10 @@ class DocState(TypedDict):
                                (T05; None = no deadline)
       started_monotonic: float | None - time.monotonic() at run start,
                                anchor for the deadline (process-local!)
-      policy_evidence  : list[dict] - policy evidence gathered so far (T07)
+      max_tool_calls   : int | None - TOTAL tool-call budget checked by
+                                approval.pre_dispatch_check before every
+                                dispatch (D08-T05; None = not armed)
+       policy_evidence  : list[dict] - policy evidence gathered so far (T07)
       searches_done    : int   - how many policy searches ran (T07)
 
     FIELDS THAT MUST NEVER APPEAR IN A STATE (documented per workbook T01):
@@ -94,6 +97,9 @@ class DocState(TypedDict):
     max_steps: NotRequired[int]
     deadline_seconds: NotRequired[float | None]
     started_monotonic: NotRequired[float | None]
+    # --- optional total tool-call budget (D08-T05): None = unlimited;
+    #     approval.pre_dispatch_check() enforces it BEFORE every dispatch
+    max_tool_calls: NotRequired[int | None]
     # --- optional evidence loop fields (D04-T07) ---
     policy_evidence: NotRequired[list[dict]]
     searches_done: NotRequired[int]
@@ -145,6 +151,8 @@ def initial_state(document_id: str, request_id: str) -> DocState:
         "max_steps": 20,
         "deadline_seconds": None,    # optional: no deadline unless set
         "started_monotonic": None,
+        # --- D08-T05 total tool-call budget (None = not armed) ---
+        "max_tool_calls": None,
         # --- D04-T07 loop fields (fresh per run) ---
         "policy_evidence": [],       # fresh list
         "searches_done": 0,
@@ -244,12 +252,28 @@ from learner_tasks import (  # noqa: E402
     should_retry,
 )
 from tools import dispatch  # noqa: E402  (Day 3 allowlisted dispatcher)
+from datetime import date  # noqa: E402  (D09-T05: policy validity, fixed date)
+from copy import deepcopy  # noqa: E402  (D09-T06: cache isolation on return)
+from docpilot_lab import (  # noqa: E402  (D09-T05: workflow decision layer)
+    ROOT as FIXTURE_ROOT, INJECTION_MARKERS, load_json, money,
+)
 
 # Extraction issue codes that are MISSING-DATA notes, not hard issues.
 # They are deliberately excluded from `issues` so a document is not
 # blocked just because a field is absent (workbook: "do not automatically
 # turn every missing-data extraction note into a hard issue").
 SOFT_EXTRACTION_CODES = frozenset({"missing_total", "empty_value"})
+
+# D09-T05 first-failure fix: extraction-note codes that are REVIEW
+# TRIGGERS, not blockers. Day 2's packet contract treats an undocumented
+# label as review-worthy (tests/test_day02.py asserts unsupported_label
+# lands the packet in needs_review), and the evaluation contract routes
+# the injection fixture (an undocumented "Notes:" label) to needs_review,
+# never to blocked. validate_node therefore keeps these codes out of
+# `issues`; decide_node turns them into a needs_review trigger. Before
+# this fix the graph blocked dev-injection-005 while the lab pipeline -
+# and the contract - sent it to a human reviewer.
+REVIEW_TRIGGER_CODES = frozenset({"unsupported_label"})
 
 
 def _event(state: DocState, node: str, detail: str) -> dict:
@@ -504,13 +528,20 @@ def validate_node(state: DocState) -> dict:
       * issues   = existing hard problems only:
                      - load failure already recorded by load_node
                      - non-soft extraction codes (conflicts, malformed
-                       lines, unsupported labels, ambiguous totals)
+                       lines, ambiguous totals)
                      - ingest.validate_types problems (wrong types/bad
                        decimal format)
                      - arithmetic: stated total != computed total, or the
                        arithmetic input was rejected
+                     - policy validity: POLICY_NOT_FOUND /
+                       POLICY_NOT_CURRENT / POLICY_CURRENCY_MISMATCH
+                       (D09-T05: mirrors process_document's validate step,
+                       checked against the FIXED teaching date)
       * soft extraction notes (missing_total, empty_value) are NOT added:
         missing_fields already reports the absent field - no duplication.
+      * REVIEW_TRIGGER_CODES (unsupported_label) are NOT added either:
+        they are review triggers, evaluated by decide_node (D09-T05 fix -
+        Day 2's packet contract routes them to a human, not to blocked).
       * record is None (load failed/skipped) -> safe early return, no
         KeyError (T02 step 7).
     """
@@ -541,6 +572,8 @@ def validate_node(state: DocState) -> dict:
         code = note.get("code", "unknown_extraction_issue")
         if code in SOFT_EXTRACTION_CODES:
             continue                              # missing_fields owns it
+        if code in REVIEW_TRIGGER_CODES:
+            continue          # D09-T05: review trigger, decide_node gates
         detail = str(note.get("detail", ""))
         entry = code if not detail else f"{code}: {detail}"
         if entry not in issues:
@@ -564,16 +597,136 @@ def validate_node(state: DocState) -> dict:
                 issues.append(
                     f"total_mismatch: stated {stated} != computed {computed}")
 
+    # 4. D09-T05 first-failure fix: policy validity (the graph previously
+    #    never checked it, so dev-stale-policy-006 sailed through to
+    #    proposed). Mirrors process_document's validate step exactly:
+    #    policy id must resolve, the fixed teaching date must fall inside
+    #    valid_from..valid_until, and the record currency must match the
+    #    policy currency. These are HARD issues -> blocked, same priority
+    #    as everywhere else in the workflow.
+    for problem in _policy_validity_issues(record):
+        if problem not in issues:
+            issues.append(problem)
+
     event = _event(state, "validate",
                    f"missing={missing} issues={issues}")
     return {"missing": missing, "issues": issues,
             "observations": observations + [event], "step_count": step}
 
 
+def _policies_by_id() -> dict:
+    """Current teaching policies keyed by id - D09-T06's ONE optimization.
+
+    Baseline (measured): every call re-read and re-parsed
+    fixtures/policies.json from disk (~0.11ms median). validate_node and
+    decide_node each need this per run, so the graph paid it twice.
+
+    Optimized: an in-memory cache validated on EVERY access by a cheap
+    stat() probe (st_mtime_ns + st_size). The freshness contract:
+      * same mtime+size  -> reuse the parsed dict (cache hit)
+      * changed mtime+size (or first call / cleared) -> re-read via
+        load_json (a miss counted as an invalidation when replacing)
+    Because validation happens per access and never expires by time,
+    a policy fixture edit takes effect on the very next call - policy
+    freshness is preserved exactly as with the uncached baseline (tests:
+    test_day09.TestPolicyCache).
+
+    Each call returns a DEEP COPY of the cached dict: callers may hold
+    and mutate their result freely without ever poisoning the cache
+    (isolation, verified by test_day09 - mutating one result leaves
+    later results correct). Strings inside the policy records are
+    immutable and shared by the interpreter, so the copy only rebuilds
+    the dict/list scaffolding (microseconds) while still beating the
+    baseline disk read + json parse (~0.11ms median measured in
+    evidence/day09/resource_samples.json).
+    """
+    stat = (FIXTURE_ROOT / "fixtures" / "policies.json").stat()
+    key = (stat.st_mtime_ns, stat.st_size)
+    if _POLICY_CACHE["key"] == key and _POLICY_CACHE["value"] is not None:
+        _POLICY_CACHE["hits"] += 1
+        return deepcopy(_POLICY_CACHE["value"])
+    if _POLICY_CACHE["value"] is not None:
+        _POLICY_CACHE["invalidations"] += 1
+    _POLICY_CACHE["misses"] += 1
+    value = {p["policy_id"]: p
+             for p in load_json("policies.json")["policies"]}
+    _POLICY_CACHE["key"] = key
+    _POLICY_CACHE["value"] = value
+    return deepcopy(value)
+
+
+#: D09-T06 - cache bookkeeping. Hits/misses/invalidations are surfaced in
+#: evidence/day09/resource_samples.json; nothing else is stored here.
+_POLICY_CACHE: dict = {"key": None, "value": None,
+                       "hits": 0, "misses": 0, "invalidations": 0}
+
+
+def _policy_validity_issues(record: dict) -> list[str]:
+    """Policy validity problems for one extracted record (D09-T05).
+
+    Byte-for-byte the same decision as docpilot_lab.process_document's
+    validate step, evaluated against FIXTURE_AS_OF (the fixed teaching
+    date - never today):
+        policy unresolvable / no threshold  -> POLICY_NOT_FOUND
+        fixed date outside valid range      -> POLICY_NOT_CURRENT
+        record currency != policy currency  -> POLICY_CURRENCY_MISMATCH
+    The elif chain matters: only the FIRST failing condition is reported,
+    exactly like the lab pipeline. Returns [] for a record whose policy
+    checks pass (or when there is no record context to check).
+    """
+    if not isinstance(record, dict):
+        return []
+    policy = _policies_by_id().get(record.get("policy_id"))
+    if policy is None or "approval_threshold" not in policy:
+        return ["POLICY_NOT_FOUND"]
+    today = date.fromisoformat(FIXTURE_AS_OF)
+    if not (date.fromisoformat(policy["valid_from"])
+            <= today <= date.fromisoformat(policy["valid_until"])):
+        return ["POLICY_NOT_CURRENT"]
+    currency = (record.get("fields") or {}).get("currency")
+    if currency and policy.get("currency") and currency != policy["currency"]:
+        return ["POLICY_CURRENCY_MISMATCH"]
+    return []
+
+
+def _review_triggers(record: dict) -> list[str]:
+    """Reasons an otherwise-clean document must stop at a human (D09-T05).
+
+    Mirrors process_document's final gate:
+        SUSPICIOUS_DOCUMENT_TEXT  - injection marker in the source text
+        UNSUPPORTED_LABEL         - undocumented label (review trigger code)
+        ABOVE_APPROVAL_THRESHOLD  - total strictly above the CURRENT
+                                    policy's approval threshold
+    Amounts are compared as Decimal via money() - never float. Runs only
+    when the base decision is 'proposed' (validate already blocked stale
+    or missing policies), so a missing/invalid threshold cannot occur.
+    """
+    triggers: list[str] = []
+    source_text = str(record.get("source_text") or "")
+    lowered = source_text.lower()
+    if any(marker in lowered for marker in INJECTION_MARKERS):
+        triggers.append("SUSPICIOUS_DOCUMENT_TEXT")
+    for note in record.get("extraction_issues") or []:
+        if note.get("code") in REVIEW_TRIGGER_CODES:
+            triggers.append("UNSUPPORTED_LABEL")
+            break
+    fields = record.get("fields") or {}
+    total = fields.get("total")
+    if total is not None:
+        policy = _policies_by_id().get(record.get("policy_id"))
+        if policy is not None and policy.get("approval_threshold") is not None:
+            try:
+                if money(str(total)) > money(policy["approval_threshold"]):
+                    triggers.append("ABOVE_APPROVAL_THRESHOLD")
+            except (ValueError, TypeError):
+                pass    # unparseable totals already became issues in validate
+    return triggers
+
+
 def decide_node(state: DocState) -> dict:
     """decide: pick the BUSINESS status for this state.
 
-    Reads  : missing, issues, emergency_stop
+    Reads  : missing, issues, emergency_stop, record
     Writes : status, observations, step_count
 
     D04-T03: the temporary T02 selector is REPLACED by the tested priority
@@ -581,6 +734,13 @@ def decide_node(state: DocState) -> dict:
     emergency_stop):
         emergency_stop or issues -> blocked ; missing -> needs_info ;
         otherwise -> proposed
+    D09-T05: the workflow's REVIEW GATE is added on top (the graph
+    previously omitted it, so high-value and injection documents were
+    proposed/blocked instead of routed to a human - first-failure fix,
+    evidence in evidence/day09/error_taxonomy.json):
+        when the base decision is 'proposed' and the record carries a
+        review trigger (suspicious text, undocumented label, amount above
+        the CURRENT policy threshold) -> needs_review
     The status is a BUSINESS value. It is translated to a node name only
     by route_after_decide() - node vocabulary and business vocabulary stay
     separate (workbook T03 step 3).
@@ -588,7 +748,16 @@ def decide_node(state: DocState) -> dict:
     step = state["step_count"] + 1
     status = choose_next_state(state["issues"], state["missing"],
                                bool(state.get("emergency_stop", False)))
-    event = _event(state, "decide", f"status -> {status} (choose_next_state)")
+    detail = f"status -> {status} (choose_next_state)"
+    if status == "proposed":
+        record = state.get("record")
+        if record is not None:
+            triggers = _review_triggers(record)
+            if triggers:
+                status = "needs_review"
+                detail = (f"status -> needs_review (review triggers: "
+                          f"{', '.join(triggers)})")
+    event = _event(state, "decide", detail)
     return {"status": status, "observations": observations_after(state, event),
             "step_count": step}
 
@@ -598,13 +767,23 @@ def decide_node(state: DocState) -> dict:
 # ---------------------------------------------------------------------------
 # Node names are NOT business statuses. This explicit map is the ONLY
 # place the two vocabularies are translated:
-#   blocked    -> finish        (human review packet: what went wrong)
-#   needs_info -> request_info  (concrete question naming missing fields)
-#   proposed   -> proposal      (recommendation WITH evidence; approved=False)
+#   blocked      -> finish        (human review packet: what went wrong)
+#   needs_info   -> request_info  (concrete question naming missing fields)
+#   proposed     -> proposal      (recommendation WITH evidence; approved=False)
+#   needs_review -> finish        (D09-T05: human review gate - suspicious
+#                                  text, undocumented label or amount above
+#                                  threshold; the packet's business_status
+#                                  stays needs_review and its next_step
+#                                  tells the reviewer what to look at)
+# needs_review REUSES the finish node deliberately: it already builds the
+# human-readable packet with approved=False, which is exactly what a
+# review-gated document needs - no new node, no new edge, no permissive
+# default. Unknown statuses still raise (route_after_decide fails loudly).
 ROUTES: dict[str, str] = {
     "blocked": "finish",
     "needs_info": "request_info",
     "proposed": "proposal",
+    "needs_review": "finish",
 }
 
 
@@ -665,6 +844,10 @@ def finish_node(state: DocState) -> dict:
             if status == "needs_info" else
             "A human may review this recommendation; proposed != approved."
             if status == "proposed" else
+            "A human must review this document first (see the decide-event "
+            "review triggers: suspicious text, undocumented label, or "
+            "amount above the approval threshold); no action without it."
+            if status == "needs_review" else
             "See status."),
     }
     event = _event(state, "finish",

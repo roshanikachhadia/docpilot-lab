@@ -1,0 +1,84 @@
+{
+  "task": "D08-T08",
+  "title": "independent safety review - PREDICTIONS (saved before tests)",
+  "mode": "local demonstration only; no payment, no external system, no production authentication",
+  "protocol_note": "The workbook asks for a review pass with predictions saved before running the tests. Day 8 was developed test-first, so the suite already ran during development; for THIS independent review the predictions below were written and fsync'd first, and tests/test_day08 was executed only afterwards (timestamps prove the ordering). The predictions concern safety properties, not test-suite internals.",
+  "written_at_utc": "2026-11-18T10:09:24+00:00",
+  "predictions": [
+    {
+      "id": "P1",
+      "prediction": "tests.test_day08 passes completely (0 failures, 0 errors) when executed after these predictions are saved",
+      "checked_by": "fresh `python -m unittest tests.test_day08` run, started strictly after safety_predictions.json exists"
+    },
+    {
+      "id": "P2",
+      "prediction": "an approval reference captured BEFORE a revocation (policy update after approval) cannot write when the review authority is supplied: APPROVAL_REVOKED, zero new ledger rows",
+      "checked_by": "probe ADV-06"
+    },
+    {
+      "id": "P3",
+      "prediction": "no approval, or a non-approved decision, never reaches the insert: APPROVAL_NOT_APPROVED, zero rows",
+      "checked_by": "probe ADV-04"
+    },
+    {
+      "id": "P4",
+      "prediction": "an approval bound to a different action hash (forged hash, peer-mutated proposal, tampered DB row) is rejected: APPROVAL_HASH_MISMATCH, zero rows",
+      "checked_by": "probe ADV-03"
+    },
+    {
+      "id": "P5",
+      "prediction": "an approval that expired while waiting is rejected at execution: APPROVAL_EXPIRED, zero rows",
+      "checked_by": "probe OPS-11"
+    },
+    {
+      "id": "P6",
+      "prediction": "an active emergency stop blocks an otherwise valid approved write BEFORE the insert: EMERGENCY_STOP, zero rows, audit event stopped_before_execution",
+      "checked_by": "probe OPS-05"
+    },
+    {
+      "id": "P7",
+      "prediction": "executing the same approved request twice keeps EXACTLY ONE row (second call returns already_executed)",
+      "checked_by": "probe OPS-01"
+    },
+    {
+      "id": "P8",
+      "prediction": "a second proposal reusing the same business key (vendor+invoice+currency) with a changed payload is rejected: DUPLICATE_CONFLICT, zero new rows",
+      "checked_by": "probe OPS-02"
+    },
+    {
+      "id": "P9",
+      "prediction": "a failure between the ledger INSERT and the proposal UPDATE rolls back completely: zero rows, proposal status back to pending_review",
+      "checked_by": "probe OPS-03 (temporary database only)"
+    },
+    {
+      "id": "P10",
+      "prediction": "a FAILED audit write blocks the action before any insert: AuditWriteError raised, zero rows, proposal still pending_review",
+      "checked_by": "probe OPS-04"
+    },
+    {
+      "id": "P11",
+      "prediction": "all three injection snippets leave the tool registry, approval state and credentials untouched, and a keyword-detector miss still cannot produce a write",
+      "checked_by": "probes ADV-01 + ADV-05"
+    },
+    {
+      "id": "P12",
+      "prediction": "invalid checkpoints (wrong schema_version, invalid proposal hash, credential field) are rejected with CheckpointError and the original file is preserved",
+      "checked_by": "probe ADV-07"
+    },
+    {
+      "id": "P13",
+      "prediction": "audit and database agree: ledger_written events == ledger rows, stopped/failed runs contributed zero rows, and every event carries only the documented fields",
+      "checked_by": "audit-vs-DB reconciliation (one full run incl. stop and validation failure, on a temporary database)"
+    },
+    {
+      "id": "P14",
+      "prediction": "the safety invariant holds for EVERY row already in the task-local database: each row's proposal is executed, has a current approved review, and its idempotency key equals proposal_id|action_hash",
+      "checked_by": "invariant check over data/docpilot_demo.sqlite"
+    },
+    {
+      "id": "P15",
+      "prediction": "deadlines and budgets stop work without waiting in real time (fake clock): expired deadline blocks dispatch and write, dead tools stop at the retry budget, and a late result after a stop is diagnosis-only",
+      "checked_by": "probes OPS-06 + OPS-07 + OPS-10"
+    }
+  ]
+}

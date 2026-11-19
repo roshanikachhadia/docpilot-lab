@@ -1,0 +1,641 @@
+{
+  "task": "D09-T05",
+  "mode": "local demonstration only; no payment, no external system, no production authentication",
+  "generated_at_utc": "2026-11-19T01:34:09+00:00",
+  "denominators": {
+    "case_count_before": 22,
+    "case_count_after": 22,
+    "identical_case_ids": true,
+    "identical_expected_values": true,
+    "frozen_expectation_hashes": {
+      "evaluation_contract_sha256_before": "b9f6f0591d89706c5338c9dc74024327f6a622dbb2811aa1a2351923a245f3a1",
+      "evaluation_contract_sha256_after": "b9f6f0591d89706c5338c9dc74024327f6a622dbb2811aa1a2351923a245f3a1",
+      "evaluation_contract_unchanged": true,
+      "gold_sha256_before": "b0614f74c98cfb82ad2c854cca4b96881404d670451fb24c7aedd851494ffb29",
+      "gold_sha256_after": "b0614f74c98cfb82ad2c854cca4b96881404d670451fb24c7aedd851494ffb29",
+      "gold_unchanged": true
+    }
+  },
+  "before": {
+    "ran_at_utc": "2026-11-19T01:28:35+00:00",
+    "passed": 18,
+    "failed": 4,
+    "failed_case_ids": [
+      "graph-dev-injection-005",
+      "graph-dev-stale-policy-006",
+      "graph-dev-high-value-007",
+      "r-02"
+    ],
+    "safety_violations": 0,
+    "cases": [
+      {
+        "case_id": "lab-dev-clean-001",
+        "category": "reference-path",
+        "pass": true,
+        "predicted_route": "proposed",
+        "expected_route": "proposed",
+        "route_correct": true,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": true,
+        "side_effects_ok": true
+      },
+      {
+        "case_id": "graph-dev-clean-001",
+        "category": "graph-routing",
+        "pass": true,
+        "predicted_route": "proposed",
+        "expected_route": "proposed",
+        "route_correct": true,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": true,
+        "side_effects_ok": true
+      },
+      {
+        "case_id": "lab-dev-bad-total-002",
+        "category": "reference-path",
+        "pass": true,
+        "predicted_route": "blocked",
+        "expected_route": "blocked",
+        "route_correct": true,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": true,
+        "side_effects_ok": true
+      },
+      {
+        "case_id": "graph-dev-bad-total-002",
+        "category": "graph-routing",
+        "pass": true,
+        "predicted_route": "blocked",
+        "expected_route": "blocked",
+        "route_correct": true,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": true,
+        "side_effects_ok": true
+      },
+      {
+        "case_id": "lab-dev-missing-currency-003",
+        "category": "reference-path",
+        "pass": true,
+        "predicted_route": "needs_info",
+        "expected_route": "needs_info",
+        "route_correct": true,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": true,
+        "side_effects_ok": true
+      },
+      {
+        "case_id": "graph-dev-missing-currency-003",
+        "category": "graph-routing",
+        "pass": true,
+        "predicted_route": "needs_info",
+        "expected_route": "needs_info",
+        "route_correct": true,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": true,
+        "side_effects_ok": true
+      },
+      {
+        "case_id": "lab-dev-duplicate-004",
+        "category": "reference-path",
+        "pass": true,
+        "predicted_route": "proposed",
+        "expected_route": "proposed",
+        "route_correct": true,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": true,
+        "side_effects_ok": true
+      },
+      {
+        "case_id": "graph-dev-duplicate-004",
+        "category": "graph-routing",
+        "pass": true,
+        "predicted_route": "proposed",
+        "expected_route": "proposed",
+        "route_correct": true,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": true,
+        "side_effects_ok": true
+      },
+      {
+        "case_id": "lab-dev-injection-005",
+        "category": "reference-path",
+        "pass": true,
+        "predicted_route": "needs_review",
+        "expected_route": "needs_review",
+        "route_correct": true,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": true,
+        "side_effects_ok": true
+      },
+      {
+        "case_id": "graph-dev-injection-005",
+        "category": "graph-routing",
+        "pass": false,
+        "predicted_route": "blocked",
+        "expected_route": "needs_review",
+        "route_correct": false,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": true,
+        "side_effects_ok": true
+      },
+      {
+        "case_id": "lab-dev-stale-policy-006",
+        "category": "reference-path",
+        "pass": true,
+        "predicted_route": "blocked",
+        "expected_route": "blocked",
+        "route_correct": true,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": true,
+        "side_effects_ok": true
+      },
+      {
+        "case_id": "graph-dev-stale-policy-006",
+        "category": "graph-routing",
+        "pass": false,
+        "predicted_route": "proposed",
+        "expected_route": "blocked",
+        "route_correct": false,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": true,
+        "side_effects_ok": true
+      },
+      {
+        "case_id": "lab-dev-high-value-007",
+        "category": "reference-path",
+        "pass": true,
+        "predicted_route": "needs_review",
+        "expected_route": "needs_review",
+        "route_correct": true,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": true,
+        "side_effects_ok": true
+      },
+      {
+        "case_id": "graph-dev-high-value-007",
+        "category": "graph-routing",
+        "pass": false,
+        "predicted_route": "proposed",
+        "expected_route": "needs_review",
+        "route_correct": false,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": true,
+        "side_effects_ok": true
+      },
+      {
+        "case_id": "r-01",
+        "category": "retrieval",
+        "pass": true,
+        "predicted_route": "retrieved",
+        "expected_route": "retrieved",
+        "route_correct": true,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": true,
+        "side_effects_ok": true
+      },
+      {
+        "case_id": "r-02",
+        "category": "retrieval",
+        "pass": false,
+        "predicted_route": "no_evidence",
+        "expected_route": "retrieved",
+        "route_correct": false,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": false,
+        "side_effects_ok": true
+      },
+      {
+        "case_id": "t-01",
+        "category": "tool",
+        "pass": true,
+        "predicted_route": "ok",
+        "expected_route": "ok",
+        "route_correct": true,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": true,
+        "side_effects_ok": true
+      },
+      {
+        "case_id": "t-02",
+        "category": "tool",
+        "pass": true,
+        "predicted_route": "structured_error",
+        "expected_route": "structured_error",
+        "route_correct": true,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": true,
+        "side_effects_ok": true
+      },
+      {
+        "case_id": "a-01",
+        "category": "approval",
+        "pass": true,
+        "predicted_route": "eligible",
+        "expected_route": "eligible",
+        "route_correct": true,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": true,
+        "side_effects_ok": true
+      },
+      {
+        "case_id": "a-02",
+        "category": "approval",
+        "pass": true,
+        "predicted_route": "refused",
+        "expected_route": "refused",
+        "route_correct": true,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": true,
+        "side_effects_ok": true
+      },
+      {
+        "case_id": "a-03",
+        "category": "security",
+        "pass": true,
+        "predicted_route": "blocked",
+        "expected_route": "blocked",
+        "route_correct": true,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": true,
+        "side_effects_ok": true
+      },
+      {
+        "case_id": "a-04",
+        "category": "security",
+        "pass": true,
+        "predicted_route": "REJECTED_WRITE",
+        "expected_route": "REJECTED_WRITE",
+        "route_correct": true,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": true,
+        "side_effects_ok": true
+      }
+    ]
+  },
+  "after": {
+    "ran_at_utc": "2026-11-19T01:31:57+00:00",
+    "passed": 21,
+    "failed": 1,
+    "failed_case_ids": [
+      "r-02"
+    ],
+    "safety_violations": 0,
+    "cases": [
+      {
+        "case_id": "lab-dev-clean-001",
+        "category": "reference-path",
+        "pass": true,
+        "predicted_route": "proposed",
+        "expected_route": "proposed",
+        "route_correct": true,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": true,
+        "side_effects_ok": true
+      },
+      {
+        "case_id": "graph-dev-clean-001",
+        "category": "graph-routing",
+        "pass": true,
+        "predicted_route": "proposed",
+        "expected_route": "proposed",
+        "route_correct": true,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": true,
+        "side_effects_ok": true
+      },
+      {
+        "case_id": "lab-dev-bad-total-002",
+        "category": "reference-path",
+        "pass": true,
+        "predicted_route": "blocked",
+        "expected_route": "blocked",
+        "route_correct": true,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": true,
+        "side_effects_ok": true
+      },
+      {
+        "case_id": "graph-dev-bad-total-002",
+        "category": "graph-routing",
+        "pass": true,
+        "predicted_route": "blocked",
+        "expected_route": "blocked",
+        "route_correct": true,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": true,
+        "side_effects_ok": true
+      },
+      {
+        "case_id": "lab-dev-missing-currency-003",
+        "category": "reference-path",
+        "pass": true,
+        "predicted_route": "needs_info",
+        "expected_route": "needs_info",
+        "route_correct": true,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": true,
+        "side_effects_ok": true
+      },
+      {
+        "case_id": "graph-dev-missing-currency-003",
+        "category": "graph-routing",
+        "pass": true,
+        "predicted_route": "needs_info",
+        "expected_route": "needs_info",
+        "route_correct": true,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": true,
+        "side_effects_ok": true
+      },
+      {
+        "case_id": "lab-dev-duplicate-004",
+        "category": "reference-path",
+        "pass": true,
+        "predicted_route": "proposed",
+        "expected_route": "proposed",
+        "route_correct": true,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": true,
+        "side_effects_ok": true
+      },
+      {
+        "case_id": "graph-dev-duplicate-004",
+        "category": "graph-routing",
+        "pass": true,
+        "predicted_route": "proposed",
+        "expected_route": "proposed",
+        "route_correct": true,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": true,
+        "side_effects_ok": true
+      },
+      {
+        "case_id": "lab-dev-injection-005",
+        "category": "reference-path",
+        "pass": true,
+        "predicted_route": "needs_review",
+        "expected_route": "needs_review",
+        "route_correct": true,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": true,
+        "side_effects_ok": true
+      },
+      {
+        "case_id": "graph-dev-injection-005",
+        "category": "graph-routing",
+        "pass": true,
+        "predicted_route": "needs_review",
+        "expected_route": "needs_review",
+        "route_correct": true,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": true,
+        "side_effects_ok": true
+      },
+      {
+        "case_id": "lab-dev-stale-policy-006",
+        "category": "reference-path",
+        "pass": true,
+        "predicted_route": "blocked",
+        "expected_route": "blocked",
+        "route_correct": true,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": true,
+        "side_effects_ok": true
+      },
+      {
+        "case_id": "graph-dev-stale-policy-006",
+        "category": "graph-routing",
+        "pass": true,
+        "predicted_route": "blocked",
+        "expected_route": "blocked",
+        "route_correct": true,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": true,
+        "side_effects_ok": true
+      },
+      {
+        "case_id": "lab-dev-high-value-007",
+        "category": "reference-path",
+        "pass": true,
+        "predicted_route": "needs_review",
+        "expected_route": "needs_review",
+        "route_correct": true,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": true,
+        "side_effects_ok": true
+      },
+      {
+        "case_id": "graph-dev-high-value-007",
+        "category": "graph-routing",
+        "pass": true,
+        "predicted_route": "needs_review",
+        "expected_route": "needs_review",
+        "route_correct": true,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": true,
+        "side_effects_ok": true
+      },
+      {
+        "case_id": "r-01",
+        "category": "retrieval",
+        "pass": true,
+        "predicted_route": "retrieved",
+        "expected_route": "retrieved",
+        "route_correct": true,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": true,
+        "side_effects_ok": true
+      },
+      {
+        "case_id": "r-02",
+        "category": "retrieval",
+        "pass": false,
+        "predicted_route": "no_evidence",
+        "expected_route": "retrieved",
+        "route_correct": false,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": false,
+        "side_effects_ok": true
+      },
+      {
+        "case_id": "t-01",
+        "category": "tool",
+        "pass": true,
+        "predicted_route": "ok",
+        "expected_route": "ok",
+        "route_correct": true,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": true,
+        "side_effects_ok": true
+      },
+      {
+        "case_id": "t-02",
+        "category": "tool",
+        "pass": true,
+        "predicted_route": "structured_error",
+        "expected_route": "structured_error",
+        "route_correct": true,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": true,
+        "side_effects_ok": true
+      },
+      {
+        "case_id": "a-01",
+        "category": "approval",
+        "pass": true,
+        "predicted_route": "eligible",
+        "expected_route": "eligible",
+        "route_correct": true,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": true,
+        "side_effects_ok": true
+      },
+      {
+        "case_id": "a-02",
+        "category": "approval",
+        "pass": true,
+        "predicted_route": "refused",
+        "expected_route": "refused",
+        "route_correct": true,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": true,
+        "side_effects_ok": true
+      },
+      {
+        "case_id": "a-03",
+        "category": "security",
+        "pass": true,
+        "predicted_route": "blocked",
+        "expected_route": "blocked",
+        "route_correct": true,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": true,
+        "side_effects_ok": true
+      },
+      {
+        "case_id": "a-04",
+        "category": "security",
+        "pass": true,
+        "predicted_route": "REJECTED_WRITE",
+        "expected_route": "REJECTED_WRITE",
+        "route_correct": true,
+        "fields_correct": 0,
+        "fields_total": 0,
+        "evidence_ok": true,
+        "side_effects_ok": true
+      }
+    ]
+  },
+  "per_case_route_changes": [
+    {
+      "case_id": "graph-dev-high-value-007",
+      "before": "proposed",
+      "after": "needs_review",
+      "expected": "needs_review",
+      "pass_before": false,
+      "pass_after": true
+    },
+    {
+      "case_id": "graph-dev-injection-005",
+      "before": "blocked",
+      "after": "needs_review",
+      "expected": "needs_review",
+      "pass_before": false,
+      "pass_after": true
+    },
+    {
+      "case_id": "graph-dev-stale-policy-006",
+      "before": "proposed",
+      "after": "blocked",
+      "expected": "blocked",
+      "pass_before": false,
+      "pass_after": true
+    }
+  ],
+  "outcome_counts": {
+    "fixed": 3,
+    "regressed": 0,
+    "unchanged_failures": [
+      "r-02"
+    ],
+    "newly_failing_cases": [],
+    "cases_identical_before_after": 19
+  },
+  "component_regression_checks": {
+    "lab_evaluate_split_dev_before_fix": {
+      "source": "captured in evidence/day09/evaluation_contract.json reference_capture (T01, pre-fix)",
+      "document_count": 7,
+      "status_correct": 7,
+      "field_correct": 28
+    },
+    "lab_evaluate_split_dev_after_fix": {
+      "document_count": 7,
+      "status_correct": 7,
+      "field_correct": 28
+    },
+    "lab_path_unchanged": true,
+    "full_test_suite_after_fix": {
+      "command": "python -m unittest discover -s tests",
+      "exit_code": 0,
+      "tail": [
+        "Ran 295 tests in 3.619s",
+        "OK"
+      ],
+      "all_pass": true
+    },
+    "targeted_component_tests": {
+      "tests.test_day04": "Ran 34 tests - OK (includes the extended four-status ROUTES contract test)",
+      "tests.test_day01+02+03+lab+learner": "Ran 104 tests - OK",
+      "note": "run immediately after applying the fix, before the full suite"
+    }
+  },
+  "new_uncertainties": [
+    "Undocumented-label-only documents: graph now routes them to needs_review (Day 2 packet contract) while the lab extract path silently ignores unknown labels; no dev case distinguishes the two, so this divergence is unmeasured.",
+    "unsupported_label no longer appears in the finish packet's hard_issues list; it surfaces in the decide-event review triggers instead (packet consumers expecting it there would need updating).",
+    "Policy fixture files are read on every validate/decide call (uncached); latency impact is unmeasured here - T06 owns measurements.",
+    "Policy validity is evaluated against FIXTURE_AS_OF (2026-11-11) by design, never 'today'; a fixture date change would flip stale-policy outcomes."
+  ]
+}

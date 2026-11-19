@@ -1,0 +1,46 @@
+{
+  "kind": "local fixture event stream (no live financial feed)",
+  "mode": "local demonstration only; no payment, no external system, no production authentication",
+  "generated_at_utc": "2026-11-18T10:03:12+00:00",
+  "event_types": [
+    "document_received",
+    "policy_updated"
+  ],
+  "events": [
+    {
+      "event_id": "evt-101",
+      "document_id": "dev-clean-001",
+      "received_at": "2026-11-18T08:00:00+00:00",
+      "source_updated_at": "2026-11-17T00:00:00+00:00",
+      "event_type": "document_received"
+    },
+    {
+      "event_id": "evt-102",
+      "document_id": "dev-clean-001",
+      "received_at": "2026-11-18T08:05:00+00:00",
+      "source_updated_at": "2026-11-18T00:00:00+00:00",
+      "event_type": "policy_updated"
+    },
+    {
+      "event_id": "evt-103",
+      "document_id": "dev-clean-001",
+      "received_at": "2026-11-18T08:01:00+00:00",
+      "source_updated_at": "2026-11-16T00:00:00+00:00",
+      "event_type": "policy_updated"
+    },
+    {
+      "event_id": "evt-101",
+      "document_id": "dev-clean-001",
+      "received_at": "2026-11-18T08:00:00+00:00",
+      "source_updated_at": "2026-11-17T00:00:00+00:00",
+      "event_type": "document_received"
+    },
+    {
+      "event_id": "evt-104",
+      "document_id": "dev-clean-001",
+      "received_at": null,
+      "source_updated_at": null,
+      "event_type": "policy_updated"
+    }
+  ]
+}

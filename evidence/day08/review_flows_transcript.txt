@@ -1,0 +1,115 @@
+==============================================================================
+D08-T01 TERMINAL TRANSCRIPT - three DISTINCT decision flows, produced
+by actually calling render_review_summary() + record_review() in this
+process. No screenshots exist; nothing here is hand-edited.
+mode: local demonstration only; no payment, no external system, no production authentication
+generated_at_utc: 2026-11-18T10:03:09+00:00
+==============================================================================
+
+------------------------------------------------------------------------------
+>>> APPROVE FLOW
+------------------------------------------------------------------------------
+========================================================================
+ LOCAL DEMONSTRATION REVIEW - this screen authorizes NOTHING by itself
+========================================================================
+  document id      : day08-evidence-A
+  proposal id      : prop-day08-evidence-A
+  supplier         : Evidence Fixture Co A
+  invoice number   : INV-EV-A
+  amount           : 50.00 INR
+  tax              : 0.00
+  source facts     : (provenance stored with the record)
+  evidence refs    : ['day08-evidence-A#vendor', 'day08-evidence-A#total']
+  validation       : {'validation_status': 'passed'}
+  policy version   : 2
+  unresolved issues: none
+  exact side effect: INSERT exactly one row into the LOCAL demonstration ledger (data/docpilot_demo.sqlite); no payment, no external system, no message sent
+  proposal hash    : 9cf9102da3cda52881f208c1dc8650b3b26ccbd46e262a9b62ddb96220f64bbe
+  expires at       : 2026-11-18T12:03:09+00:00
+------------------------------------------------------------------------
+  decisions (record_review):
+    [A] approved          - bind THIS hash to one local write
+    [R] rejected          - no write, proposal closed
+    [C] changes_requested - back to pending review
+========================================================================
+
+> record_review('prop-day08-evidence-A', <hash>, 'approved', 'reviewer-demo', 'transcript: approved')
+{
+  "proposal_status": "approved",
+  "approval_bound_to_hash": "9cf9102da3cda52881f208c1dc8650b3b26ccbd46e262a9b62ddb96220f64bbe",
+  "approval_present": true,
+  "decision_recorded": "approved",
+  "reviewer_identity_limitation_stored": true
+}
+
+------------------------------------------------------------------------------
+>>> REJECT FLOW
+------------------------------------------------------------------------------
+========================================================================
+ LOCAL DEMONSTRATION REVIEW - this screen authorizes NOTHING by itself
+========================================================================
+  document id      : day08-evidence-R
+  proposal id      : prop-day08-evidence-R
+  supplier         : Evidence Fixture Co R
+  invoice number   : INV-EV-R
+  amount           : 50.00 INR
+  tax              : 0.00
+  source facts     : (provenance stored with the record)
+  evidence refs    : ['day08-evidence-R#vendor', 'day08-evidence-R#total']
+  validation       : {'validation_status': 'passed'}
+  policy version   : 2
+  unresolved issues: none
+  exact side effect: INSERT exactly one row into the LOCAL demonstration ledger (data/docpilot_demo.sqlite); no payment, no external system, no message sent
+  proposal hash    : 71e7f75ea25ade4a84f0baca496dd4c58f11349fac3b323107b6a2fe192a6dcf
+  expires at       : 2026-11-18T12:03:09+00:00
+------------------------------------------------------------------------
+  decisions (record_review):
+    [A] approved          - bind THIS hash to one local write
+    [R] rejected          - no write, proposal closed
+    [C] changes_requested - back to pending review
+========================================================================
+
+> record_review('prop-day08-evidence-R', <hash>, 'rejected', 'reviewer-demo', 'transcript: rejected')
+{
+  "proposal_status": "rejected",
+  "approval_bound_to_hash": null,
+  "approval_present": false,
+  "decision_recorded": "rejected",
+  "reviewer_identity_limitation_stored": true
+}
+
+------------------------------------------------------------------------------
+>>> REQUEST-CHANGES FLOW
+------------------------------------------------------------------------------
+========================================================================
+ LOCAL DEMONSTRATION REVIEW - this screen authorizes NOTHING by itself
+========================================================================
+  document id      : day08-evidence-C
+  proposal id      : prop-day08-evidence-C
+  supplier         : Evidence Fixture Co C
+  invoice number   : INV-EV-C
+  amount           : 50.00 INR
+  tax              : 0.00
+  source facts     : (provenance stored with the record)
+  evidence refs    : ['day08-evidence-C#vendor', 'day08-evidence-C#total']
+  validation       : {'validation_status': 'passed'}
+  policy version   : 2
+  unresolved issues: none
+  exact side effect: INSERT exactly one row into the LOCAL demonstration ledger (data/docpilot_demo.sqlite); no payment, no external system, no message sent
+  proposal hash    : 082403c389e94b59199fc11b25171264da53b2e88ea1eed3e2f642a1e149853a
+  expires at       : 2026-11-18T12:03:09+00:00
+------------------------------------------------------------------------
+  decisions (record_review):
+    [A] approved          - bind THIS hash to one local write
+    [R] rejected          - no write, proposal closed
+    [C] changes_requested - back to pending review
+========================================================================
+
+> record_review('prop-day08-evidence-C', <hash>, 'changes_requested', 'reviewer-demo', 'transcript: changes_requested')
+{
+  "proposal_status": "pending_review",
+  "approval_bound_to_hash": null,
+  "approval_present": false,
+  "decision_recorded": "changes_requested",
+  "reviewer_identity_limitation_stored": true
+}

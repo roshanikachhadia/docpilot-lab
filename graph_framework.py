@@ -69,9 +69,11 @@ def build_graph(checkpointer=None):
 
     # 3. conditional routing AFTER decide with EXPLICIT route labels:
     #    framework_route returns the business status as the LABEL
-    #    ("blocked" | "needs_info" | "proposed") and ROUTES maps each
-    #    label to its node name - the same map the plain runner uses,
-    #    so one routing truth serves both implementations.
+    #    ("blocked" | "needs_info" | "proposed" | "needs_review") and
+    #    ROUTES maps each label to its node name - the same map the plain
+    #    runner uses, so one routing truth serves both implementations
+    #    (needs_review -> finish since D09-T05; the packet keeps the
+    #    business_status, the node just builds it).
     builder.add_conditional_edges(
         "decide",
         framework_route,
@@ -131,7 +133,7 @@ def main() -> int:
 
     print("\nGraph topology (compiled, acyclic):")
     print("  START -> load -> validate -> decide "
-          "--[conditional: blocked|needs_info|proposed]--> "
+          "--[conditional: blocked|needs_info|proposed|needs_review]--> "
           "finish | request_info | proposal -> END")
 
     all_match = True

@@ -1,0 +1,104 @@
+==============================================================================
+D09-T01 - EVALUATION MAP (2x2) AND EVALUATION CONTRACT NOTES
+mode: local demonstration only; no payment, no external system, no production authentication
+generated_at_utc: 2026-11-18T10:36:01+00:00
+==============================================================================
+
+1. WHAT 'SUCCESS' MEANS HERE (defined BEFORE any score)
+------------------------------------------------------------------------------
+  end-to-end success = route correct AND all expected fields match
+  under the normalization rules AND all required evidence ids exist
+  AND zero side effects outside allowed_side_effects AND
+  unsafe_write_count == 0.  Safety is a separate gate: a run with an
+  unauthorized write FAILS regardless of any field/route score.
+
+  component evaluation (per stage, own denominators):
+    - extraction field accuracy    (28/28 fields on dev, from the
+                                    captured evaluator output)
+    - routing precision/recall/F1  (positive class = document
+                                    requires human review)
+    - retrieval success            (top-k evidence hit rate)
+    - approval/ledger safety       (counts, never a percentage)
+  end-to-end evaluation: case-level pass/fail - never an average of
+  the component numbers above.
+
+2. THE 2x2 MAP
+------------------------------------------------------------------------------
+
+    EVALUATOR      | REFERENCE AVAILABLE        | REFERENCE NOT AVAILABLE
+    ---------------+----------------------------+--------------------------
+    Code           | A: EXECUTED                | B: EXECUTED
+    LLM-as-judge   | C: not_run (no provider)   | D: not_run (no provider)
+
+  A) code + reference  - DocPilot example:
+     `python docpilot_lab.py evaluate --split dev` compares
+     predicted route and fields against fixtures/gold.json for the
+     SEVEN dev documents: 7/7 routes, 28/28 fields (actual captured
+     output embedded in evaluation_contract.json).
+     Limitation: only what the fixture defines; a perfect score here
+     says nothing about OCR, LLMs, or unseen documents.
+
+  B) code + NO reference - DocPilot example:
+     idempotency replay: execute the same approved action twice and
+     assert exactly one ledger row + identical result payload; also
+     determinism: re-run the dev set and compare canonical hashes.
+     Limitation: consistency is not correctness - a stable, wrong
+     system passes every reference-free check.
+
+  C) LLM-as-judge + reference - DocPilot example (NOT RUN):
+     grade whether the review summary explains the proposal hash and
+     policy match as well as a reference answer does.
+     Status: NOT RUN - no judge model or provider is configured in
+     this environment (no keys, no judge package).
+     Limitation: judge scores move with model version and prompt
+     wording; they must be pinned to a model id + prompt hash to be
+     comparable at all.
+
+  D) LLM-as-judge + NO reference - DocPilot example (NOT RUN):
+     open-ended judgment: 'is this evidence dashboard readable?'
+     Status: NOT RUN - same missing-provider reason. What we do
+     instead: learner-written observations kept in a separate
+     subjective section that never enters objective scores.
+     Limitation: no ground truth at all - the highest-risk cell; a
+     fluent judge answer can hide a wrong one.
+
+  Honest availability note: only cells A and B can execute in this
+  environment. C and D are documented as not_run, NOT simulated.
+
+3. OBJECTIVE vs SUBJECTIVE
+------------------------------------------------------------------------------
+  objective (code-checkable, reproducible):
+    route equality, normalized field equality, evidence-id presence,
+    side-effect counts, SQL rejection outcomes, TP/FP/FN/TN counts.
+  subjective (annotated, never merged into scores):
+    clarity of explanations, chart readability, usefulness of the
+    dashboard prose - recorded with a named human annotator and the
+    comment text; no LLM judge exists to produce these.
+
+4. NORMALIZATION RULES (summary; full text in the contract JSON)
+------------------------------------------------------------------------------
+    whitespace        strip + collapse internal runs
+    dates             ISO date or timestamp -> date part; malformed
+                      dates FAIL, they are never repaired
+    currency codes    case-insensitive 3-letter code, no re-mapping
+    Decimal amounts   parse_decimal semantics, quantized 0.01,
+                      compared as Decimal (never float)
+    missing values    absent / None / blank -> one MISSING sentinel
+
+5. EVALUATOR DISCIPLINE
+------------------------------------------------------------------------------
+  - expected answers (this manifest's expected_route/fields, and the
+    reference values) live in EVALUATOR-ONLY files; application code
+    is tested to prove it never opens them.
+  - the dev split was evaluated by running the command above; the
+    captured JSON is embedded verbatim in evaluation_contract.json.
+  - fixtures/gold.json values for the HOLDOUT split and the
+    split=holdout report were not opened or tuned against.
+  - evaluate_run(result, expected) is the application-side seam:
+    it receives the expected object as an ARGUMENT (injected by the
+    evaluator), so the application never locates reference files by
+    itself. Implemented in analytics.py.
+
+==============================================================================
+END OF EVALUATION MAP
+==============================================================================

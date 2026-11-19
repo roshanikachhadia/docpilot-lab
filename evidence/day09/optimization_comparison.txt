@@ -1,0 +1,127 @@
+==============================================================================
+D09-T06 - RESOURCE MEASUREMENT AND THE ONE OPTIMIZATION
+mode: local demonstration only; no payment, no external system, no production authentication
+generated_at_utc: 2026-11-19T01:50:33+00:00
+==============================================================================
+
+1. HOW IT WAS MEASURED (identical harness in both phases)
+------------------------------------------------------------------------------
+  harness sha-256 : be7df3ed5d43b1171d43983f... (both phases)
+  timer           : time.perf_counter (monotonic), reported in milliseconds
+  repetitions     : 30 per stage after an untimed warm-up of 3
+  cases           : the same 7 development documents every phase
+  stages          : timed by calling the REAL components directly;
+                    end-to-end timed with its OWN timer over the full
+                    process_document / graph.run_plain call - NEVER
+                    as the sum of the stages (the sum appears in
+                    resource_samples.json only as a labelled
+                    reference; all stages here are sequential, and
+                    summing parallel stages would overstate elapsed
+                    time)
+  percentiles     : median + nearest-rank p95, reported because n=30 >= 10
+
+  stage                              baseline med/p95   optimized med/p95   delta
+  --------------------------------------------------------------------------
+  fixture_call_documents_ms           0.1192 /    0.1355      0.1655 /    0.3082   +38.8%
+  fixture_call_policies_ms            0.1096 /    0.1776      0.1065 /    0.1185   -2.8%
+  ingestion_ms                         0.007 /    0.0078      0.0094 /    0.0118   +34.3%
+  persistence_ms                      2.3733 /    3.3541      2.3841 /    3.8654   +0.5%
+  policy_lookup_ms                    0.1127 /    0.1393      0.0432 /     0.055   -61.7%
+  retrieval_empty_ms                  0.1419 /    0.1622      0.1435 /    0.1635   +1.1%
+  retrieval_hit_ms                    0.1487 /    0.1838      0.1574 /    0.2143   +5.9%
+  review_preparation_ms               0.0193 /    0.0218      0.0278 /    0.0334   +44.0%
+  validation_ms                       0.0067 /    0.0078      0.0066 /    0.0091   -1.5%
+
+  end-to-end (own timers, median of per-document medians):
+    graph.run_plain  0.4518 ms -> 0.3266 ms  (-27.7%)
+    lab.process_document (untouched)  0.1952 ms -> 0.2039 ms
+
+  Noise floor: +/-38.8% among NON-TARGET stages with
+    baseline median >= 0.1ms (the floor used for effect claims);
+    +/-44.0% if sub-0.1ms stages are included -
+    their percentage jitter explodes because fixed timer/scheduler
+    overhead dominates tiny magnitudes, so they are reported but
+    excluded from the floor.
+  Claims computed from these numbers (not assumed):
+    targeted lookup clears the floor : True (-61.7%)
+    graph end-to-end clears the floor: False (-27.7%)
+    lab end-to-end within the floor  : True (4.5%)
+    in every case the direction matches the mechanism (cache hits
+    skip disk+parse); attribution: the targeted stage clears the floor; any end-to-end change that does NOT clear the conservative single-worst-stage floor is reported as directionally consistent only - a one-run-per- phase comparison cannot do better, and no stronger claim is made.
+
+2. THE ONE OPTIMIZATION (nothing else changed between phases)
+------------------------------------------------------------------------------
+  Candidate: graph._policies_by_id() - the policy fixture lookup
+  that the D09-T05 decision fix now calls twice per graph run
+  (validate_node + decide_node), and that the baseline measured at
+  0.1127 ms median EVERY call (disk read + json
+  parse; the repo had no cache at all).
+
+  Mechanism: an in-memory cache validated on EVERY access by a
+  cheap stat() probe of (st_mtime_ns, st_size):
+    same mtime+size            -> cache hit (deep copy returned)
+    changed mtime+size / first -> re-read through load_json
+    counters                   -> hits/misses/invalidations recorded
+  (live counters from this run: hits=392, misses=1, invalidations=0).
+
+  Why safety/correctness/policy freshness survive:
+    * freshness: the stat probe runs per access - a fixture edit is
+      visible on the very next call (no TTL to go stale); verified
+      by simulating a stat change and asserting a counted
+      invalidation + content equal to a fresh load_json parse
+    * isolation: every return is a DEEP COPY, so a caller mutating
+      its result can never poison later runs (verified: injected
+      key + threshold edit stayed local)
+    * correctness: decision outputs unchanged (stale ->
+      POLICY_NOT_CURRENT, missing -> POLICY_NOT_FOUND, current ->
+      []), the 22-case set is outcome-identical to the pre-
+      optimization run, lab evaluate stays 7/7 + 28/28, and the
+      full test suite passes (captured below)
+    * the lab pipeline was NOT touched (its end-to-end is flat)
+    * task ledger: 6 rows before and after every phase (read-only
+      counting); persistence timing ran on a temporary database
+      deleted afterwards
+
+  Rejected intermediate (documented, not hidden): a shallower
+  MappingProxyType view was measured first (median 0.0162 ms, faster
+  than the deep copy) but REJECTED: it is only shallowly immutable,
+  so nested policy values remained mutable through the shared
+  reference - a cache-poisoning path (threshold silently changed for
+  all later runs). Isolation is worth the extra ~0.027 ms. This is
+  also the 'rejected optimization' cited in D09-T08.
+
+  One-at-a-time discipline: the ONLY functional change between the
+  baseline and optimized phases is this cache. The identical harness
+  hash, identical 22-case outcomes, identical lab evaluation and the
+  full suite all confirm it.
+
+3. USAGE / COST STATUS (never invented)
+------------------------------------------------------------------------------
+  model calls   : not applicable - no model/provider is invoked by any measured stage: extraction, validation, retrieval, hashing and DB work are all deterministic local code
+  token usage   : UNAVAILABLE - no model ran, so there are no token counts to read; reporting a fabricated '0 tokens' would be a lie about a system that never produced a count
+  cost          : not applicable - local fixture execution only; no paid service was used, so no cost estimate is produced
+  pricing refs  : not required - no money estimate is made (IF a money estimate were ever produced it would need a pricing URL, the date consulted, units, and the formula; none is invented here)
+
+4. CORRECTNESS BATTERY (captured by this generator)
+------------------------------------------------------------------------------
+  22-case set identical pre/post optimization: True
+  failed cases after: ['r-02'] (only the known r-02 retrieval limitation)
+  safety violations: 0
+  full suite       : ['Ran 295 tests in 2.198s', 'OK'] (exit 0)
+  lab evaluate dev : 7 docs, 7/7 routes, 28/28 fields
+  task ledger rows : 6 -> 6 (both phases)
+
+5. WHAT THE NUMBERS MEAN (and what they do not)
+------------------------------------------------------------------------------
+  * the targeted lookup got 2.61x faster at the median (-61.7%, clears the +/-38.8% floor: True) - this is the claimed effect
+  * graph end-to-end moved -27.7% in the predicted direction; it does NOT clear the conservative floor (clears: False), so it is reported as directionally consistent, not conclusive (one run per phase; the floor is set by the single most volatile non-target stage)
+  * lab end-to-end (untouched code) moved 4.5% - within the floor: True - which is what 'no regression' looks like at this noise level
+  * absolute values are sub-millisecond local fixture work: this is
+    a correctness-preserving optimization, not a bottleneck fix;
+    no production or enterprise performance claim is made from it
+  * per-stage raw samples (all 30 per stage) live in
+    resource_samples.json for independent recomputation
+
+==============================================================================
+END OF OPTIMIZATION COMPARISON
+==============================================================================

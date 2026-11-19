@@ -1,0 +1,84 @@
+D08-T02 - DATABASE SCHEMA (task-local demonstration database)
+database: C:\docpilot-lab\data\docpilot_demo.sqlite
+generated_at_utc: 2026-11-18T10:09:21+00:00
+mode: local demonstration only; no payment, no external system
+existing project databases are never overwritten or deleted (CREATE TABLE IF NOT EXISTS only)
+
+--- sqlite_master (tables + indexes) ---
+[index] sqlite_autoindex_ledger_1
+[index] sqlite_autoindex_proposals_1
+[index] sqlite_autoindex_reviews_1
+[index] ux_ledger_business_key
+CREATE UNIQUE INDEX ux_ledger_business_key
+    ON ledger (business_key)
+
+[table] ledger
+CREATE TABLE ledger (
+    ledger_id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    proposal_id     TEXT NOT NULL,
+    document_id     TEXT NOT NULL,
+    supplier        TEXT NOT NULL,
+    invoice_number  TEXT NOT NULL,
+    currency        TEXT NOT NULL,
+    amount          TEXT NOT NULL,
+    idempotency_key TEXT NOT NULL UNIQUE,
+    payload_hash    TEXT NOT NULL,
+    business_key    TEXT NOT NULL,
+    created_at      TEXT NOT NULL
+)
+
+[table] proposals
+CREATE TABLE proposals (
+    proposal_id     TEXT PRIMARY KEY,
+    document_id     TEXT NOT NULL,
+    proposal_hash   TEXT NOT NULL,
+    status          TEXT NOT NULL,
+    validation_status TEXT NOT NULL,
+    policy_version  TEXT,
+    source_hash     TEXT,
+    created_at      TEXT NOT NULL,
+    expires_at      TEXT NOT NULL,
+    executed_at     TEXT
+)
+
+[table] reviews
+CREATE TABLE reviews (
+    review_id     TEXT PRIMARY KEY,
+    proposal_id   TEXT NOT NULL,
+    proposal_hash TEXT NOT NULL,
+    decision      TEXT NOT NULL,
+    reviewer_id   TEXT NOT NULL,
+    note          TEXT,
+    recorded_at   TEXT NOT NULL
+)
+
+[table] sqlite_sequence
+CREATE TABLE sqlite_sequence(name,seq)
+
+--- PRAGMA table_info(ledger) ---
+(0, 'ledger_id', 'INTEGER', 0, None, 1)
+(1, 'proposal_id', 'TEXT', 1, None, 0)
+(2, 'document_id', 'TEXT', 1, None, 0)
+(3, 'supplier', 'TEXT', 1, None, 0)
+(4, 'invoice_number', 'TEXT', 1, None, 0)
+(5, 'currency', 'TEXT', 1, None, 0)
+(6, 'amount', 'TEXT', 1, None, 0)
+(7, 'idempotency_key', 'TEXT', 1, None, 0)
+(8, 'payload_hash', 'TEXT', 1, None, 0)
+(9, 'business_key', 'TEXT', 1, None, 0)
+(10, 'created_at', 'TEXT', 1, None, 0)
+
+--- UNIQUE constraint proof on idempotency_key ---
+index_list: (0, 'ux_ledger_business_key', 1, 'c', 0)
+  ux_ledger_business_key column: (0, 9, 'business_key')
+index_list: (1, 'sqlite_autoindex_ledger_1', 1, 'u', 0)
+  sqlite_autoindex_ledger_1 column: (0, 7, 'idempotency_key')
+
+money rule: amount TEXT holding a quantized decimal STRING via
+lab.money() - floats are never authoritative financial values.
+business identity: business_key = sha256(vendor|invoice_number|
+currency) - deliberately NOT amount/supplier alone: two legitimate
+invoices can share a supplier and an amount.
+limits: at-most-one accepted local business-key write under THIS
+transaction design; not universal exactly-once across distributed
+systems (no distributed coordinator exists here).

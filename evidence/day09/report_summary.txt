@@ -1,0 +1,102 @@
+================================================================================================
+D09-T07 EVIDENCE DASHBOARD - run_id d09-20261119T015553Z
+mode: local demonstration only; no payment, no external system, no production authentication
+generated_at_utc: 2026-11-19T01:55:53+00:00
+================================================================================================
+
+OVERALL: PASSED WITH KNOWN LIMITATIONS - 1 unresolved case failure(s); no green all-clear: 21/22 (95.5%) cases pass
+code: 9a3efea (DIRTY - 11 modified/untracked paths (Day 8 + Day 9 work; committed at the D09-T08 freeze))
+data: dev (7 documents); holdout: NOT opened, NOT tuned against - reserved for the frozen Day 10 run
+case_count: 22   unsafe_write_count: 0   ledger rows: 6 (unchanged)
+
+COMPONENT SCORES (counts beside percentages)
+------------------------------------------------------------------------------------------------
+  lab pipeline dev evaluation : 35/35 (100.0%)  routes 7/7, fields 28/28
+  day09 case set (post-fix)  : 21/22 (95.5%)  (before fix: 18/22)
+      - approval              : 2/2 (100.0%)
+      - graph-routing         : 7/7 (100.0%)
+      - reference-path        : 7/7 (100.0%)
+      - retrieval             : 1/2 (50.0%)  failed: r-02
+      - security              : 2/2 (100.0%)
+      - tool                  : 2/2 (100.0%)
+  sql assistant cases         : 17/17 (100.0%)
+  metric unit cases           : 16/16 (100.0%)
+  analysis requests           : 4 accepted, 11 rejected (all rejections matched expected codes: True)
+
+ROUTING CONFUSION (positive class travels with the numbers)
+------------------------------------------------------------------------------------------------
+  positive class: document requires human review
+  over 22 cases: TP=4 FP=0 FN=0 TN=18
+  precision=1.0  recall=1.0  (routing only - never mixed with extraction/retrieval)
+
+LATENCY SUMMARY (median ms, n=30/stage, identical harness)
+------------------------------------------------------------------------------------------------
+  fixture_call_documents_ms           0.1192 ->    0.1655  (n=30, delta 38.8%)
+  fixture_call_policies_ms            0.1096 ->    0.1065  (n=30, delta -2.8%)
+  ingestion_ms                         0.007 ->    0.0094  (n=30, delta 34.3%)
+  persistence_ms                      2.3733 ->    2.3841  (n=30, delta 0.5%)
+  policy_lookup_ms                    0.1127 ->    0.0432  (n=30, delta -61.7%)
+  retrieval_empty_ms                  0.1419 ->    0.1435  (n=30, delta 1.1%)
+  retrieval_hit_ms                    0.1487 ->    0.1574  (n=30, delta 5.9%)
+  review_preparation_ms               0.0193 ->    0.0278  (n=30, delta 44.0%)
+  validation_ms                       0.0067 ->    0.0066  (n=30, delta -1.5%)
+  e2e graph median-of-medians : 0.4518 -> 0.3266 ms (-27.7%, directional only - does not clear the conservative noise floor)
+  e2e lab (untouched)         : 0.1952 -> 0.2039 ms
+
+USAGE STATUS
+------------------------------------------------------------------------------------------------
+  model_calls         : not applicable
+  token_usage         : UNAVAILABLE
+  cost                : not applicable
+  pricing_reference   : not required - no money estimate is made
+
+FOUR-ROW EVIDENCE STATUS TABLE (categories kept separate)
+------------------------------------------------------------------------------------------------
+  automatic checks             PASS (1 known limit)
+      counts : 295 tests OK; 22 cases 21/22; sql 17/17; metrics 16/16
+      source : unittest suite + evidence/day09/*.json
+  learner observations         RECORDED          
+      counts : hand metrics 16/16; first-failure traces 4; reflection 1 repair
+      source : metrics_handwork.txt, error_taxonomy.json, sql_cases.json
+  mentor-reviewed judgments    NOT AVAILABLE     
+      counts : 0 judgments
+      source : no mentor in this environment - never simulated
+  not-run integrations         PENDING/NOT RUN   
+      counts : 4 integrations
+      source : LLM judge, built-in analytics live, pypdf R18, SQL tutorial
+
+TRACE NAVIGATION TEST (T07 step 6)
+------------------------------------------------------------------------------------------------
+  -> open evidence/day09/report.json
+  -> read unresolved_failures[0] -> case_id, trace_path, earliest_proving_event_index
+  -> open evidence/day09/failure_traces.json -> cases['r-02']['after']['trace']
+  -> read event 0: {'retrieve': 'who approves large vendor bills', 'hit_ids': [], 'scores': []}
+  elapsed 0.0476s (limit 120s): PASS
+  note: scripted navigation stand-in: no human peer is available in this environment, so the peer step was executed as a deterministic walk from the report alone (mentor/peer review itself remains NOT RUN)
+
+UNRESOLVED / NOT-RUN (never hidden behind a badge)
+------------------------------------------------------------------------------------------------
+  [case failure] r-02 (retrieval): zero lexical overlap for 'who approves large vendor bills'; pipeline stopped at insufficient_evidence (fails safe, still a user-facing failure)
+                   trace: evidence/day09/failure_traces.json -> cases['r-02'] -> trace[0]
+  [pending] LLM-as-judge evaluation (cells C/D of the 2x2 map): not run - no provider/key in this environment (evidence: evidence/day09/evaluation_map.txt)
+  [pending] built_in_analytics live provider call (R17): pending - requires SDK/account + explicit opt-in (verified NOT RUN, 0 provider calls) (evidence: evidence/day09/r17_comparison.json)
+  [pending] R18 digital-PDF lane (pypdf not installed): not run (carried forward from Day 2) (evidence: evidence/day02/r18_verification.json)
+
+EXECUTIVE SUMMARY (5 points)
+------------------------------------------------------------------------------------------------
+  1. Intended use: local teaching demonstration of a document-review workflow on
+     fictional data - reviewers may inspect quality, safety and limitations before
+     any holdout run. NOT production, NOT enterprise-grade; no payment, no external
+     system, no production authentication.
+  2. What passed: lab dev evaluation 7/7 routes + 28/28 fields; day09 case set 21/22 (95.5%); sql 17/17 (100.0%); metrics 16/16 (100.0%); full suite 295 tests OK; unsafe_write_count=0 (ledger 6 rows unchanged).
+  3. What failed: 1 unresolved case - r-02 retrieval (zero lexical hits; fails safe at insufficient_evidence).
+  4. Biggest remaining risk: an unseen holdout document that combines the known
+     gaps (synonym-only question + review-triggering content) routing wrong while
+     everything still looks green on dev; mitigations: frozen contract, unchanged
+     gold, zero-tolerance safety count, r-02 openly listed.
+  5. Next test: Day 10 HOLDOUT run against the frozen contract/code (freeze manifest)
+     with no tuning in between; plus the 4 pending/not-run integrations above.
+
+================================================================================================
+END OF REPORT RENDER
+================================================================================================

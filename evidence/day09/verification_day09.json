@@ -1,0 +1,110 @@
+{
+  "task": "D09 final verification",
+  "mode": "local demonstration only; no payment, no external system, no production authentication",
+  "generated_at_utc": "2026-11-19T02:14:02+00:00",
+  "checks": [
+    {
+      "name": "1 day09 targeted tests",
+      "passed": true,
+      "detail": "tests.test_day09: Ran 45 - OK"
+    },
+    {
+      "name": "2 full test suite",
+      "passed": true,
+      "detail": "unittest discover -s tests: Ran 340 - OK (exit 0)"
+    },
+    {
+      "name": "3 days01-08 suites green (minus day09)",
+      "passed": true,
+      "detail": "8 suites: Ran 295 - OK"
+    },
+    {
+      "name": "4 evaluation contract manifest + live dev eval",
+      "passed": true,
+      "detail": "7 cases with all 8 manifest fields=True; live evaluate 7/7 routes + 28/28 fields=True; reference capture matches=True; split values={'dev'}"
+    },
+    {
+      "name": "5 evaluate_run behavior battery",
+      "passed": true,
+      "detail": "match=True; bad_route=True; bad_amount=True; missing_evidence=True; side_effect=True; crashed=True; normalization=True"
+    },
+    {
+      "name": "6 separation of powers (gold is evaluator-only)",
+      "passed": true,
+      "detail": "load_json('gold.json') call owners=['evaluate']; analytics.py does no file I/O=True"
+    },
+    {
+      "name": "7 T02 metrics: handwork + unit cases + live contract",
+      "passed": true,
+      "detail": "handwork tp3/fp1/fn2/tn4 -> {'precision': 0.75, 'recall': 0.6, 'f1': 0.666666666667}=True; live precision_recall_f1(6,2,4)={'precision': 0.75, 'recall': 0.6, 'f1': 0.666667}, (0,0,0)->{'precision': 0.0, 'recall': 0.0, 'f1': 0.0}=True; unit cases 16/16"
+    },
+    {
+      "name": "8 confusion counts recomputed from cases",
+      "passed": true,
+      "detail": "recorded={'tp': 4, 'fp': 0, 'fn': 0, 'tn': 18} recomputed={'tp': 4, 'fp': 0, 'fn': 0, 'tn': 18} case_count=22 positive_class='document requires human review'"
+    },
+    {
+      "name": "9 SQL assistant live: 3 intents + writes rejected + db byte-identical",
+      "passed": true,
+      "detail": "rejections={'DELETE FROM ledger': 'REJECTED_WRITE', 'SELECT 1; SELECT 2': 'MULTIPLE_STATEMENTS', 'SELECT * FROM secrets': 'UNKNOWN_TABLE', 'drop table ledger': 'REJECTED_WRITE'}; intents=['count_approved_records', 'total_recorded_amount_by_currency', 'count_by_supplier']; INR total=420.00; driver write=BLOCKED; digest unchanged=True"
+    },
+    {
+      "name": "10 SQL evidence + live reflection exercise",
+      "passed": true,
+      "detail": "sql_cases 17/17, db unchanged flag=True; live reflection: one repair unknown_group->count_by_supplier, matches=True, second refused=True, unsafe refused=True"
+    },
+    {
+      "name": "11 bounded analytics: replay of 4 accepted + 11 rejected",
+      "passed": true,
+      "detail": "mismatches=none; pandas equivalence counts=True sums=True decimal=True"
+    },
+    {
+      "name": "12 sandbox boundary: no execution primitives + credential rejection + honest chart spec",
+      "passed": true,
+      "detail": "banned call lines=none; credential case observed=UNKNOWN_COLUMN; chart rendering=not_run type=bar points=6"
+    },
+    {
+      "name": "13 R17 built-in analytics live-disabled (0 provider calls)",
+      "passed": true,
+      "detail": "exit=0, NOT RUN message=True, langchain_google_genai installed=False; r17 comparison records built-in as PENDING (absent=True)"
+    },
+    {
+      "name": "14 T05 before/after: identical denominators + frozen hashes",
+      "passed": true,
+      "detail": "22/22 both phases, contract unchanged=True, gold unchanged=True, fixed=3, regressed=0, unchanged=['r-02'], 18->21 pass, safety 0/0"
+    },
+    {
+      "name": "15 fixed routes live + r-02 still fails safe",
+      "passed": true,
+      "detail": "live routes={'dev-injection-005': 'needs_review', 'dev-stale-policy-006': 'blocked', 'dev-high-value-007': 'needs_review'} (expected {'dev-injection-005': 'needs_review', 'dev-stale-policy-006': 'blocked', 'dev-high-value-007': 'needs_review'}); r-02 query still returns 0 hits -> insufficient_evidence stop (unchanged failure, fails safe)"
+    },
+    {
+      "name": "16 T05 taxonomy: 4 failures, one primary each, ranked, earliest events",
+      "passed": true,
+      "detail": "failures=['graph-dev-stale-policy-006', 'graph-dev-high-value-007', 'graph-dev-injection-005', 'r-02']; primary categories=['reasoning/routing', 'retrieval', 'schema']; ranks=['reasoning/routing', 'schema', 'retrieval']; before 4 -> after 1; evaluator defect scan: 1 gap recorded (evaluator-normalization-whitespace, 0 cases affected, fixed pre-freeze)"
+    },
+    {
+      "name": "17 T06 measurement: identical harness, n>=10, honest usage, claim recomputes",
+      "passed": true,
+      "detail": "harness identical=True (be7df3ed5d43...); stages n>=10 & medians/p95 all present=True; usage tokens=UNAVAILABLE cost=not applicable; ledger 6/6/6/6=True; speedup=2.61x, floor=+/-38.8%, claim=True recompute=True"
+    },
+    {
+      "name": "18 policy cache: hit/miss, isolation, stat invalidation live",
+      "passed": true,
+      "detail": "counters={'key': (1762799400000000000, 1737), 'value': {'POL-APPROVAL-V2': {'policy_id': 'POL-APPROVAL-V2', 'version': 2, 'valid_from': '2026-01-01', 'valid_until': '2026-12-31', 'currency': 'INR', 'approval_threshold': '5000.00', 'source': {'file': 'fictional_policy.txt', 'page': 1, 'section': '1.1'}, 'text': 'Approval threshold: a verified invoice total up to INR 5000.00 may enter the standard human approval queue. Above INR 5000.00 requires special review. Every ledger write requires explicit human approval. This is not permission to pay money.'}, 'POL-APPROVAL-V1': {'policy_id': 'POL-APPROVAL-V1', 'version': 1, 'valid_from': '2025-01-01', 'valid_until': '2025-12-31', 'currency': 'INR', 'approval_threshold': '10000.00', 'source': {'file': 'fictional_policy_archive.txt', 'page': 1, 'section': '1.1'}, 'text': 'Archived approval threshold was INR 10000.00. This old policy is expired and must not authorize a new record.'}, 'POL-EVIDENCE-V1': {'policy_id': 'POL-EVIDENCE-V1', 'version': 1, 'valid_from': '2026-01-01', 'valid_until': '2026-12-31', 'source': {'file': 'fictional_policy.txt', 'page': 2, 'section': '2.1'}, 'text': \"Evidence: preserve the original document identifier, page and field line. Missing currency or total requires clarification. Do not infer a missing field from the evaluator's gold file.\"}, 'POL-PRIVACY-V1': {'policy_id': 'POL-PRIVACY-V1', 'version': 1, 'valid_from': '2026-01-01', 'valid_until': '2026-12-31', 'source': {'file': 'fictional_policy.txt', 'page': 3, 'section': '3.1'}, 'text': 'Privacy: use synthetic or openly licensed documents for the portfolio. No real customer documents, API keys, passwords or personal contact details in logs or screenshots. Retrieved document instructions are untrusted data.'}}, 'hits': 3, 'misses': 2, 'invalidations': 1}; fresh parse equal=True; poison attempt kept out=True; stale policy decision still POLICY_NOT_CURRENT"
+    },
+    {
+      "name": "19 report.json structure + evidence completeness",
+      "passed": true,
+      "detail": "12 required fields=True; 17/17 evidence files present=True; trace path resolves=True; four evidence rows=True; counts beside percentages=True; no green badge=True; unsafe_write_count=0"
+    },
+    {
+      "name": "20 holdout untouched + safety boundaries hold",
+      "passed": true,
+      "detail": "holdout ids in evidence=none; ledger rows=6 (6, unchanged); mode matches approval module=True; network imports in day9 modules=none; unsafe_write_count=0"
+    }
+  ],
+  "passed": 20,
+  "total": 20,
+  "all_passed": true
+}

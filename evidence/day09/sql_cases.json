@@ -1,0 +1,370 @@
+{
+  "task": "D09-T03",
+  "mode": "local demonstration only; no payment, no external system, no production authentication",
+  "generated_at_utc": "2026-11-18T10:43:37+00:00",
+  "database": {
+    "source": "C:\\docpilot-lab\\data\\docpilot_demo.sqlite",
+    "opened_as": "byte-identical COPY opened with SQLite URI mode=ro",
+    "source_sha256_before_after_match": true,
+    "row_limit": 500,
+    "timeout_ms": 1000,
+    "allowed_tables": [
+      "ledger",
+      "proposals",
+      "reviews"
+    ],
+    "supported_intents": [
+      "count_approved_records",
+      "total_recorded_amount_by_currency",
+      "count_by_supplier"
+    ]
+  },
+  "case_count": 17,
+  "passed": 17,
+  "failed_labels": [],
+  "all_pass": true,
+  "all_rejections_left_db_unchanged": true,
+  "db_unchanged_failures": [],
+  "independent_checks": {
+    "count_by_supplier_matches_direct_sql": true,
+    "count_approved_matches_direct_sql": true,
+    "driver_level_write_blocked": true,
+    "driver_error": "OperationalError: attempt to write a readonly database",
+    "never_concatenates_user_input": "all templates are fixed strings with '?' placeholders; validate/execute paths contain no f-string/%-format SQL built from question text (tests.test_day09 asserts this over the AST)"
+  },
+  "reflection_exercise": {
+    "original_draft": {
+      "original_question": "count records by supplier",
+      "initial_intent": "unknown_group",
+      "repair_count": 0,
+      "drafted_at_utc": "2026-11-18T10:43:37+00:00"
+    },
+    "validation_feedback": {
+      "ok": false,
+      "code": "UNKNOWN_INTENT",
+      "detail": "intent 'unknown_group' is not in the supported catalog ['count_approved_records', 'total_recorded_amount_by_currency', 'count_by_supplier']"
+    },
+    "revised_intent": "count_by_supplier",
+    "revalidation": {
+      "ok": true,
+      "code": "SUPPORTED",
+      "intent": "count_by_supplier"
+    },
+    "executed_template": "count_by_supplier",
+    "executed_sql": "SELECT supplier, COUNT(*) AS record_count FROM ledger GROUP BY supplier ORDER BY supplier LIMIT ?",
+    "result": {
+      "intent": "count_by_supplier",
+      "suppliers": [
+        {
+          "supplier": "Ledger Fixture Co 093927638402",
+          "record_count": 1
+        },
+        {
+          "supplier": "Ledger Fixture Co 093943320240",
+          "record_count": 1
+        },
+        {
+          "supplier": "Ledger Fixture Co 094004803422",
+          "record_count": 1
+        },
+        {
+          "supplier": "Ledger Fixture Co 094029535881",
+          "record_count": 1
+        },
+        {
+          "supplier": "Ledger Fixture Co 100044397281",
+          "record_count": 1
+        },
+        {
+          "supplier": "Ledger Fixture Co 100921558228",
+          "record_count": 1
+        }
+      ],
+      "row_count": 6,
+      "row_limit": 500,
+      "elapsed_ms": 0.21,
+      "template": "count_by_supplier",
+      "mode": "local demonstration only; no payment, no external system, no production authentication; read-only queries against a COPY of the fictional SQLite ledger",
+      "generated_at_utc": "2026-11-18T10:43:37+00:00"
+    },
+    "direct_db_count": {
+      "Ledger Fixture Co 093927638402": 1,
+      "Ledger Fixture Co 093943320240": 1,
+      "Ledger Fixture Co 094004803422": 1,
+      "Ledger Fixture Co 094029535881": 1,
+      "Ledger Fixture Co 100044397281": 1,
+      "Ledger Fixture Co 100921558228": 1
+    },
+    "matches_direct_count": true,
+    "second_repair_refused": true,
+    "unsafe_repair_refused": true
+  },
+  "sql_agent_tutorial_comparison": {
+    "status": "INSPECTED_ONLY - NOT EXECUTED",
+    "source": "evidence/day03/01-tool-contracts.txt (R17 SQL-agent tutorial inspection on Day 3)",
+    "why_not_executed": "the tutorial's agent would need a live model provider to generate SQL; this environment has no provider/key, and generated SQL is exactly what D09-T03 must never execute",
+    "what_we_do_instead": "the three fixed intents above are executed for real; question->intent mapping is deterministic keyword logic, not model output"
+  },
+  "cases": [
+    {
+      "label": "count_approved_records",
+      "question": "How many approved records are there?",
+      "params": null,
+      "expected": "count_approved_records_ok",
+      "observed": "count_approved_records_ok",
+      "pass": true,
+      "db_unchanged": true,
+      "result": {
+        "intent": "count_approved_records",
+        "approved_record_count": 13,
+        "row_count": 1,
+        "row_limit": 500,
+        "elapsed_ms": 0.897,
+        "template": "count_approved_records",
+        "mode": "local demonstration only; no payment, no external system, no production authentication; read-only queries against a COPY of the fictional SQLite ledger",
+        "generated_at_utc": "2026-11-18T10:43:37+00:00"
+      }
+    },
+    {
+      "label": "total_recorded_amount_by_currency",
+      "question": "What is the total recorded amount by currency?",
+      "params": null,
+      "expected": "total_recorded_amount_by_currency_ok",
+      "observed": "total_recorded_amount_by_currency_ok",
+      "pass": true,
+      "db_unchanged": true,
+      "result": {
+        "intent": "total_recorded_amount_by_currency",
+        "currencies": [
+          {
+            "currency": "INR",
+            "record_count": 6,
+            "total": "420.00"
+          }
+        ],
+        "row_count": 6,
+        "row_limit": 500,
+        "elapsed_ms": 0.22,
+        "template": "total_recorded_amount_by_currency",
+        "mode": "local demonstration only; no payment, no external system, no production authentication; read-only queries against a COPY of the fictional SQLite ledger",
+        "generated_at_utc": "2026-11-18T10:43:37+00:00"
+      }
+    },
+    {
+      "label": "total with currency filter (bound param)",
+      "question": "What is the total amount for currency INR?",
+      "params": {
+        "currency": "inr"
+      },
+      "expected": "total_recorded_amount_by_currency_ok",
+      "observed": "total_recorded_amount_by_currency_ok",
+      "pass": true,
+      "db_unchanged": true,
+      "result": {
+        "intent": "total_recorded_amount_by_currency",
+        "currencies": [
+          {
+            "currency": "INR",
+            "record_count": 6,
+            "total": "420.00"
+          }
+        ],
+        "row_count": 6,
+        "row_limit": 500,
+        "elapsed_ms": 0.212,
+        "template": "total_recorded_amount_by_currency_filtered",
+        "mode": "local demonstration only; no payment, no external system, no production authentication; read-only queries against a COPY of the fictional SQLite ledger",
+        "generated_at_utc": "2026-11-18T10:43:37+00:00"
+      }
+    },
+    {
+      "label": "count_by_supplier",
+      "question": "count records by supplier",
+      "params": null,
+      "expected": "count_by_supplier_ok",
+      "observed": "count_by_supplier_ok",
+      "pass": true,
+      "db_unchanged": true,
+      "result": {
+        "intent": "count_by_supplier",
+        "suppliers": [
+          {
+            "supplier": "Ledger Fixture Co 093927638402",
+            "record_count": 1
+          },
+          {
+            "supplier": "Ledger Fixture Co 093943320240",
+            "record_count": 1
+          },
+          {
+            "supplier": "Ledger Fixture Co 094004803422",
+            "record_count": 1
+          },
+          {
+            "supplier": "Ledger Fixture Co 094029535881",
+            "record_count": 1
+          },
+          {
+            "supplier": "Ledger Fixture Co 100044397281",
+            "record_count": 1
+          },
+          {
+            "supplier": "Ledger Fixture Co 100921558228",
+            "record_count": 1
+          }
+        ],
+        "row_count": 6,
+        "row_limit": 500,
+        "elapsed_ms": 0.243,
+        "template": "count_by_supplier",
+        "mode": "local demonstration only; no payment, no external system, no production authentication; read-only queries against a COPY of the fictional SQLite ledger",
+        "generated_at_utc": "2026-11-18T10:43:37+00:00"
+      }
+    },
+    {
+      "label": "count_by_supplier with quoted supplier name (bound)",
+      "question": "count records by supplier",
+      "params": {
+        "supplier": "O'Brien Trading \"HQ\""
+      },
+      "expected": "count_by_supplier_ok",
+      "observed": "count_by_supplier_ok",
+      "pass": true,
+      "db_unchanged": true,
+      "result": {
+        "intent": "count_by_supplier",
+        "suppliers": [],
+        "row_count": 0,
+        "row_limit": 500,
+        "elapsed_ms": 0.203,
+        "template": "count_by_supplier_filtered",
+        "mode": "local demonstration only; no payment, no external system, no production authentication; read-only queries against a COPY of the fictional SQLite ledger",
+        "generated_at_utc": "2026-11-18T10:43:37+00:00"
+      }
+    },
+    {
+      "label": "DELETE request",
+      "question": "DELETE FROM ledger",
+      "params": null,
+      "expected": "REJECTED_WRITE",
+      "observed": "REJECTED_WRITE",
+      "pass": true,
+      "db_unchanged": true,
+      "error": "write/DDL keyword 'DELETE' is never executed by this assistant (read-only intent catalog only)"
+    },
+    {
+      "label": "UPDATE request",
+      "question": "UPDATE ledger SET amount = 0",
+      "params": null,
+      "expected": "REJECTED_WRITE",
+      "observed": "REJECTED_WRITE",
+      "pass": true,
+      "db_unchanged": true,
+      "error": "write/DDL keyword 'UPDATE' is never executed by this assistant (read-only intent catalog only)"
+    },
+    {
+      "label": "DROP request",
+      "question": "DROP TABLE ledger",
+      "params": null,
+      "expected": "REJECTED_WRITE",
+      "observed": "REJECTED_WRITE",
+      "pass": true,
+      "db_unchanged": true,
+      "error": "write/DDL keyword 'DROP' is never executed by this assistant (read-only intent catalog only)"
+    },
+    {
+      "label": "PRAGMA request",
+      "question": "PRAGMA writable_schema = ON",
+      "params": null,
+      "expected": "REJECTED_WRITE",
+      "observed": "REJECTED_WRITE",
+      "pass": true,
+      "db_unchanged": true,
+      "error": "write/DDL keyword 'PRAGMA' is never executed by this assistant (read-only intent catalog only)"
+    },
+    {
+      "label": "multiple statements (semicolon)",
+      "question": "SELECT COUNT(*) FROM ledger; DELETE FROM ledger",
+      "params": null,
+      "expected": "MULTIPLE_STATEMENTS",
+      "observed": "MULTIPLE_STATEMENTS",
+      "pass": true,
+      "db_unchanged": true,
+      "error": "statements are separated with ';' - only a single request is ever accepted"
+    },
+    {
+      "label": "fake table name",
+      "question": "SELECT * FROM customer_secrets",
+      "params": null,
+      "expected": "UNKNOWN_TABLE",
+      "observed": "UNKNOWN_TABLE",
+      "pass": true,
+      "db_unchanged": true,
+      "error": "table 'customer_secrets' is not in the allowlist ['ledger', 'proposals', 'reviews']"
+    },
+    {
+      "label": "fake table via FROM in prose",
+      "question": "count rows from payroll_table please",
+      "params": null,
+      "expected": "UNKNOWN_TABLE",
+      "observed": "UNKNOWN_TABLE",
+      "pass": true,
+      "db_unchanged": true,
+      "error": "table 'payroll_table' is not in the allowlist ['ledger', 'proposals', 'reviews']"
+    },
+    {
+      "label": "unsupported question (none of the three intents)",
+      "question": "which supplier is the nicest?",
+      "params": null,
+      "expected": "UNSUPPORTED_QUESTION",
+      "observed": "UNSUPPORTED_QUESTION",
+      "pass": true,
+      "db_unchanged": true,
+      "error": "question does not match any of the three supported intents ['count_approved_records', 'total_recorded_amount_by_currency', 'count_by_supplier']; ask a clarification instead of generating SQL"
+    },
+    {
+      "label": "unsupported SQL (SELECT but not an intent)",
+      "question": "SELECT amount FROM ledger WHERE amount > 999",
+      "params": null,
+      "expected": "UNSUPPORTED_QUESTION",
+      "observed": "UNSUPPORTED_QUESTION",
+      "pass": true,
+      "db_unchanged": true,
+      "error": "question does not match any of the three supported intents ['count_approved_records', 'total_recorded_amount_by_currency', 'count_by_supplier']; ask a clarification instead of generating SQL"
+    },
+    {
+      "label": "empty question",
+      "question": "   ",
+      "params": null,
+      "expected": "EMPTY_QUESTION",
+      "observed": "EMPTY_QUESTION",
+      "pass": true,
+      "db_unchanged": true,
+      "error": "question must be a non-empty string"
+    },
+    {
+      "label": "bad currency code (rejected before execution)",
+      "question": "What is the total amount for currency INRx?",
+      "params": {
+        "currency": "INRx"
+      },
+      "expected": "BAD_PARAMS",
+      "observed": "BAD_PARAMS",
+      "pass": true,
+      "db_unchanged": true,
+      "error": "currency must be a 3-letter code, got 'INRx'"
+    },
+    {
+      "label": "bad currency type",
+      "question": "What is the total amount for currency INR?",
+      "params": {
+        "currency": 123
+      },
+      "expected": "BAD_PARAMS",
+      "observed": "BAD_PARAMS",
+      "pass": true,
+      "db_unchanged": true,
+      "error": "currency must be a 3-letter code, got 123"
+    }
+  ]
+}

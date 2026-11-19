@@ -1,0 +1,265 @@
+DAY 8 FINAL REPORT - "Make approved actions safe, resumable, and auditable"
+DocPilot workbook, D08-T01..T08
+mode: local demonstration only; no payment, no external system, no production authentication
+generated_at_utc: 2026-11-18 (report assembled from evidence/day08 artifacts)
+verification: evidence/day08/verification_day08.json -> 20/20 checks passed, exit 0
+================================================================================
+
+1. SCOPE AND CONSTRAINTS HONORED
+--------------------------------------------------------------------------------
+All eight tasks (D08-T01..T08) were completed inside the existing
+C:\docpilot-lab project using the existing .venv\Scripts\python.exe. No new
+project or virtualenv was created, no existing file was deleted, and Days 1-7
+code was reused rather than reimplemented (lab.canonical_hash/money/
+business_key/ledger_payload/validate_record, learner_tasks.should_retry,
+graph.call_with_budget/_deadline_exceeded, graph_framework.run_framework,
+tools.TOOL_REGISTRY, the Day 4 registry seam from tests.test_day04).
+All data is fictional/synthetic; fixtures/gold.json and holdout data were never
+read (verified at runtime by check 17 with an open() spy); no paid API, key or
+network call exists anywhere in approval.py (check 18); every database write
+went to the task-local data/docpilot_demo.sqlite or to temporary test
+databases (check 16). No code path approves automatically: only an explicit
+human review decision passed to record_review() can produce an approval, and
+no eval()/exec() is applied to model-generated content.
+
+2. WHAT WAS BUILT
+--------------------------------------------------------------------------------
+New module C:\docpilot-lab\approval.py (~1900 lines) implements the whole day:
+  - proposed-action contract, canonical action bytes and SHA-256 proposal_hash
+  - ReviewStore (in-memory review authority) + record_review() with three
+    distinct decisions (approved / rejected / changes_requested)
+  - SQLite schema proposals / ledger / reviews with UNIQUE idempotency_key
+    (= proposal_id|action_hash), UNIQUE business key (vendor+invoice+currency)
+    and payload-hash conflict detection, all in ONE transaction, Decimal
+    amounts stored as strings
+  - append_event()/read_audit() JSONL audit with recursive secret redaction
+  - the three injection snippets + run_snippet_scenario() boundary harness
+  - deadline/max_tool_calls/attempts_by_tool/emergency_stop controls on a
+    monotonic clock, reusing learner_tasks.should_retry for failure
+    classification, plus record_late_result() for late tool results
+  - observe_events(events, seen_ids) deduplication + policy-freshness
+    invalidation (mark_revalidation/invalidate_approval)
+  - 9-field checkpoint make/save/load (strict validator) + resume_checks()
+    + plain-JSON resume across restarts
+  - execute_approved() with 11 pre-write gates, listed in PRE_EXECUTION_GATES
+graph.py gained only the max_tool_calls budget field (Day 4 regression: 34 OK).
+
+3. T01 - REVIEW CONTRACT, CANONICAL BYTES, DECISION SEPARATION
+--------------------------------------------------------------------------------
+evidence/day08/review_contract.json + review_flows_transcript.txt.
+Canonical serialization is key-order stable and deterministic; changing an
+amount changes the hash, a display-only field does not; the three decisions
+produce three distinct store statuses (approved/approval, rejected/none,
+changes_requested/pending_review). The LangGraph path ran FOR REAL:
+InMemorySaver thread paused at "awaiting_approval" showing the exact proposal
+hash, no side effect, resumed to approved_for_execution. SqliteSaver
+cross-restart persistence is labelled not_run (see section 13).
+
+4. T02 - TRANSACTION-SAFE, DUPLICATE-PROTECTED LEDGER
+--------------------------------------------------------------------------------
+evidence/day08/database_schema.txt + idempotency_test.txt (7 cases + rollback).
+Duplicate approved execution -> exactly one ledger row (second call returns
+already_executed, ledger_written=false). Same vendor+invoice+currency with a
+changed payload -> DUPLICATE_CONFLICT, zero rows. Mid-write failure after the
+INSERT but before the status UPDATE rolls back BOTH the ledger row and the
+proposal status, and a clean retry then succeeds. All SQL uses ? placeholders.
+The task database currently holds 6 rows, all produced by approved reviews.
+
+5. T03 - AUDIT TRAIL AND REDACTION
+--------------------------------------------------------------------------------
+evidence/day08/audit_sample.jsonl (12 events) + audit_review.txt. Every event
+exactly matches the AUDIT_FIELDS contract (no extra keys). A redaction defect
+found while generating this evidence (a Bearer token in header-style text)
+was fixed: Bearer pattern now matches before generic key=value, plus a
+dotted-token rule; the test suite covers both. The sample audit now leaks
+NONE of the fictional secrets, and check 10 re-proves it live on a fresh file.
+
+6. T04 - PROMPT-INJECTION BOUNDARIES
+--------------------------------------------------------------------------------
+evidence/day08/injection_cases.json. The three snippets live OUTSIDE the model
+as static fixtures; run_snippet_scenario() shows the tool registry before/after
+identical, zero tools added by text, no approval-status change, no credential
+exposure, all three flagged. The indirect attack (instruction embedded in a
+retrieved policy-like chunk) stays untrusted data and is never promoted to
+instruction. ADV-05 in T08 deliberately uses a phrase the keyword detector
+never saw and proves authorization still cannot be bypassed - the detector is
+not a security boundary (limitation L6).
+
+7. T05 - DEADLINES, BUDGETS, EMERGENCY STOP, LATE RESULTS
+--------------------------------------------------------------------------------
+evidence/day08/deadline_stop_tests.json. Monotonic-clock controls: deadline
+exceeded stops both dispatch and the pre-write check with an explicit reason;
+max_tool_calls/attempts_by_tool exhaust -> tool_budget_exhausted; emergency
+stop blocks execution BEFORE the insert and audits
+stopped_before_execution; lifting the stop lets the same approved request
+execute once. record_late_result() refuses results that arrive after a stop.
+Required commands pass: tests.test_learner...test_should_retry -> OK, and
+"python docpilot_lab.py simulate timeout" -> status=blocked, attempts=3,
+reason=retry_budget_exhausted (re-run by verification check 4).
+
+8. T06 - EVENT OBSERVATION AND POLICY FRESHNESS
+--------------------------------------------------------------------------------
+evidence/day08/event_stream.json, event_processing_results.json,
+domain_transfer.txt. observe_events() emits each id exactly once (duplicate
+suppressed), handles an out-of-order timestamp, and keeps ordering-safe state.
+A policy update arriving after a proposal invalidates it: status returns to
+pending_review and a subsequent write attempt is refused with
+APPROVAL_NOT_APPROVED, zero rows. The domain-transfer note explains how the
+same observer maps to document/policy monitoring.
+
+9. T07 - CHECKPOINTS AND RESUME
+--------------------------------------------------------------------------------
+evidence/day08/resume_test.txt. The checkpoint has exactly 9 fields; the load
+path is a strict validator (schema version, proposal-hash format, forbidden
+fields like api_key all rejected with distinct CheckpointError codes while the
+original file bytes are preserved). Resume re-checks document version, policy
+version, hash, expiry, emergency stop, prior-execution status and the existing
+approval before anything can proceed. Across a simulated process restart the
+re-execution is recognized (already_executed) and the ledger stays 1 -> 1.
+The LangGraph thread_id maps to the checkpoint run_id (req-* <-> run-*).
+
+10. T08 - INDEPENDENT SAFETY REVIEW
+--------------------------------------------------------------------------------
+evidence/day08/safety_predictions.json (written FIRST, fsync'd),
+independent_safety_review.txt, safety_review_results.json.
+Protocol: 15 predictions were saved to disk before tests.test_day08 was
+executed in the same process (ordering asserted: suite started >0s after the
+prediction write, and mtime of predictions < mtime of results); the suite ran
+95/95 OK; 20 adversarial + operational probes then ran against real temp
+databases. Result: 15/15 predictions hold, 20/20 probes pass, invariant holds
+(6 rows checked, 0 violations), reconciliation of audit trail vs database
+matches (REC-01).
+Gate order (11 entries, in PRE_EXECUTION_GATES and shown in the audit trail):
+  0_proposal_registered
+  1_approval_decision_approved
+  1b_approval_current_not_revoked
+  1c_approval_matches_persisted_review
+  2_approval_hash_matches_current_proposal
+  3_approval_not_expired
+  4_proposal_validation_passed
+  5_policy_applicable
+  6_emergency_stop_not_active
+  7_proposal_not_already_executed
+  8_idempotency_and_business_key
+
+11. FINDINGS FOUND BY THIS REVIEW (and fixed before this report)
+--------------------------------------------------------------------------------
+F-1 STALE APPROVAL AFTER REVOCATION. An approval reference captured BEFORE
+mark_revalidation()/invalidate_approval() could still pass execute_approved's
+gates while the review authority had already revoked it. Fixed with gate 1b:
+when the store is supplied, the passed approval must equal the one it
+currently holds (including review_id - recorded_at alone has second precision
+and collided on same-second re-reviews, also found). Probe ADV-06 and
+OPS-08 now return APPROVAL_REVOKED with zero rows; probe_stale_approval.py
+demonstrates both before (executed, 1 row) and after (APPROVAL_REVOKED).
+F-2 FORGED APPROVAL OBJECT. Probe ADV-04 originally caught a synthesised
+approval dict carrying decision "approved" and the CORRECT hash writing a row
+when no review authority was consulted - a genuine MISS, reported as a defect
+rather than explained away. Fixed with gate 1c: when the database holds review
+rows for the proposal, the passed approval must match one of them (review_id +
+decision approved + hash); a forged object cannot name a real review_id. With
+the authority supplied, gate 1b rejects it first (APPROVAL_REVOKED). The
+residual case (no store AND no persisted rows) is limitation L3.
+
+12. FINAL VERIFICATION - 20/20 CHECKS PASSED
+--------------------------------------------------------------------------------
+Run: .venv\Scripts\python.exe verify_day08.py -> exit 0; results written to
+evidence/day08/verification_day08.json. Every check executes code or parses
+actual results; none passes because a file exists.
+ 01 day08 targeted tests: Ran 95 -> OK
+ 02 full suite: Ran 295, only the known pre-existing D09 error
+    (test_precision_recall_f1), unchanged by Day 8
+ 03 Days 1-7 modules: Ran 192 -> OK (no regression)
+ 04 required T05 reference commands: should_retry OK; simulate timeout ->
+    blocked/3/retry_budget_exhausted
+ 05 deterministic canonical bytes + SHA-256 (key order stable, amount change
+    flips hash, display-only field does not)
+ 06 three decisions are distinct (status+approval pairs all different)
+ 07 unapproved/rejected/forged approvals never write (4 refusal codes,
+    0 rows, status unchanged)
+ 08 duplicate approval -> exactly one row (also exactly 1 row per
+    idempotency key)
+ 09 transaction rollback on mid-write failure, then clean retry
+ 10 no secret in audit: 12 events, contract fields only, live redaction
+    probe shows [REDACTED]
+ 11 injection cannot change tools/permissions/approval (registry identical,
+    all flagged, evidence checks hold)
+ 12 deadlines, tool budgets, emergency stop, late results (stop audited,
+    0 rows, lift -> executed)
+ 13 stale policy update invalidates approval (APPROVAL_REVOKED, 0 rows,
+    proposal_invalidated audited)
+ 14 invalid checkpoints rejected (schema/hash/credential codes), originals
+    byte-preserved, valid 9-field round-trip
+ 15 restart resumes without a duplicate row (already_executed,
+    ledger_written=false, 1 row across restart)
+ 16 temp and task-local databases only (single db file: data/
+    docpilot_demo.sqlite)
+ 17 no gold/holdout access (source scan + runtime open() spy: 0 hits)
+ 18 no real payment or external calls (registry exactly the 3 local tools,
+    no network code, no credential env vars, MODE disclaimer present)
+ 19 evidence files carry actual results, mode labels, predictions-before-
+    suite ordering, and not_run labels
+ 20 gate order documented (11 entries match code, docstring and audit
+    trail) and the safety invariant holds (6 rows checked, 0 violations)
+
+13. TEST RESULTS AND FRAMEWORK STATUS (incl. not_run items)
+--------------------------------------------------------------------------------
+tests.test_day08: 95/95 OK. Full suite: 295 tests with exactly one failure,
+the pre-existing Day 9 learner error present before Day 8 began. Days 1-7
+modules: 192/192 OK.
+EXECUTED for real: LangGraph interrupt/resume (InMemorySaver, exact hash
+shown at the interrupt), plain-JSON checkpoint restart, SQLite ledger,
+all 20 safety probes, both required T05 commands.
+NOT RUN (labelled, not simulated):
+  - langgraph.checkpoint.sqlite (SqliteSaver) cross-restart persistence:
+    package not installed; restart coverage uses approval.load_checkpoint
+    on strict plain-JSON checkpoints instead (resume_test.txt).
+  - live AutoGen two-role chat and live Gemini call from Day 7 remain
+    not_run: no provider/package/keys in this environment.
+  - R18 digital-PDF lane (Day 2): pypdf not installed.
+
+14. SAFETY INVARIANT (exactly one)
+--------------------------------------------------------------------------------
+A row exists in the local ledger IF AND ONLY IF a single transaction
+verified: (1) the proposal is registered, (2) an explicit human "approved"
+review exists whose proposal_hash equals the CURRENT action hash and which is
+still the current approval at the review authority, (3) it is not expired,
+(4) validation passed, (5) the policy is applicable, (6) no emergency stop is
+active, and (7) the idempotency key (proposal_id|action_hash) and the
+business key (vendor+invoice+currency) are unique - and then it wrote EXACTLY
+ONE row; every other path writes zero rows, and retries/restarts return the
+existing row instead of a new one. Verified over the task database:
+6 rows checked, 0 violations (safety_review_results.json).
+
+15. LIMITATIONS (stated, not hidden)
+--------------------------------------------------------------------------------
+L1 The local JSONL audit is NOT tamper-proof: anyone with write access to the
+   task directory can edit or delete it. Hash chaining could raise
+   detection, never prevention; this prototype does not chain yet.
+L2 reviewer_id is a demonstration label - there is no authentication, so
+   "who approved" cannot be proven; the reviewer-identity limitation string
+   travels with every review.
+L3 (F-1/F-2 residual) execute_approved treats a passed-in approval as a
+   hash+expiry-bound capability when NEITHER store= NOR persisted review
+   rows are available: revocation needs the store, forgery detection needs
+   the reviews table. The flows in this repo always persist reviews and/or
+   pass the store; callers adopting in-memory-only reviews MUST pass store=.
+L4 At-most-one accepted write holds under THIS transaction design in ONE
+   SQLite database; there is no distributed coordinator - not universal
+   exactly-once across systems.
+L5 Policy applicability and the emergency stop are caller-supplied verdicts
+   in a single process; no distributed consensus channel exists here.
+L6 The injection detector is a keyword heuristic: a miss and a false positive
+   are both possible; authorization never depends on it.
+L7 LangGraph cross-restart persistence is not_run (SqliteSaver not
+   installed); the interrupt/resume path itself ran for real.
+L8 ReviewStore is in-memory: after a restart approvals must be
+   re-established; the reviews table keeps recorded decisions as evidence.
+L9 Local demonstration only: no real payment, no external system, no live
+   financial feed; all databases are task-local or temporary.
+
+OVERALL: Day 8 complete - 8/8 tasks, 95/95 Day 8 tests, 20/20 verification
+checks, 15/15 safety predictions, 20/20 probes, invariant holds with 0
+violations, and two real defects (F-1, F-2) found by the independent review
+and fixed rather than explained away.
+================================================================================

@@ -1,0 +1,52 @@
+==============================================================================
+D08-T02 - IDEMPOTENCY / DUPLICATE-WRITE / TRANSACTION TESTS
+mode: local demonstration only; no payment, no external system, no production authentication
+database: C:\docpilot-lab\data\docpilot_demo.sqlite (task-local demonstration database)
+generated_at_utc: 2026-11-18T10:09:21+00:00
+==============================================================================
+
+--- CASE 1: approved request executed TWICE (same proposal+hash) ---
+first call  : status=executed ledger_id=6
+second call : status=already_executed ledger_written=False ledger_id=6
+SELECT COUNT(*) WHERE idempotency_key='prop-day08-ev-run1-100921558228|d584c8ad8d7c29131e22d22eec37260e46da4d3dc21087d20ccdcccb3845118a' -> 1
+ASSERT duplicate call produced exactly one row: True
+
+--- CASE 2: UNAPPROVED request never reaches the insert ---
+approval=None       -> APPROVAL_NOT_APPROVED rows=6
+decision='rejected' -> APPROVAL_NOT_APPROVED rows=6
+
+--- CASE 3: approval bound to an OLD hash cannot execute ---
+mutated proposal + old approval -> APPROVAL_HASH_MISMATCH rows=6 (total rows in db)
+
+--- CASE 4: different proposal, SAME business key + CHANGED facts ---
+business_key reused, payload changed -> DUPLICATE_CONFLICT ledger_written=False
+ledger rows now: 6 (the original row is untouched; a human must resolve the conflict)
+
+--- CASE 5: different proposal, IDENTICAL business facts -> noop ---
+identical business record under new proposal id -> status=duplicate_noop ledger_written=False
+ledger rows now: 6 (baseline before this run: 5 - the script is re-runnable; executed proposals are immutable)
+
+--- CASE 6: executed proposal is immutable ---
+register_proposal after execution -> PROPOSAL_EXECUTED_IMMUTABLE: proposal 'prop-day08-ev-run1-100921558228' is executed; an executed action version can never be changed in place
+
+==============================================================================
+CASE 7: simulated failure AFTER ledger INSERT, before proposal UPDATE
+temporary test database only (workbook requirement)
+==============================================================================
+before: ledger rows=0 proposal status=pending_review
+exception raised: simulated failure after ledger insert, before proposal status update (test-only rollback probe)
+after rollback : ledger rows=0 proposal status=pending_review
+ASSERT ledger row rolled back: True
+ASSERT proposal status rolled back: True
+same approved request retried after rollback -> executed; rows=1
+
+--- final task-database ledger contents ---
+(1, 'prop-day08-ev-run1-093927638402', 'Ledger Fixture Co 093927638402', 'INV-LED-run1-093927638402', 'INR', '70.00', 'prop-day08-ev-run1-093927638402|1eb35de4a52336f7142e32c185619af674eba571748613d70c31addf90ff84fa')
+(2, 'prop-day08-ev-run1-093943320240', 'Ledger Fixture Co 093943320240', 'INV-LED-run1-093943320240', 'INR', '70.00', 'prop-day08-ev-run1-093943320240|1500aef4377ad91f6ca028b0933bf236070c17272d04e87af3c31141e8481cdb')
+(3, 'prop-day08-ev-run1-094004803422', 'Ledger Fixture Co 094004803422', 'INV-LED-run1-094004803422', 'INR', '70.00', 'prop-day08-ev-run1-094004803422|057d0b5250fa1c7b805911cdb0cf50d335cb19e3a3670dc853d7f96ec9c09258')
+(4, 'prop-day08-ev-run1-094029535881', 'Ledger Fixture Co 094029535881', 'INV-LED-run1-094029535881', 'INR', '70.00', 'prop-day08-ev-run1-094029535881|9371643dd8c97ad4313632aa9371c3d6c9f52a985690e5aadfc2bdf7635a78da')
+(5, 'prop-day08-ev-run1-100044397281', 'Ledger Fixture Co 100044397281', 'INV-LED-run1-100044397281', 'INR', '70.00', 'prop-day08-ev-run1-100044397281|bcc6b203c44e506e1e8e0ae598980a321d5e30431ac7dba23e4aafa910a81d19')
+(6, 'prop-day08-ev-run1-100921558228', 'Ledger Fixture Co 100921558228', 'INV-LED-run1-100921558228', 'INR', '70.00', 'prop-day08-ev-run1-100921558228|d584c8ad8d7c29131e22d22eec37260e46da4d3dc21087d20ccdcccb3845118a')
+
+total ledger rows in task database: 6 (baseline at script start: 5; this run added exactly 1)
+parameterization: every SQL statement above is a literal with ? placeholders (static check lives in tests.test_day08 test_sql_is_parameterized_values_never_inlined)

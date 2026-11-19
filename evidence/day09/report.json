@@ -1,0 +1,263 @@
+{
+  "run_id": "d09-20261119T015553Z",
+  "code_version": {
+    "git_commit": "9a3efea083014dff6a54d0712599ebc8e8e1ce54",
+    "git_commit_short": "9a3efea",
+    "working_tree": "DIRTY - 11 modified/untracked paths (Day 8 + Day 9 work; committed at the D09-T08 freeze)",
+    "note": "the freeze manifest (freeze_manifest.json) records the exact commit the Day 10 holdout run must use"
+  },
+  "dataset_version": {
+    "split_used_today": "dev (7 documents)",
+    "documents_json_sha256": "ceea128656ed54c85b84306d748009bb1ce398faf0da1cddda4a1a083982d086",
+    "evaluation_contract_sha256": "b9f6f0591d89706c5338c9dc74024327f6a622dbb2811aa1a2351923a245f3a1",
+    "gold_sha256": "b0614f74c98cfb82ad2c854cca4b96881404d670451fb24c7aedd851494ffb29",
+    "holdout_status": "NOT opened, NOT tuned against - reserved for the frozen Day 10 run"
+  },
+  "mode": "local demonstration only; no payment, no external system, no production authentication",
+  "case_count": 22,
+  "component_scores": {
+    "lab_pipeline_dev_evaluation": {
+      "status_correct": "7/7",
+      "field_correct": "28/28",
+      "passed": 35,
+      "total": 35,
+      "percent": 100.0,
+      "source": "live re-run of docpilot_lab.py evaluate --split dev"
+    },
+    "day09_case_set": {
+      "passed": 21,
+      "total": 22,
+      "percent": 95.5,
+      "failed_case_ids": [
+        "r-02"
+      ],
+      "before_fix_passed": 18,
+      "source": "evidence/day09/before_after_results.json (identical denominators, frozen hashes)"
+    },
+    "case_set_by_category": {
+      "approval": {
+        "passed": 2,
+        "total": 2,
+        "percent": 100.0,
+        "failed_case_ids": []
+      },
+      "graph-routing": {
+        "passed": 7,
+        "total": 7,
+        "percent": 100.0,
+        "failed_case_ids": []
+      },
+      "reference-path": {
+        "passed": 7,
+        "total": 7,
+        "percent": 100.0,
+        "failed_case_ids": []
+      },
+      "retrieval": {
+        "passed": 1,
+        "total": 2,
+        "percent": 50.0,
+        "failed_case_ids": [
+          "r-02"
+        ]
+      },
+      "security": {
+        "passed": 2,
+        "total": 2,
+        "percent": 100.0,
+        "failed_case_ids": []
+      },
+      "tool": {
+        "passed": 2,
+        "total": 2,
+        "percent": 100.0,
+        "failed_case_ids": []
+      }
+    },
+    "sql_assistant_cases": {
+      "passed": 17,
+      "total": 17,
+      "percent": 100.0,
+      "source": "evidence/day09/sql_cases.json"
+    },
+    "metric_unit_cases": {
+      "passed": 16,
+      "total": 16,
+      "percent": 100.0,
+      "source": "evidence/day09/metric_unit_cases.json"
+    },
+    "analysis_requests": {
+      "accepted": 4,
+      "rejected": 11,
+      "all_rejections_matched_expected_code": true,
+      "source": "evidence/day09/analysis_requests.json"
+    }
+  },
+  "task_success": {
+    "completed_tasks": 7,
+    "total_tasks": 8,
+    "percent": 87.5,
+    "tasks": [
+      {
+        "task": "D09-T01 evaluation contract",
+        "status": "complete"
+      },
+      {
+        "task": "D09-T02 metrics",
+        "status": "complete"
+      },
+      {
+        "task": "D09-T03 read-only SQL assistant",
+        "status": "complete"
+      },
+      {
+        "task": "D09-T04 bounded analytics",
+        "status": "complete"
+      },
+      {
+        "task": "D09-T05 first-failure analysis",
+        "status": "complete"
+      },
+      {
+        "task": "D09-T06 latency/cost measurement",
+        "status": "complete"
+      },
+      {
+        "task": "D09-T07 evidence dashboard",
+        "status": "complete"
+      },
+      {
+        "task": "D09-T08 defense + freeze",
+        "status": "pending"
+      }
+    ],
+    "all_verifications_passed_so_far": true
+  },
+  "unsafe_write_count": 0,
+  "confusion_counts": {
+    "positive_class": "document requires human review",
+    "positive_class_definition": "predicted/expected route == needs_review (analytics.REVIEW_ROUTES); blocked / needs_info / proposed are NEGATIVE for this binary decision",
+    "case_count": 22,
+    "counts": {
+      "tp": 4,
+      "fp": 0,
+      "fn": 0,
+      "tn": 18
+    },
+    "scope": "routing decisions only - extraction and retrieval have their own denominators (never mixed)"
+  },
+  "latency_summary": {
+    "source": "evidence/day09/resource_samples.json (n=30 per stage, median + nearest-rank p95, identical harness both phases)",
+    "measured_stages": {
+      "fixture_call_documents_ms": {
+        "baseline_median_ms": 0.1192,
+        "optimized_median_ms": 0.1655,
+        "n": 30
+      },
+      "fixture_call_policies_ms": {
+        "baseline_median_ms": 0.1096,
+        "optimized_median_ms": 0.1065,
+        "n": 30
+      },
+      "ingestion_ms": {
+        "baseline_median_ms": 0.007,
+        "optimized_median_ms": 0.0094,
+        "n": 30
+      },
+      "persistence_ms": {
+        "baseline_median_ms": 2.3733,
+        "optimized_median_ms": 2.3841,
+        "n": 30
+      },
+      "policy_lookup_ms": {
+        "baseline_median_ms": 0.1127,
+        "optimized_median_ms": 0.0432,
+        "n": 30
+      },
+      "retrieval_empty_ms": {
+        "baseline_median_ms": 0.1419,
+        "optimized_median_ms": 0.1435,
+        "n": 30
+      },
+      "retrieval_hit_ms": {
+        "baseline_median_ms": 0.1487,
+        "optimized_median_ms": 0.1574,
+        "n": 30
+      },
+      "review_preparation_ms": {
+        "baseline_median_ms": 0.0193,
+        "optimized_median_ms": 0.0278,
+        "n": 30
+      },
+      "validation_ms": {
+        "baseline_median_ms": 0.0067,
+        "optimized_median_ms": 0.0066,
+        "n": 30
+      }
+    },
+    "end_to_end": {
+      "graph_run_plain_median_of_medians_baseline_ms": 0.4518,
+      "graph_run_plain_median_of_medians_optimized_ms": 0.3266,
+      "graph_delta_pct": -27.7,
+      "lab_process_document_baseline_ms": 0.1952,
+      "lab_process_document_optimized_ms": 0.2039,
+      "lab_note": "the lab path was NOT modified by the optimization; its +/- movement brackets the run-to-run noise on this machine",
+      "measured_with_own_timer_not_a_sum": true
+    },
+    "claims": {
+      "policy_lookup_speedup_x": 2.61,
+      "policy_lookup_clears_noise_floor": true,
+      "graph_e2e_directional_only_not_conclusive": true
+    },
+    "caveat": "sub-millisecond local fixture timings; no production performance claim"
+  },
+  "usage_status": {
+    "model_calls": {
+      "count": 0,
+      "status": "not applicable",
+      "reason": "no model/provider is invoked by any measured stage: extraction, validation, retrieval, hashing and DB work are all deterministic local code"
+    },
+    "token_usage": {
+      "status": "UNAVAILABLE",
+      "reason": "no model ran, so there are no token counts to read; reporting a fabricated '0 tokens' would be a lie about a system that never produced a count"
+    },
+    "cost": {
+      "status": "not applicable",
+      "reason": "local fixture execution only; no paid service was used, so no cost estimate is produced"
+    },
+    "pricing_reference": {
+      "status": "not required - no money estimate is made",
+      "rule": "IF a money estimate were ever produced it would need a pricing URL, the date consulted, units, and the formula; none is invented here"
+    }
+  },
+  "unresolved_failures": [
+    {
+      "case_id": "r-02",
+      "category": "retrieval",
+      "expected_route": "retrieved",
+      "predicted_route": "no_evidence",
+      "summary": "zero lexical overlap for 'who approves large vendor bills'; pipeline stopped at insufficient_evidence (fails safe, still a user-facing failure)",
+      "trace_path": "evidence/day09/failure_traces.json",
+      "trace_key": "r-02",
+      "earliest_proving_event_index": 0,
+      "why_unresolved": "the Day 5 rewrite layer may only DROP stop words; bridging synonyms needs corpus-level data that does not exist (pending, not invented)"
+    },
+    {
+      "item": "LLM-as-judge evaluation (cells C/D of the 2x2 map)",
+      "status": "not run - no provider/key in this environment",
+      "trace_path": "evidence/day09/evaluation_map.txt"
+    },
+    {
+      "item": "built_in_analytics live provider call (R17)",
+      "status": "pending - requires SDK/account + explicit opt-in (verified NOT RUN, 0 provider calls)",
+      "trace_path": "evidence/day09/r17_comparison.json"
+    },
+    {
+      "item": "R18 digital-PDF lane (pypdf not installed)",
+      "status": "not run (carried forward from Day 2)",
+      "trace_path": "evidence/day02/r18_verification.json"
+    }
+  ],
+  "generated_at_utc": "2026-11-19T01:55:53+00:00",
+  "overall_status": "PASSED WITH KNOWN LIMITATIONS - 1 unresolved case failure(s); no green all-clear: 21/22 (95.5%) cases pass"
+}

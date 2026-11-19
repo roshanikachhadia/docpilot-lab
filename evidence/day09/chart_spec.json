@@ -1,0 +1,38 @@
+{
+  "task": "D09-T04",
+  "mode": "local demonstration only; no payment, no external system, no production authentication",
+  "generated_at_utc": "2026-11-18T10:45:02+00:00",
+  "title": "Ledger records by supplier (fictional, read-only copy)",
+  "chart_type": "bar",
+  "x_labels": [
+    "Ledger Fixture Co 093927638402",
+    "Ledger Fixture Co 093943320240",
+    "Ledger Fixture Co 094004803422",
+    "Ledger Fixture Co 094029535881",
+    "Ledger Fixture Co 100044397281",
+    "Ledger Fixture Co 100921558228"
+  ],
+  "y_values": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+  ],
+  "unit": "records (count of ledger rows)",
+  "source_row_count": 6,
+  "source": "copy of data/docpilot_demo.sqlite, table=ledger, read-only (mode=ro)",
+  "deterministic": true,
+  "rendering": {
+    "status": "not_run",
+    "why": "matplotlib is not installed in this environment; a chart SPECIFICATION is the deliverable (title/labels/values/unit/source rows are all machine-checkable)",
+    "existing_reviewed_chart": "evidence/day06/chart_review.html (D06-T06, reused as the rendering example - already reviewed on Day 6)",
+    "scale_note_from_day06": "Day 6 used 10px per unit with a broken-bar escape hatch; the same spec fields feed that renderer"
+  },
+  "currencies_kept_separate": {
+    "INR": {
+      "INR": "420.00"
+    }
+  }
+}

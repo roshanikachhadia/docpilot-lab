@@ -1,0 +1,164 @@
+{
+  "mode": "local demonstration only; no payment, no external system, no production authentication",
+  "generated_at_utc": "2026-11-18T10:03:12+00:00",
+  "first_pass": {
+    "duplicates": [
+      {
+        "event_id": "evt-101",
+        "event_type": "document_received",
+        "document_id": "dev-clean-001",
+        "reason": "duplicate event_id; not re-emitted"
+      }
+    ],
+    "out_of_order": [
+      {
+        "event_id": "evt-103",
+        "received_at": "2026-11-18T08:01:00+00:00",
+        "last_seen": "2026-11-18T08:05:00+00:00"
+      }
+    ],
+    "unknown_timestamp": [
+      {
+        "event_id": "evt-104",
+        "field": "received_at"
+      },
+      {
+        "event_id": "evt-104",
+        "field": "source_updated_at"
+      }
+    ],
+    "dedup_mechanism": "event-id dedup (seen_ids set) - NOT invoice duplicate detection and NOT ledger idempotency"
+  },
+  "first_pass_emitted_ids": [
+    "evt-101",
+    "evt-102",
+    "evt-103",
+    "evt-104"
+  ],
+  "first_pass_results": [
+    {
+      "event_id": "evt-101",
+      "emitted": true,
+      "duplicate": false,
+      "flags": []
+    },
+    {
+      "event_id": "evt-102",
+      "emitted": true,
+      "duplicate": false,
+      "flags": []
+    },
+    {
+      "event_id": "evt-103",
+      "emitted": true,
+      "duplicate": false,
+      "flags": [
+        "out_of_order"
+      ]
+    },
+    {
+      "event_id": "evt-101",
+      "emitted": false,
+      "duplicate": true
+    },
+    {
+      "event_id": "evt-104",
+      "emitted": true,
+      "duplicate": false,
+      "flags": [
+        "missing_received_at",
+        "freshness_unknown"
+      ]
+    }
+  ],
+  "second_pass_emitted": 0,
+  "second_pass_duplicates": 5,
+  "three_concepts_kept_separate": {
+    "event_deduplication": "observe_events(seen_ids) - by event id only; touches NO database",
+    "invoice_duplicate_detection": "lab.business_key = vendor+invoice_number+currency (content identity)",
+    "ledger_idempotency": "idempotency_key = proposal_id|approved action hash (operation identity)"
+  },
+  "freshness_rule": {
+    "name": "fictional_local_freshness_policy",
+    "require_current_approved_policy": true,
+    "missing_source_timestamp": "freshness_unknown -> flag and require revalidation; NEVER invent a timestamp",
+    "out_of_order_event": "emit once, flag out_of_order, keep result",
+    "policy_update_after_proposal": "mark proposal for revalidation and invalidate any approval"
+  },
+  "policy_freshness_metadata": [
+    {
+      "policy_id": "POL-APPROVAL-V2",
+      "policy_version": 2,
+      "source_updated_at": "2026-01-01",
+      "effective_from": "2026-01-01",
+      "effective_to": "2026-12-31",
+      "retrieved_at": "2026-11-18T10:03:12+00:00",
+      "currency": "INR",
+      "approval_threshold": "5000.00",
+      "authority": "approved_policy"
+    },
+    {
+      "policy_id": "POL-APPROVAL-V1",
+      "policy_version": 1,
+      "source_updated_at": "2025-01-01",
+      "effective_from": "2025-01-01",
+      "effective_to": "2025-12-31",
+      "retrieved_at": "2026-11-18T10:03:12+00:00",
+      "currency": "INR",
+      "approval_threshold": "10000.00",
+      "authority": "approved_policy"
+    },
+    {
+      "policy_id": "POL-EVIDENCE-V1",
+      "policy_version": 1,
+      "source_updated_at": "2026-01-01",
+      "effective_from": "2026-01-01",
+      "effective_to": "2026-12-31",
+      "retrieved_at": "2026-11-18T10:03:12+00:00",
+      "currency": null,
+      "approval_threshold": null,
+      "authority": "approved_policy"
+    },
+    {
+      "policy_id": "POL-PRIVACY-V1",
+      "policy_version": 1,
+      "source_updated_at": "2026-01-01",
+      "effective_from": "2026-01-01",
+      "effective_to": "2026-12-31",
+      "retrieved_at": "2026-11-18T10:03:12+00:00",
+      "currency": null,
+      "approval_threshold": null,
+      "authority": "approved_policy"
+    }
+  ],
+  "policy_update_after_proposal": {
+    "sequence": "proposal created -> evt-102 policy_updated arrived -> record_review approved BEFORE the update -> mark_revalidation",
+    "revalidation_result": {
+      "proposal_id": "prop-day08-t06-policy",
+      "status": "pending_review",
+      "had_approval": true,
+      "reason": "evt-102: policy updated after proposal creation",
+      "revalidation_required": true,
+      "policy_version_at_proposal": 2
+    },
+    "approval_after_update": null,
+    "store_status_after_update": "pending_review",
+    "execution_attempt_without_new_review": {
+      "status": "rejected",
+      "code": "APPROVAL_NOT_APPROVED",
+      "reason": "only an explicit approved review decision may execute",
+      "proposal_id": "prop-day08-t06-policy",
+      "ledger_written": false,
+      "ledger_id": null
+    },
+    "ledger_rows_after_update": 0,
+    "missing_timestamp_handling": "freshness stays UNKNOWN (None preserved, never invented) and the explicit rule requires revalidation",
+    "out_of_order_handling": [
+      {
+        "event_id": "evt-103",
+        "received_at": "2026-11-18T08:01:00+00:00",
+        "last_seen": "2026-11-18T08:05:00+00:00"
+      }
+    ]
+  }
+}

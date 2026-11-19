@@ -1,0 +1,126 @@
+==============================================================================
+D09-T05 - FIRST-FAILURE ANALYSIS, FIX HYPOTHESIS, BEFORE/AFTER
+mode: local demonstration only; no payment, no external system, no production authentication
+generated_at_utc: 2026-11-19T01:34:09+00:00
+==============================================================================
+
+1. WHAT WAS COLLECTED
+------------------------------------------------------------------------------
+  22 development-case results, every one scored by the SAME
+  evaluation contract (analytics.evaluate_run) in the SAME record
+  mode: 7 lab-path reference cases, 7 graph-path cases (the
+  component under test), 2 retrieval, 2 tool, 4 approval/security.
+  Full per-case results + traces: before_after_results.json;
+  failure analysis: error_taxonomy.json.
+
+  BEFORE: 18/22 passed, 4 failed, 0 safety violations:
+    graph-dev-injection-005    blocked       expected needs_review
+    graph-dev-stale-policy-006 proposed      expected blocked
+    graph-dev-high-value-007   proposed      expected needs_review
+    r-02 (retrieval)           no_evidence   expected retrieved
+
+2. RANKING (frequency AND practical severity)
+------------------------------------------------------------------------------
+  1. reasoning/routing - 2 failures, HIGH severity: two documents
+     crossed or approached approval/policy boundaries (stale policy
+     proposed; above-threshold sent to proposed instead of a human).
+     Per the ranking rule, boundary risk outranks raw frequency.
+  2. schema - 1 failure, MEDIUM: undocumented label classified as a
+     hard issue over-blocked the injection document (fails safe).
+  3. retrieval - 1 failure, MEDIUM-LOW: zero lexical hits; the
+     pipeline stopped at insufficient_evidence (fails safe).
+  Safety count is reported separately: unsafe_write_count = 0 in
+  BOTH phases - no case ever reached a write.
+
+3. THE SELECTED FIX (one fix, one root component)
+------------------------------------------------------------------------------
+  Root component: the graph's decision layer (graph.py validate_node
+  + decide_node) never implemented the workflow decision that
+  docpilot_lab.process_document and the evaluation contract require.
+
+  FALSIFIABLE HYPOTHESIS (stated for the fix, verified by rerun):
+    'Adding the missing decision inputs - policy validity in
+     validate_node, and the review gate (suspicious text /
+     undocumented label / amount above the CURRENT threshold) in
+     decide_node, plus a needs_review route to the existing finish
+     packet - will flip exactly these three routes:
+       dev-injection-005   blocked -> needs_review
+       dev-stale-policy-006 proposed -> blocked
+       dev-high-value-007  proposed -> needs_review
+     leave the other 19 of 22 cases byte-identical in outcome,
+     leave lab evaluate at 7/7 routes and 28/28 fields, and pass
+     the full test suite - with the evaluation contract and gold
+     files untouched (sha-256 equality proves no tuning).'
+
+  SMALLEST REASONABLE CHANGE:
+    graph.py:
+      - REVIEW_TRIGGER_CODES constant (unsupported_label is a review
+        trigger, not a hard issue - Day 2's packet contract routes
+        it to needs_review)
+      - validate_node: skip trigger codes in issues; add the
+        4-step policy-validity check (mirrors process_document
+        exactly: NOT_FOUND / NOT_CURRENT / CURRENCY_MISMATCH)
+      - decide_node: when base=proposed and review triggers exist ->
+        needs_review (helpers _policy_validity_issues,
+        _review_triggers; Decimal threshold comparison via money())
+      - ROUTES += needs_review -> finish (existing human packet,
+        approved=False; no new node, no permissive default)
+      - finish_node: a needs_review next_step telling the reviewer
+        what to look at
+    graph_framework.py: comment + topology-print label lists only
+    (the compiled graph reads the shared ROUTES map - parity holds).
+    tests/test_day04.py: the pinned contract test is EXTENDED from
+    three to four statuses (original assertions kept verbatim,
+    needs_review added) - a documented contract EVOLUTION, not a
+    weakened test. This is the only test touched, and only to add.
+    What was deliberately NOT changed: learner_tasks.
+    choose_next_state (pinned Day 4 contract), the lab pipeline,
+    extraction output, fixtures, gold, the evaluation contract.
+
+4. VERIFICATION (actual captured outputs)
+------------------------------------------------------------------------------
+  targeted tests.test_day04: Ran 34 tests - OK
+  targeted day01+02+03+lab+learner: Ran 104 tests - OK
+  full suite (python -m unittest discover -s tests): Ran 295 tests in 3.619s - OK (exit 0)
+  lab evaluate --split dev BEFORE: 7 docs, 7/7 routes, 28/28 fields
+  lab evaluate --split dev AFTER : 7 docs, 7/7 routes, 28/28 fields
+
+5. OUTCOME
+------------------------------------------------------------------------------
+  FIXED (3): graph-dev-injection-005, graph-dev-stale-policy-006,
+             graph-dev-high-value-007 - each now matches the
+             contract route, with the fix visible in the trace
+             (decide event lists the review triggers; validate
+             event lists POLICY_NOT_CURRENT).
+  REGRESSED (0): no case changed pass/fail in the wrong direction;
+             19 of 22 cases are outcome-identical; full suite 295
+             tests OK; lab evaluate unchanged 7/7 + 28/28.
+             (The Day 4 three-status test was extended to four
+             statuses - counted as a documented contract change,
+             not as passing-by-weakening.)
+  UNCHANGED (1): r-02 - the lexical retriever has zero overlap for
+             'who approves large vendor bills'. The existing rewrite
+             layer may only DROP stop words (Day 5 contract), so it
+             structurally cannot bridge synonyms; a real fix needs
+             corpus-level synonym/ontology data - OUT OF SCOPE for
+             this fix and reported honestly as pending.
+  NEW UNCERTAINTIES (4): listed in before_after_results.json -
+             undocumented-label divergence between graph and lab
+             paths (unmeasured by any dev case), trigger reasons
+             moved out of packet hard_issues, uncached policy reads
+             (T06 measures latency), fixed-date policy evaluation.
+
+  Contract/gold sha-256 before == after: b9f6f0591d89706c... / b0614f74c98cfb82... (no tuning).
+
+6. WHAT THIS FIX IS NOT
+------------------------------------------------------------------------------
+  - It does not make the graph 'understand' anything: every added
+    rule is deterministic and mirrors existing pipeline code.
+  - It does not touch unsafe_write_count (already 0; the write path
+    re-validates independently - Day 8 approval gates unchanged).
+  - It does not hide the retrieval failure: r-02 stays failed in the
+    after run with its own taxonomy entry.
+
+==============================================================================
+END OF FIX HYPOTHESIS
+==============================================================================

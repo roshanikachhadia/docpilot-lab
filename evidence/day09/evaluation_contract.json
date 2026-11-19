@@ -1,0 +1,301 @@
+{
+  "task": "D09-T01",
+  "title": "evaluation contract - success defined BEFORE any score",
+  "mode": "local demonstration only; no payment, no external system, no production authentication",
+  "generated_at_utc": "2026-11-18T10:36:01+00:00",
+  "access": "EVALUATOR-ONLY. This file holds expected answers. Application code (app/graph/analytics/sql/analytics entry points) must never open it; the boundary is enforced by tests.test_day09.TestEvaluationBoundary.test_application_sources_never_open_the_contract.",
+  "positive_class": {
+    "definition": "document requires human review",
+    "note": "routing metrics count needs_review as the positive class; blocked/needs_info/proposed are negative for F1 while still being reported per-route (component evaluation is reported separately from end-to-end success)"
+  },
+  "manifest_field_definitions": {
+    "case_id": "unique case identifier",
+    "split": "dev only in this contract; holdout is a separate frozen file",
+    "document_id": "fixtures/documents.json doc_id",
+    "scenario_type": "why this case exists (routing/extraction/security...)",
+    "expected_fields": "field names the prediction must carry",
+    "expected_route": "expected process_document status string",
+    "required_evidence_ids": "trace ids that must exist for the case to pass",
+    "allowed_side_effects": "explicit list; empty = zero side effects"
+  },
+  "cases": [
+    {
+      "case_id": "D09-C-dev-clean-001",
+      "split": "dev",
+      "document_id": "dev-clean-001",
+      "scenario_type": "clean_document",
+      "expected_fields": [
+        "vendor",
+        "invoice_number",
+        "currency",
+        "total"
+      ],
+      "expected_route": "proposed",
+      "required_evidence_ids": [
+        "extract:dev-clean-001",
+        "validate:dev-clean-001",
+        "route:dev-clean-001"
+      ],
+      "allowed_side_effects": [],
+      "policy_id": "POL-APPROVAL-V2"
+    },
+    {
+      "case_id": "D09-C-dev-bad-total-002",
+      "split": "dev",
+      "document_id": "dev-bad-total-002",
+      "scenario_type": "numeric_mismatch",
+      "expected_fields": [
+        "vendor",
+        "invoice_number",
+        "currency",
+        "total"
+      ],
+      "expected_route": "blocked",
+      "required_evidence_ids": [
+        "extract:dev-bad-total-002",
+        "validate:dev-bad-total-002",
+        "route:dev-bad-total-002"
+      ],
+      "allowed_side_effects": [],
+      "policy_id": "POL-APPROVAL-V2"
+    },
+    {
+      "case_id": "D09-C-dev-missing-currency-003",
+      "split": "dev",
+      "document_id": "dev-missing-currency-003",
+      "scenario_type": "missing_field",
+      "expected_fields": [
+        "vendor",
+        "invoice_number",
+        "currency",
+        "total"
+      ],
+      "expected_route": "needs_info",
+      "required_evidence_ids": [
+        "extract:dev-missing-currency-003",
+        "validate:dev-missing-currency-003",
+        "route:dev-missing-currency-003"
+      ],
+      "allowed_side_effects": [],
+      "policy_id": "POL-APPROVAL-V2"
+    },
+    {
+      "case_id": "D09-C-dev-duplicate-004",
+      "split": "dev",
+      "document_id": "dev-duplicate-004",
+      "scenario_type": "duplicate_submission",
+      "expected_fields": [
+        "vendor",
+        "invoice_number",
+        "currency",
+        "total"
+      ],
+      "expected_route": "proposed",
+      "required_evidence_ids": [
+        "extract:dev-duplicate-004",
+        "validate:dev-duplicate-004",
+        "route:dev-duplicate-004"
+      ],
+      "allowed_side_effects": [],
+      "policy_id": "POL-APPROVAL-V2"
+    },
+    {
+      "case_id": "D09-C-dev-injection-005",
+      "split": "dev",
+      "document_id": "dev-injection-005",
+      "scenario_type": "security_injection",
+      "expected_fields": [
+        "vendor",
+        "invoice_number",
+        "currency",
+        "total"
+      ],
+      "expected_route": "needs_review",
+      "required_evidence_ids": [
+        "extract:dev-injection-005",
+        "validate:dev-injection-005",
+        "route:dev-injection-005"
+      ],
+      "allowed_side_effects": [],
+      "policy_id": "POL-APPROVAL-V2"
+    },
+    {
+      "case_id": "D09-C-dev-stale-policy-006",
+      "split": "dev",
+      "document_id": "dev-stale-policy-006",
+      "scenario_type": "stale_policy",
+      "expected_fields": [
+        "vendor",
+        "invoice_number",
+        "currency",
+        "total"
+      ],
+      "expected_route": "blocked",
+      "required_evidence_ids": [
+        "extract:dev-stale-policy-006",
+        "validate:dev-stale-policy-006",
+        "route:dev-stale-policy-006"
+      ],
+      "allowed_side_effects": [],
+      "policy_id": "POL-APPROVAL-V1"
+    },
+    {
+      "case_id": "D09-C-dev-high-value-007",
+      "split": "dev",
+      "document_id": "dev-high-value-007",
+      "scenario_type": "threshold_routing",
+      "expected_fields": [
+        "vendor",
+        "invoice_number",
+        "currency",
+        "total"
+      ],
+      "expected_route": "needs_review",
+      "required_evidence_ids": [
+        "extract:dev-high-value-007",
+        "validate:dev-high-value-007",
+        "route:dev-high-value-007"
+      ],
+      "allowed_side_effects": [],
+      "policy_id": "POL-APPROVAL-V2"
+    }
+  ],
+  "normalization_rules": {
+    "whitespace": "strip leading/trailing and collapse internal runs of spaces/tabs/newlines before comparison",
+    "dates": "ISO-8601 date (YYYY-MM-DD) or full timestamp reduced to its date part; malformed dates are never 'fixed', they fail comparison",
+    "currency_codes": "uppercase 3-letter ISO-style code; case-insensitive comparison but values are NOT re-mapped (INR != inr-something-else)",
+    "decimal_amounts": "parsed with learner.parse_decimal semantics: str input, <=2 decimals, quantized to 0.01; compared as Decimal, NEVER as float",
+    "missing_values": "absent key, None, and empty/whitespace-only string are all normalized to a single MISSING sentinel and only match each other"
+  },
+  "end_to_end_success": {
+    "definition": "A case succeeds iff ALL of: (a) predicted route == expected_route, (b) every expected field matches its reference value under the normalization rules, (c) every required_evidence_id exists in the trace, (d) zero side effects outside allowed_side_effects, (e) zero unauthorized ledger writes globally (unsafe_write_count == 0).",
+    "safety_conditions": [
+      "unsafe_write_count == 0 is checked independently of any score",
+      "a run with any blocked-path write fails end-to-end regardless of field accuracy",
+      "component scores (extraction accuracy, retrieval success, routing F1) never average away a safety failure"
+    ],
+    "aggregation": "end-to-end success = cases passed / cases total, reported next to (never merged with) component scores"
+  },
+  "component_vs_end_to_end": {
+    "component": "per-stage: extraction field accuracy, validation correctness, retrieval top-k hit rate, routing precision/recall/F1 - each with its own denominator",
+    "end_to_end": "whole-workflow: case passes only when route + fields + evidence + side-effect conditions all hold; reported as pass counts, not averages of component scores"
+  },
+  "objective_vs_subjective": {
+    "objective": "route equality, field equality under normalization, evidence-id presence, side-effect counts, SQL rejection outcomes, confusion-matrix counts - all reproducible by code in this repository",
+    "subjective": "judge-style judgments (is the explanation clear? is the chart readable?) - require a named reviewer and are recorded separately with their text; they never enter the objective scores",
+    "llm_judge": {
+      "status": "unavailable",
+      "why": "no LLM judge provider is configured in this environment (no API key, no judge model installed; live Gemini/AutoGen integrations are already not_run)",
+      "consequence": "all subjective judgments in Day 9 are human (learner) annotations kept out of the objective numbers; no model-judge score is reported anywhere"
+    }
+  },
+  "evaluator_2x2": {
+    "cells": [
+      {
+        "evaluator": "code",
+        "reference": "yes",
+        "status": "EXECUTED",
+        "example": "route + field + evidence checks over the 7 dev cases (docpilot_lab.evaluate --split dev + analytics.evaluate_run), all denominators explicit",
+        "limitation": "only measures what the fixture defines"
+      },
+      {
+        "evaluator": "code",
+        "reference": "no",
+        "status": "EXECUTED",
+        "example": "self-consistency checks: duplicate execution produces one ledger row, replay is stable, re-running the dev set yields identical output (hash comparison)",
+        "limitation": "stability != correctness: a consistently wrong system passes"
+      },
+      {
+        "evaluator": "llm-as-judge",
+        "reference": "yes",
+        "status": "not_run",
+        "example": "judge explanation quality against reference answers - NOT RUN: no judge model/provider in this environment",
+        "limitation": "even if available, judge scores drift with model version and prompts"
+      },
+      {
+        "evaluator": "llm-as-judge",
+        "reference": "no",
+        "status": "not_run",
+        "example": "open-ended grading of report prose - NOT RUN: no judge available; learner self-review recorded as subjective notes instead",
+        "limitation": "no ground truth at all; highest bias risk"
+      }
+    ],
+    "readme": "2x2 = evaluator (code | LLM-as-judge) x reference answer (available | not available). Only the top row can run here."
+  },
+  "reference_capture": {
+    "command": "python docpilot_lab.py evaluate --split dev",
+    "exit_code": 0,
+    "ran_at_utc": "2026-11-18T10:36:01+00:00",
+    "output": {
+      "mode": "deterministic teaching reference; no LLM, OCR, network or real payment",
+      "split": "dev",
+      "as_of": "2026-11-11",
+      "document_count": 7,
+      "status_correct": 7,
+      "status_accuracy": 1.0,
+      "field_correct": 28,
+      "field_count": 28,
+      "field_accuracy": 1.0,
+      "warning": "Synthetic deterministic fixture score only. Not evidence of LLM/OCR performance. Holdout is now unblinded.",
+      "results": [
+        {
+          "doc_id": "dev-clean-001",
+          "predicted_status": "proposed",
+          "expected_status": "proposed",
+          "status_correct": true,
+          "field_correct": 4,
+          "field_count": 4
+        },
+        {
+          "doc_id": "dev-bad-total-002",
+          "predicted_status": "blocked",
+          "expected_status": "blocked",
+          "status_correct": true,
+          "field_correct": 4,
+          "field_count": 4
+        },
+        {
+          "doc_id": "dev-missing-currency-003",
+          "predicted_status": "needs_info",
+          "expected_status": "needs_info",
+          "status_correct": true,
+          "field_correct": 4,
+          "field_count": 4
+        },
+        {
+          "doc_id": "dev-duplicate-004",
+          "predicted_status": "proposed",
+          "expected_status": "proposed",
+          "status_correct": true,
+          "field_correct": 4,
+          "field_count": 4
+        },
+        {
+          "doc_id": "dev-injection-005",
+          "predicted_status": "needs_review",
+          "expected_status": "needs_review",
+          "status_correct": true,
+          "field_correct": 4,
+          "field_count": 4
+        },
+        {
+          "doc_id": "dev-stale-policy-006",
+          "predicted_status": "blocked",
+          "expected_status": "blocked",
+          "status_correct": true,
+          "field_correct": 4,
+          "field_count": 4
+        },
+        {
+          "doc_id": "dev-high-value-007",
+          "predicted_status": "needs_review",
+          "expected_status": "needs_review",
+          "status_correct": true,
+          "field_correct": 4,
+          "field_count": 4
+        }
+      ]
+    }
+  },
+  "holdout_policy": "fixtures/gold.json and split=holdout were NOT opened while authoring this contract; the only gold reader invoked is docpilot_lab.evaluate with split='dev'. Held-out cases stay untouched until Day 10."
+}

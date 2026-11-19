@@ -1,0 +1,82 @@
+D08-T03 - AUDIT REVIEW: what is logged, redacted, omitted
+generated_at_utc: 2026-11-18T10:00:08+00:00
+audit file: C:\docpilot-lab\evidence\day08\audit_sample.jsonl (12 events, JSONL, one valid JSON object per line)
+execution mode: local demonstration only; no payment, no external system, no production authentication
+
+1. WHAT IS LOGGED (contract: AUDIT_FIELDS)
+   - event_id
+   - run_id
+   - document_id
+   - event_type
+   - timestamp_utc
+   - actor
+   - input_reference
+   - output_reference
+   - decision_summary
+   - evidence_ids
+   - outcome
+
+   event types used in this sample, in order:
+    1. tool_requested             actor=extractor      outcome=ingested         summary=document ingested as data; embedded instructions are never f
+    2. tool_requested             actor=retriever      outcome=retrieved        summary=policy retrieved from the local fixture store
+    3. validation_passed          actor=validator      outcome=passed           summary=validation checks passed
+    4. proposal_created           actor=orchestrator   outcome=pending_review   summary=proposal created and held for human review; nothing written 
+    5. approval_recorded          actor=reviewer-demo  outcome=approved         summary=reviewer approved proposal prop-day08-audit-run
+    6. tool_requested             actor=executor       outcome=allowed          summary=all pre-execution gates passed; local ledger write requested
+    7. ledger_written             actor=executor       outcome=executed         summary=one local ledger row inserted and proposal marked executed i
+    8. approval_recorded          actor=reviewer-demo  outcome=approved         summary=reviewer approved proposal prop-audit-stopped
+    9. stopped_before_execution   actor=emergency_stop outcome=stopped_before_execution summary=emergency stop active; write not attempted
+   10. approval_recorded          actor=reviewer-demo  outcome=approved         summary=reviewer approved proposal prop-day08-audit-bad
+   11. validation_failed          actor=validator      outcome=rejected         summary=blocked because proposal validation did not pass
+   12. tool_requested             actor=worker sk-[REDACTED] outcome=redacted         summary=configured GEMINI_API_KEY=[REDACTED] then continued the run
+
+   full run reconstruction from these events:
+   ingest (tool_requested) -> retrieve (tool_requested) -> validate
+   (validation_passed/validation_failed) -> proposal_created ->
+   approval_recorded (human decision) -> tool_requested (write gate
+   passed) -> ledger_written | stopped_before_execution
+
+2. WHAT IS REDACTED AT THE LOGGING BOUNDARY
+   fictional probe strings planted in actor/input/output/summary:
+   - 'sk-fictional-key-000111' present in raw file: False
+   - 'fictional-value-xyz' present in raw file: False
+   - 'fictional.token.777' present in raw file: False
+   RESULT: no fictional secret survived; [REDACTED] markers appear instead.
+   rules: sk-* tokens, api_key/token/secret/password/authorization
+   key=value pairs, Bearer headers, GEMINI_API_KEY=..., plus any
+   value stored under a secret-looking KEY (recursive into dicts).
+   Test: tests.test_day08 test_redaction_removes_fictional_secret_
+   shaped_strings (fictional values only - never a real credential).
+
+3. WHAT IS OMITTED (deliberately)
+   - chain-of-thought / hidden reasoning traces
+   - API keys, tokens, auth headers, environment values
+   - raw private document text (only REFERENCES and concise facts)
+   - any tool that could read credentials (none exists in registry)
+   every event carries EXACTLY the 11 contract fields - no extras
+   (asserted by test_audit_events_carry_only_documented_fields).
+
+4. FAILED AUDIT WRITES ARE NOT SILENT
+   append_event raises AuditWriteError on validation or write failure;
+   execute_approved performs its pre-write audit event BEFORE the
+   transaction, so a failed audit write blocks the action entirely
+   (demo: test_failed_audit_write_blocks_the_action -> 0 rows, status
+   still pending_review).
+
+5. AUDIT <-> DATABASE RECONCILIATION for this sample
+   ledger_written proposal_id=prop-day08-audit-run ledger_id=1
+   ledger table rows: ['prop-day08-audit-run']
+   stopped run emitted stopped_before_execution: True
+   failed validation emitted validation_failed: True
+
+6. LIMITATIONS (workbook T03 step 6 - NOT production hardened)
+   - ordinary local files are not tamper-proof: anyone with write
+     access to the task directory can edit or delete this JSONL file.
+   - hash chaining may reveal some modifications but is not a
+     complete secure audit service; this prototype does not chain
+     yet - chaining would raise detection, never prevention.
+   - production access control and retention require separate
+     design; reviewer_id here is a demonstration label (see
+     review_contract.json).
+
+secret leakage check (3 fictional probes): CLEAN

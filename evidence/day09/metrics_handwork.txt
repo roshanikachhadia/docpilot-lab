@@ -1,0 +1,110 @@
+==============================================================================
+D09-T02 - PRECISION / RECALL / F1: HAND-WORK FIRST, THEN CODE
+mode: local demonstration only; no payment, no external system, no production authentication
+generated_at_utc: 2026-11-18T10:40:23+00:00
+positive class: document requires human review
+==============================================================================
+
+1. HAND CALCULATION (done before calling any function)
+------------------------------------------------------------------------------
+  Positive class = 'document requires human review'.
+  Confusion matrix (workbook example):
+
+      TP = 3    FP = 1
+      FN = 2    TN = 4
+
+      precision = TP / (TP + FP)      = 3 / 4      = 0.75
+      recall    = TP / (TP + FN)      = 3 / 5      = 0.60
+      F1        = 2*TP / (2*TP+FP+FN)= 6 / (6+1+2)= 6/9 = 2/3
+                                                ~= 0.666667
+
+  Why F1 is written with counts, not with P and R: the count form
+  never divides by a value the previous line already had to guard.
+  (2*0.75*0.60)/(0.75+0.60) gives the same 2/3 - shown as a check).
+
+2. ACTUAL CODE OUTPUT (learner.precision_recall_f1(3, 1, 2))
+------------------------------------------------------------------------------
+  {'precision': 0.75, 'recall': 0.6, 'f1': 0.6666666666666666}
+  hand and code agree: True
+
+3. TEN FICTIONAL LABELLED ROWS (positive = needs human review)
+------------------------------------------------------------------------------
+  D09-M-01  expected=needs_review  predicted=needs_review  -> TP
+  D09-M-02  expected=needs_review  predicted=needs_review  -> TP
+  D09-M-03  expected=needs_review  predicted=needs_review  -> TP
+  D09-M-04  expected=proposed      predicted=needs_review  -> FP
+  D09-M-05  expected=needs_review  predicted=proposed      -> FN
+  D09-M-06  expected=needs_review  predicted=proposed      -> FN
+  D09-M-07  expected=proposed      predicted=proposed      -> TN
+  D09-M-08  expected=blocked       predicted=blocked       -> TN
+  D09-M-09  expected=needs_info    predicted=needs_info    -> TN
+  D09-M-10  expected=proposed      predicted=proposed      -> TN
+
+  counted BY HAND from the list:  TP=3 FP=1 FN=2 TN=4
+  confusion_counts(rows) actual:  {'tp': 3, 'fp': 1, 'fn': 2, 'tn': 4}
+  match: True
+  review_metrics actual: precision=0.7500 recall=0.6000 f1=0.6667
+  match: True
+  positive class travels with the report: 'document requires human review'
+
+4. UNDEFINED CASES (zero denominator convention)
+------------------------------------------------------------------------------
+  Convention: 0.0 - never 1.0, never an exception.
+  Reporting 100% for 'nothing was predicted positive' would
+  fabricate a perfect score; an exception would hide the report.
+  0.0 prints, and the counts beside it show WHY it is undefined:
+    all-negative: precision=0.0 recall=0.0 f1=0.0
+      counts=tp=0, fp=0, fn=1, tn=1 reasons=1
+    empty dataset: precision=0.0 recall=0.0 f1=0.0 case_count=0
+      3 undefined reasons recorded: ['precision undefined: no predicted positives (TP+FP=0)', 'recall undefined: no actual positives (TP+FN=0)', 'f1 undefined: 2TP+FP+FN=0 (no cases at all)']
+
+5. OPERATIONAL DIFFERENCE: FP vs FN
+------------------------------------------------------------------------------
+  FP (route=needs_review but the document did not need it):
+    a human spends time reviewing something fine - cost is time.
+  FN (needed review but was routed on):
+    a problematic document may pass unnoticed - cost can be much
+    larger than the wasted minutes of an FP.
+  Therefore a threshold is NOT picked to maximize one aggregate:
+  F1 treats FP and FN symmetrically, which does not match the
+  asymmetric operational risk - the report keeps the raw counts so
+  the trade-off stays visible, and safety failures (writes) are
+  counted SEPARATELY, never averaged into this score.
+
+6. SCOPE DISCIPLINE
+------------------------------------------------------------------------------
+  These are ROUTING metrics only.
+  Field extraction accuracy (28/28 dev fields) and retrieval
+  success (top-k hit rate) have their own denominators and are
+  reported separately - a document routed correctly for the wrong
+  reason must still be caught by the evidence checks (D09-T05).
+
+7. UNIT CASES (full detail in metric_unit_cases.json)
+------------------------------------------------------------------------------
+  hand-worked TP=3 FP=1 FN=2 TN=4              expected={"precision": 0.75, "recall  actual={"precision": 0.75, "recall  PASS
+  all-negative predictions (TP=0 FP=0 FN=1 TN=1) expected={"precision": 0.0, "recall"  actual={"precision": 0.0, "recall"  PASS
+  empty dataset (no rows)                      expected={"precision": 0.0, "recall"  actual={"precision": 0.0, "recall"  PASS
+  FP-only (tp=0 fp=5 fn=0)                     expected={"precision": 0.0, "recall"  actual={"precision": 0.0, "recall"  PASS
+  negative tp                                  expected="ValueError"                 actual="ValueError: counts must be  PASS
+  negative fp                                  expected="ValueError"                 actual="ValueError: counts must be  PASS
+  negative fn                                  expected="ValueError"                 actual="ValueError: counts must be  PASS
+  float count                                  expected="ValueError"                 actual="ValueError: precision_reca  PASS
+  bool count (True)                            expected="ValueError"                 actual="ValueError: precision_reca  PASS
+  str count                                    expected="ValueError"                 actual="ValueError: precision_reca  PASS
+  confusion_counts row missing 'predicted'     expected="ValueError"                 actual="ValueError: row 0 needs bo  PASS
+  confusion_counts non-bool actual             expected="ValueError"                 actual="ValueError: row 0 needs bo  PASS
+  confusion_counts non-list input              expected="TypeError"                  actual="TypeError: confusion_count  PASS
+  ten fictional rows -> TP=3 FP=1 FN=2 TN=4    expected={"tp": 3, "fp": 1, "fn": 2,  actual={"tp": 3, "fp": 1, "fn": 2,  PASS
+  ten fictional rows -> same ratios as handwork expected={"precision": 0.75, "recall  actual={"precision": 0.75, "recall  PASS
+  parity with docpilot_lab.metrics(3,1,2)      expected={"precision": 0.75, "recall  actual={"precision": 0.75, "recall  PASS
+
+  16/16 unit cases pass (failed: none)
+
+8. REQUIRED COMMAND
+------------------------------------------------------------------------------
+  python -m unittest tests.test_learner.LearnerExercises.test_precision_recall_f1 -v   -> see tests section of the final
+  report (actual output captured there).
+
+==============================================================================
+SUMMARY: handwork and code agree = True; unit cases 16/16
+==============================================================================

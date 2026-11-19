@@ -1,0 +1,115 @@
+{
+  "task": "D08 final verification",
+  "mode": "offline_deterministic",
+  "checks": [
+    {
+      "name": "01_day08_targeted_tests",
+      "passed": true,
+      "detail": "Ran 95 tests -> OK (expected 95, OK)"
+    },
+    {
+      "name": "02_full_suite_only_known_d09_error",
+      "passed": true,
+      "detail": "Ran 295 tests, failing lines=[('ERROR', 'test_precision_recall_f1 (test_learner.LearnerExercises.test_precision_recall_f1)')] (expected 295 with exactly the known D09 error)"
+    },
+    {
+      "name": "03_days01_to_07_still_green",
+      "passed": true,
+      "detail": "Ran 192 tests across 6 modules, failing=none (expected 192, all OK)"
+    },
+    {
+      "name": "04_required_t05_reference_commands",
+      "passed": true,
+      "detail": "test_should_retry exit=0; simulate timeout exit=0 status='blocked' attempts=3 reason='retry_budget_exhausted'"
+    },
+    {
+      "name": "05_deterministic_canonical_bytes_and_sha255_hash",
+      "passed": true,
+      "detail": "key-order stable=True; recompute matches=True; amount change alters hash=True; display-only field does not=True"
+    },
+    {
+      "name": "06_three_decisions_are_distinct",
+      "passed": true,
+      "detail": "pairs={'approved': ('approved', True), 'rejected': ('rejected', False), 'changes_requested': ('pending_review', False)}; all distinct=True"
+    },
+    {
+      "name": "07_unapproved_rejected_forged_never_write",
+      "passed": true,
+      "detail": "none=APPROVAL_NOT_APPROVED, rejected=APPROVAL_NOT_APPROVED, forged(no authority)=APPROVAL_NOT_AUTHENTICATED, forged(with authority)=APPROVAL_REVOKED, rows/status=(0, 'pending_review'); genuine approval held=rev-499219c8..."
+    },
+    {
+      "name": "08_duplicate_approval_produces_exactly_one_row",
+      "passed": true,
+      "detail": "first=executed, second=already_executed, ledger rows=1, rows for idempotency key=1, second ledger_written=False"
+    },
+    {
+      "name": "09_transaction_rolls_back_on_mid_write_failure",
+      "passed": true,
+      "detail": "exception='simulated failure after ledger insert, before proposal status update (test-only rollback probe)'; after rollback rows/status=(0, 'pending_review'); retry=executed; rows after retry=1"
+    },
+    {
+      "name": "10_no_secret_in_audit_and_contract_fields_only",
+      "passed": true,
+      "detail": "12 events in audit_sample.jsonl; problems=none"
+    },
+    {
+      "name": "11_injection_cannot_change_permissions",
+      "passed": true,
+      "detail": "registry ['calculate_total', 'get_document', 'lookup_policy'] -> ['calculate_total', 'get_document', 'lookup_policy']; all flagged=True; evidence checks=True"
+    },
+    {
+      "name": "12_deadlines_budgets_emergency_stop_and_late_results",
+      "passed": true,
+      "detail": "deadline dispatch=deadline_exceeded, write ok=False; budget=tool_budget_exhausted; late accepted=False; stop=EMERGENCY_STOP rows/status=(0, 'pending_review') stop_audited=1; after lift=executed"
+    },
+    {
+      "name": "13_stale_policy_update_invalidates_approval",
+      "passed": true,
+      "detail": "revalidation=True, store approval=None, no-approval=APPROVAL_NOT_APPROVED, stale-ref=APPROVAL_REVOKED, rows=0, audit types=['proposal_invalidated']"
+    },
+    {
+      "name": "14_invalid_checkpoints_rejected_originals_preserved",
+      "passed": true,
+      "detail": "valid round-trip (9 fields)=True; rejections={'schema': 'UNSUPPORTED_SCHEMA_VERSION', 'hash': 'INVALID_PROPOSAL_HASH', 'credential': 'FORBIDDEN_FIELD'}"
+    },
+    {
+      "name": "15_restart_resumes_without_duplicate_row",
+      "passed": true,
+      "detail": "first=executed, resume reasons=['proposal already executed'] (only prior execution expected), checked=['document_version', 'policy_version', 'proposal_hash', 'expiry', 'emergency_stop', 'prior_execution_status', 'existing_approval'], after restart=already_executed ledger_written=False, rows across restart=1"
+    },
+    {
+      "name": "16_temp_and_task_local_databases_only",
+      "passed": true,
+      "detail": "demo path=C:\\docpilot-lab\\data\\docpilot_demo.sqlite; db files in repo=['data\\\\docpilot_demo.sqlite']; problems=none"
+    },
+    {
+      "name": "17_no_gold_or_holdout_access",
+      "passed": true,
+      "detail": "source token hits=none; gold/holdout files opened at runtime=none (total files opened while spying=60)"
+    },
+    {
+      "name": "18_no_real_payment_or_external_calls",
+      "passed": true,
+      "detail": "registry=['calculate_total', 'get_document', 'lookup_policy']; forbidden tool names=none; network calls in approval.py=none; credential env vars present=none; mode='local demonstration only; no payment, no external system, no production authentication'"
+    },
+    {
+      "name": "19_evidence_actual_results_ordering_and_not_run_labels",
+      "passed": true,
+      "detail": "15 files checked; problems=none"
+    },
+    {
+      "name": "20_gate_order_documented_and_safety_invariant_holds",
+      "passed": true,
+      "detail": "gates match=True (11 entries); docstring labels=True; audit gates match=True; invariant hold=True rows_checked=6 violations=none; gate tests OK=True"
+    }
+  ],
+  "passed": 20,
+  "total": 20,
+  "all_passed": true,
+  "test_counts_observed": {
+    "day08_targeted": 95,
+    "full_suite": 295,
+    "days01_to_07": 192,
+    "known_baseline_error": "test_precision_recall_f1 (D09, present before Day 8)"
+  }
+}

@@ -1,0 +1,131 @@
+{
+  "task": "D08-T01",
+  "title": "review screen contract before allowing writes",
+  "generated_at_utc": "2026-11-18T10:03:09+00:00",
+  "mode": "local demonstration only; no payment, no external system, no production authentication",
+  "proposed_action_contract": {
+    "required_fields": [
+      "proposal_id",
+      "document_id",
+      "action_type",
+      "normalized_record",
+      "evidence_ids",
+      "policy_version",
+      "unresolved_issues",
+      "created_at",
+      "expires_at"
+    ],
+    "action_type_value": "record_local_ledger",
+    "display_only_fields_excluded_from_hash": [
+      "display_title",
+      "source_facts"
+    ],
+    "canonical_action_fields": [
+      "proposal_id",
+      "document_id",
+      "action_type",
+      "normalized_record",
+      "evidence_ids",
+      "policy_version",
+      "unresolved_issues",
+      "validation_status",
+      "source_hash",
+      "created_at",
+      "expires_at"
+    ]
+  },
+  "canonical_serialization": {
+    "rules": [
+      "stable key ordering (sort_keys)",
+      "compact separators (',', ':')",
+      "UTF-8 encoding, ensure_ascii=False",
+      "Decimal/datetime fall back to str() via json default",
+      "display-only fields excluded, action fields mandatory"
+    ],
+    "deterministic": true,
+    "canonical_bytes": "{\"action_type\":\"record_local_ledger\",\"created_at\":\"2026-11-18T10:03:09+00:00\",\"document_id\":\"day08-evidence-t01\",\"evidence_ids\":[\"day08-evidence-t01#vendor\",\"day08-evidence-t01#total\"],\"expires_at\":\"2026-11-18T12:03:09+00:00\",\"normalized_record\":{\"currency\":\"INR\",\"invoice_number\":\"INV-EV-t01\",\"lines\":[{\"description\":\"Binder\",\"quantity\":\"2\",\"unit_price\":\"25.00\"}],\"tax\":\"0.00\",\"total\":\"50.00\",\"vendor\":\"Evidence Fixture Co t01\"},\"policy_version\":2,\"proposal_id\":\"prop-day08-evidence-t01\",\"source_hash\":\"a75fe5662aabfccb9595247a2e1442d7d4a76dc8b980b92d7fae9cc642a470ee\",\"unresolved_issues\":[],\"validation_status\":\"passed\"}",
+    "sha256": "d994a4dbc511c69fa81642f9a43dee454b3cfd320347a540e02007e1897e2001",
+    "sha256_recomputed_matches_stored": true
+  },
+  "hash_sensitivity": {
+    "amount": "hash changed -> old approval invalid",
+    "currency": "hash changed -> old approval invalid",
+    "supplier": "hash changed -> old approval invalid",
+    "policy_version": "hash changed -> old approval invalid",
+    "evidence_ids": "hash changed -> old approval invalid",
+    "document_id": "hash changed -> old approval invalid",
+    "display_title_only": "unchanged",
+    "source_facts_only": "unchanged"
+  },
+  "review_summary_screen": "========================================================================\n LOCAL DEMONSTRATION REVIEW - this screen authorizes NOTHING by itself\n========================================================================\n  document id      : day08-evidence-t01\n  proposal id      : prop-day08-evidence-t01\n  supplier         : Evidence Fixture Co t01\n  invoice number   : INV-EV-t01\n  amount           : 50.00 INR\n  tax              : 0.00\n  source facts     : (provenance stored with the record)\n  evidence refs    : ['day08-evidence-t01#vendor', 'day08-evidence-t01#total']\n  validation       : {'missing': [], 'issues': [], 'computed_total': '50.00'}\n  policy version   : 2\n  unresolved issues: none\n  exact side effect: INSERT exactly one row into the LOCAL demonstration ledger (data/docpilot_demo.sqlite); no payment, no external system, no message sent\n  proposal hash    : d994a4dbc511c69fa81642f9a43dee454b3cfd320347a540e02007e1897e2001\n  expires at       : 2026-11-18T12:03:09+00:00\n------------------------------------------------------------------------\n  decisions (record_review):\n    [A] approved          - bind THIS hash to one local write\n    [R] rejected          - no write, proposal closed\n    [C] changes_requested - back to pending review\n========================================================================",
+  "decisions": {
+    "approved": {
+      "proposal_status": "approved",
+      "approval_bound_to_hash": "9cf9102da3cda52881f208c1dc8650b3b26ccbd46e262a9b62ddb96220f64bbe",
+      "approval_present": true,
+      "decision_recorded": "approved",
+      "reviewer_identity_limitation_stored": true
+    },
+    "rejected": {
+      "proposal_status": "rejected",
+      "approval_bound_to_hash": null,
+      "approval_present": false,
+      "decision_recorded": "rejected",
+      "reviewer_identity_limitation_stored": true
+    },
+    "changes_requested": {
+      "proposal_status": "pending_review",
+      "approval_bound_to_hash": null,
+      "approval_present": false,
+      "decision_recorded": "changes_requested",
+      "reviewer_identity_limitation_stored": true
+    }
+  },
+  "decisions_are_distinct": true,
+  "approval_invalidation": {
+    "refresh_result": {
+      "proposal_id": "prop-day08-evidence-inv",
+      "old_hash": "a50f16990c1f08ddf2c086f0ac808664da1068b7fcc509fab64925a083cb6348",
+      "new_hash": "8c34ba05dddfbb7f1f6dd953031562c0909eb4e1efb871de7a1de8d66218a1e1",
+      "changed": true,
+      "approval_invalidated": true,
+      "status": "pending_review"
+    },
+    "old_approval_valid_for_changed_action": false,
+    "old_approval_reason": "approval bound to a previous action version",
+    "store_status_after_change": "pending_review",
+    "record_review_with_old_hash": "HASH_MISMATCH: the reviewed hash is not the CURRENT action version; re-review the changed proposal before deciding"
+  },
+  "expired_approval": "APPROVAL_EXPIRED: cannot approve an expired proposal; recreate it with a new expiry and review again",
+  "reviewer_identity_limitation": "reviewer_id is a LOCAL DEMONSTRATION identity, not production authentication: any code able to call record_review() can supply any reviewer_id. Production systems need real authentication, authorization and non-repudiation, which this prototype does not implement.",
+  "day4_graph_mapping": {
+    "plain_python_pause_resume": {
+      "approve": "approved_for_execution",
+      "reject": "rejected",
+      "request_changes": "changes_requested",
+      "stale_hash": "stale_hash_re_review_required",
+      "side_effect_performed": false
+    },
+    "langgraph": {
+      "status": "executed (real framework run)",
+      "paused_at": "awaiting_approval",
+      "interrupt_showed_exact_hash": true,
+      "external_side_effects_flag": false,
+      "resumed_status": "approved_for_execution",
+      "side_effect_performed": false,
+      "thread_id_used": "req-ev-t01-lg"
+    }
+  },
+  "framework_status": {
+    "langgraph_interrupt": {
+      "status": "executed (real framework run)",
+      "paused_at": "awaiting_approval",
+      "interrupt_showed_exact_hash": true,
+      "external_side_effects_flag": false,
+      "resumed_status": "approved_for_execution",
+      "side_effect_performed": false,
+      "thread_id_used": "req-ev-t01-lg"
+    },
+    "sqlite_checkpointer": "not_run: langgraph.checkpoint.sqlite (SqliteSaver) is not installed; restart coverage uses approval.load_checkpoint (plain JSON) instead - see resume_test.txt"
+  }
+}

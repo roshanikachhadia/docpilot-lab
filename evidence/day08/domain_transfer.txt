@@ -1,0 +1,38 @@
+D08-T06 - DOMAIN-TRANSFER NOTE: the observer pattern for
+document and policy event monitoring
+mode: local demonstration only; no payment, no external system, no production authentication
+generated_at_utc: 2026-11-18T10:03:12+00:00
+
+WHAT WAS TRANSFERRED
+The observer pattern - a stream of small timestamped events consumed by a
+single deduplicating handler - is used here to watch for NEW documents
+(document_received) and NEW policy versions (policy_updated) arriving
+while proposals are being reviewed.
+
+WHY IT FITS THIS DOMAIN
+  * Work is triggered by arrivals, not by polling business logic: a
+    policy update must reach every affected proposal, and a re-delivered
+    event must not repeat the work.
+  * The handler is stateless except for seen_ids, so restarting the
+    process loses nothing that matters (unlike the proposal itself, which
+    is checkpointed - see resume_test.txt).
+  * Three duplicate concepts stay separate and are demonstrated
+    independently: event deduplication (evt id), invoice duplicate
+    detection (business_key), ledger idempotency (proposal|hash). Mixing
+    them would let a re-sent EVENT look like a re-submitted PAYLOAD.
+
+WHAT WAS DELIBERATELY NOT TRANSFERRED
+  * No trading, no financial-market execution, no order routing: this
+    note claims NO financial expertise and the workbook forbids it.
+  * No live feed of any kind: the stream is a local fixture list
+    (5 events) with explicit timestamps.
+  * No real-time guarantees (no ordering guarantee beyond flagging
+    out_of_order events, no exactly-once delivery): duplicates are
+    expected and recorded, not treated as errors.
+
+SAFETY PROPERTY PROVEN BY THIS EVIDENCE
+A policy update arriving after proposal creation but before execution
+invalidates the approval and returns the proposal to pending_review; the
+write attempt afterwards is rejected (APPROVAL_NOT_APPROVED) with
+0 ledger row(s). Missing timestamps remain None and trigger the
+explicit freshness_unknown -> revalidation rule instead of a guessed date.

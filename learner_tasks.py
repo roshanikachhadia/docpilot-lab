@@ -243,5 +243,39 @@ def should_retry(attempts: int, max_attempts: int, retryable: bool) -> bool:
 def precision_recall_f1(tp: int, fp: int, fn: int) -> dict[str, float]:
     """Return precision, recall, f1. Any zero denominator gives 0.0.
     Counts must be nonnegative integers; reject invalid counts with ValueError.
+
+    D09-T02 contract:
+      - positive class = "the document requires human review" (the caller
+        decides what that means for its rows; this function only sees
+        counts, so the positive class MUST be printed by whatever report
+        calls it - see analytics.review_metrics)
+      - precision = TP/(TP+FP), recall = TP/(TP+FN),
+        F1 = 2*TP/(2*TP+FP+FN)  (identical to the harmonic mean of the
+        two; the count form is used because it never divides by zero
+        twice)
+      - ZERO-DENOMINATOR CONVENTION (fixed by this exercise's test
+        contract): a zero denominator returns 0.0 - NOT 1.0, NOT an
+        exception. "No predicted positives" or "no actual positives" is
+        undefined, and silently reporting 100% would fabricate a perfect
+        score; 0.0 keeps the report printable while the caller still
+        sees TP/FP/FN/TN beside the number (review_metrics) so the
+        undefined case stays visible
+      - validation happens BEFORE arithmetic: booleans are rejected even
+        though bool subclasses int (True would count as 1), floats are
+        rejected (1.2 is not a count), negatives are rejected - each
+        raises ValueError so a bad count can never become a wrong score
     """
-    raise NotImplementedError("D09: implement precision_recall_f1")
+    counts = (tp, fp, fn)
+    if any(type(value) is not int for value in counts):
+        raise ValueError(
+            "precision_recall_f1 expects integer counts, got "
+            f"tp={tp!r}, fp={fp!r}, fn={fn!r}")
+    if any(value < 0 for value in counts):
+        raise ValueError(
+            "counts must be nonnegative, got "
+            f"tp={tp!r}, fp={fp!r}, fn={fn!r}")
+    precision = tp / (tp + fp) if tp + fp else 0.0
+    recall = tp / (tp + fn) if tp + fn else 0.0
+    f1_denominator = 2 * tp + fp + fn
+    f1 = (2 * tp / f1_denominator) if f1_denominator else 0.0
+    return {"precision": precision, "recall": recall, "f1": f1}

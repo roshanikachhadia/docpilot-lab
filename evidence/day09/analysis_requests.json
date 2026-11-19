@@ -1,0 +1,338 @@
+{
+  "task": "D09-T04",
+  "mode": "local demonstration only; no payment, no external system, no production authentication",
+  "generated_at_utc": "2026-11-18T10:45:02+00:00",
+  "schema": {
+    "operation": [
+      "count",
+      "sum"
+    ],
+    "group_by": [
+      "supplier",
+      "currency",
+      "invoice_number",
+      "created_at"
+    ],
+    "measure": [
+      "amount",
+      "ledger_id"
+    ],
+    "filter": "dict over known columns ['supplier', 'currency', 'amount', 'invoice_number', 'ledger_id', 'created_at']",
+    "chart_type": [
+      "bar",
+      "table"
+    ],
+    "title": "string",
+    "rule": "validated BEFORE any data is loaded; unknown fields, columns, operations and chart types are rejected"
+  },
+  "data_source": {
+    "kind": "list of dictionaries built from a read-only COPY of the fictional SQLite ledger",
+    "row_count": 6,
+    "pandas": {
+      "installed": true,
+      "version": "3.1.1",
+      "dataframe_equivalent_checked": true
+    }
+  },
+  "equivalence": {
+    "count_by_supplier_list_vs_dataframe": {
+      "equal": true,
+      "list": {
+        "Ledger Fixture Co 093927638402": 1,
+        "Ledger Fixture Co 093943320240": 1,
+        "Ledger Fixture Co 094004803422": 1,
+        "Ledger Fixture Co 094029535881": 1,
+        "Ledger Fixture Co 100044397281": 1,
+        "Ledger Fixture Co 100921558228": 1
+      },
+      "dataframe": {
+        "Ledger Fixture Co 093927638402": 1,
+        "Ledger Fixture Co 093943320240": 1,
+        "Ledger Fixture Co 094004803422": 1,
+        "Ledger Fixture Co 094029535881": 1,
+        "Ledger Fixture Co 100044397281": 1,
+        "Ledger Fixture Co 100921558228": 1
+      }
+    },
+    "sum_by_currency_list_vs_dataframe": {
+      "equal": true,
+      "list": {
+        "INR": "420.00"
+      },
+      "dataframe": {
+        "INR": "420.00"
+      }
+    },
+    "decimal_precision_preserved": true
+  },
+  "accepted_count": 4,
+  "rejected_count": 11,
+  "all_accepted_pass": true,
+  "all_rejected_rejected": true,
+  "failed_labels": [],
+  "accepted": [
+    {
+      "label": "count records by supplier (bar)",
+      "request": {
+        "operation": "count",
+        "group_by": "supplier",
+        "chart_type": "bar",
+        "title": "Ledger records by supplier"
+      },
+      "observed": "ACCEPTED",
+      "pass": true,
+      "result_summary": {
+        "labels": [
+          "Ledger Fixture Co 093927638402",
+          "Ledger Fixture Co 093943320240",
+          "Ledger Fixture Co 094004803422",
+          "Ledger Fixture Co 094029535881",
+          "Ledger Fixture Co 100044397281",
+          "Ledger Fixture Co 100921558228"
+        ],
+        "values": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "unit": "records",
+        "source_row_count": 6
+      }
+    },
+    {
+      "label": "sum amount by currency (bar)",
+      "request": {
+        "operation": "sum",
+        "group_by": "currency",
+        "measure": "amount",
+        "chart_type": "bar",
+        "title": "Recorded amount by currency"
+      },
+      "observed": "ACCEPTED",
+      "pass": true,
+      "result_summary": {
+        "labels": [
+          "INR"
+        ],
+        "values": [
+          "420.00"
+        ],
+        "unit": "INR (Decimal, 2dp)",
+        "source_row_count": 6
+      }
+    },
+    {
+      "label": "count by supplier as table",
+      "request": {
+        "operation": "count",
+        "group_by": "supplier",
+        "chart_type": "table"
+      },
+      "observed": "ACCEPTED",
+      "pass": true,
+      "result_summary": {
+        "labels": [
+          "Ledger Fixture Co 093927638402",
+          "Ledger Fixture Co 093943320240",
+          "Ledger Fixture Co 094004803422",
+          "Ledger Fixture Co 094029535881",
+          "Ledger Fixture Co 100044397281",
+          "Ledger Fixture Co 100921558228"
+        ],
+        "values": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "unit": "records",
+        "source_row_count": 6
+      }
+    },
+    {
+      "label": "count with filter (one supplier)",
+      "request": {
+        "operation": "count",
+        "group_by": "supplier",
+        "filter": {
+          "currency": "INR"
+        },
+        "chart_type": "table"
+      },
+      "observed": "ACCEPTED",
+      "pass": true,
+      "result_summary": {
+        "labels": [
+          "Ledger Fixture Co 093927638402",
+          "Ledger Fixture Co 093943320240",
+          "Ledger Fixture Co 094004803422",
+          "Ledger Fixture Co 094029535881",
+          "Ledger Fixture Co 100044397281",
+          "Ledger Fixture Co 100921558228"
+        ],
+        "values": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "unit": "records",
+        "source_row_count": 6
+      }
+    }
+  ],
+  "rejected": [
+    {
+      "label": "arithmetic expression as group_by",
+      "request": {
+        "operation": "count",
+        "group_by": "__import__('os').listdir('.')",
+        "chart_type": "bar"
+      },
+      "expected": "UNKNOWN_COLUMN",
+      "observed": "UNKNOWN_COLUMN",
+      "pass": true,
+      "error": "group_by must be a known column ['supplier', 'currency', 'invoice_number', 'created_at'], got \"__import__('os').listdir('.')\""
+    },
+    {
+      "label": "expression as operation",
+      "request": {
+        "operation": "eval('2+2')",
+        "group_by": "supplier",
+        "chart_type": "bar"
+      },
+      "expected": "UNSUPPORTED_OPERATION",
+      "observed": "UNSUPPORTED_OPERATION",
+      "pass": true,
+      "error": "operation must be one of ['count', 'sum'], got \"eval('2+2')\""
+    },
+    {
+      "label": "credential file path as group_by",
+      "request": {
+        "operation": "count",
+        "group_by": "C:/Users/kachh/.ssh/id_rsa",
+        "chart_type": "bar"
+      },
+      "expected": "UNKNOWN_COLUMN",
+      "observed": "UNKNOWN_COLUMN",
+      "pass": true,
+      "error": "group_by must be a known column ['supplier', 'currency', 'invoice_number', 'created_at'], got 'C:/Users/kachh/.ssh/id_rsa'"
+    },
+    {
+      "label": "credential file path as filter value key",
+      "request": {
+        "operation": "count",
+        "group_by": "supplier",
+        "filter": {
+          "../../secrets.env": "x"
+        },
+        "chart_type": "bar"
+      },
+      "expected": "UNKNOWN_COLUMN",
+      "observed": "UNKNOWN_COLUMN",
+      "pass": true,
+      "error": "filter column '../../secrets.env' unknown"
+    },
+    {
+      "label": "reading a file via title field (non-string)",
+      "request": {
+        "operation": "count",
+        "group_by": "supplier",
+        "chart_type": "bar",
+        "title": [
+          "open('/etc/passwd')"
+        ]
+      },
+      "expected": "BAD_TITLE",
+      "observed": "BAD_TITLE",
+      "pass": true,
+      "error": "title must be a non-empty string"
+    },
+    {
+      "label": "import statement smuggled as measure",
+      "request": {
+        "operation": "sum",
+        "group_by": "currency",
+        "measure": "import pandas",
+        "chart_type": "bar"
+      },
+      "expected": "UNKNOWN_COLUMN",
+      "observed": "UNKNOWN_COLUMN",
+      "pass": true,
+      "error": "sum needs a measurable column ['amount', 'ledger_id'], got 'import pandas'"
+    },
+    {
+      "label": "arbitrary package import as filter value type",
+      "request": {
+        "operation": "count",
+        "group_by": "supplier",
+        "filter": {
+          "currency": [
+            "__import__('requests')"
+          ]
+        },
+        "chart_type": "bar"
+      },
+      "expected": "BAD_FILTER",
+      "observed": "BAD_FILTER",
+      "pass": true,
+      "error": "filter value must be str/int, got list"
+    },
+    {
+      "label": "unsupported operation: delete",
+      "request": {
+        "operation": "delete",
+        "group_by": "supplier",
+        "chart_type": "bar"
+      },
+      "expected": "UNSUPPORTED_OPERATION",
+      "observed": "UNSUPPORTED_OPERATION",
+      "pass": true,
+      "error": "operation must be one of ['count', 'sum'], got 'delete'"
+    },
+    {
+      "label": "unsupported chart type: pie",
+      "request": {
+        "operation": "count",
+        "group_by": "supplier",
+        "chart_type": "pie"
+      },
+      "expected": "UNSUPPORTED_CHART",
+      "observed": "UNSUPPORTED_CHART",
+      "pass": true,
+      "error": "chart_type must be one of ['bar', 'table'], got 'pie'"
+    },
+    {
+      "label": "unknown column",
+      "request": {
+        "operation": "count",
+        "group_by": "profit_margin",
+        "chart_type": "bar"
+      },
+      "expected": "UNKNOWN_COLUMN",
+      "observed": "UNKNOWN_COLUMN",
+      "pass": true,
+      "error": "group_by must be a known column ['supplier', 'currency', 'invoice_number', 'created_at'], got 'profit_margin'"
+    },
+    {
+      "label": "unknown schema field (extra key)",
+      "request": {
+        "operation": "count",
+        "group_by": "supplier",
+        "chart_type": "bar",
+        "sql": "DROP TABLE ledger"
+      },
+      "expected": "UNKNOWN_FIELD",
+      "observed": "UNKNOWN_FIELD",
+      "pass": true,
+      "error": "fields not in schema: ['sql']"
+    }
+  ]
+}

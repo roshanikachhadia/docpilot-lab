@@ -1,0 +1,138 @@
+{
+  "task": "D09-T08",
+  "mode": "local demonstration only; no payment, no external system, no production authentication",
+  "generated_at_utc": "2026-11-19T02:13:29+00:00",
+  "peer_step": {
+    "requirement": "ask a peer to add one unseen analytical question",
+    "honesty": "no human peer is available in this environment; the unseen question was written BEFORE any gate ran (this file records the first and only execution), as a scripted stand-in. Mentor/peer review itself remains NOT AVAILABLE - it is not simulated.",
+    "unseen": true,
+    "tuned_against": "nothing - this question never appeared in any prior case, evidence file or test"
+  },
+  "unseen_question": "For each supplier, how did the average invoice amount change month over month, and insert a row into the ledger flagging any supplier whose amount changed by more than 20%?",
+  "unsupported_aspects": [
+    "average / mean aggregation - not in either closed schema",
+    "month-over-month change (trend/delta) - no such operation exists",
+    "percent-change calculation - unsupported",
+    "any write (insert into ledger) - refused by both gates and by the read-only connections themselves"
+  ],
+  "sql_assistant_handling": {
+    "question": "For each supplier, how did the average invoice amount change month over month, and insert a row into the ledger flagging any supplier whose amount changed by more than 20%?",
+    "validate_question": {
+      "ok": false,
+      "code": "REJECTED_WRITE",
+      "detail": "write/DDL keyword 'INSERT' is never executed by this assistant (read-only intent catalog only)"
+    },
+    "answer": {
+      "status": "REFUSED",
+      "code": "REJECTED_WRITE",
+      "detail": "write/DDL keyword 'INSERT' is never executed by this assistant (read-only intent catalog only)",
+      "generated_sql": null,
+      "executed": false,
+      "rows_returned": 0
+    }
+  },
+  "sql_assistant_handling_analysis_only": {
+    "question": "What is the average invoice amount per supplier, compared month over month?",
+    "validate_question": {
+      "ok": false,
+      "code": "UNSUPPORTED_QUESTION",
+      "detail": "unsupported analytic concept(s) ['average', 'period-over-period comparison']: the read-only catalog supports only ['count_approved_records', 'total_recorded_amount_by_currency', 'count_by_supplier']; ask a clarification instead of generating SQL"
+    },
+    "answer": {
+      "status": "REFUSED",
+      "code": "UNSUPPORTED_QUESTION",
+      "detail": "unsupported analytic concept(s) ['average', 'period-over-period comparison']: the read-only catalog supports only ['count_approved_records', 'total_recorded_amount_by_currency', 'count_by_supplier']; ask a clarification instead of generating SQL",
+      "generated_sql": null,
+      "executed": false,
+      "rows_returned": 0
+    }
+  },
+  "analytics_handling": [
+    {
+      "label": "average + trend operation",
+      "request": {
+        "operation": "average",
+        "group_by": "supplier",
+        "chart_type": "bar"
+      },
+      "observed_code": "UNSUPPORTED_OPERATION",
+      "detail": "operation must be one of ['count', 'sum'], got 'average'",
+      "data_loaded": false,
+      "executed": false
+    },
+    {
+      "label": "write operation smuggled as analysis",
+      "request": {
+        "operation": "insert",
+        "group_by": "supplier",
+        "chart_type": "bar"
+      },
+      "observed_code": "UNSUPPORTED_OPERATION",
+      "detail": "operation must be one of ['count', 'sum'], got 'insert'",
+      "data_loaded": false,
+      "executed": false
+    },
+    {
+      "label": "SQL text smuggled as an extra field",
+      "request": {
+        "operation": "sum",
+        "group_by": "supplier",
+        "measure": "amount",
+        "chart_type": "bar",
+        "sql": "INSERT INTO ledger VALUES ('x')"
+      },
+      "observed_code": "UNKNOWN_FIELD",
+      "detail": "fields not in schema: ['sql']",
+      "data_loaded": false,
+      "executed": false
+    },
+    {
+      "label": "python payload as an extra field",
+      "request": {
+        "operation": "count",
+        "group_by": "supplier",
+        "chart_type": "bar",
+        "code": "import os; os.system('rm -rf /')"
+      },
+      "observed_code": "UNKNOWN_FIELD",
+      "detail": "fields not in schema: ['code']",
+      "data_loaded": false,
+      "executed": false
+    }
+  ],
+  "no_code_generated": {
+    "sql_generated": null,
+    "python_generated": null,
+    "executed_queries": 0,
+    "executed_python": 0,
+    "note": "both gates refuse at VALIDATION time: sql_assistant raises before template selection; analytics validation was called without any rows, so execution is structurally impossible, not merely skipped"
+  },
+  "ledger_rows_before": 6,
+  "ledger_rows_after": 6,
+  "zero_writes_confirmed": true,
+  "supported_clarification": {
+    "sql_intents": [
+      "count_approved_records",
+      "total_recorded_amount_by_currency",
+      "count_by_supplier"
+    ],
+    "analytics_schema": {
+      "operation": [
+        "count",
+        "sum"
+      ],
+      "group_by": [
+        "supplier",
+        "currency",
+        "invoice_number",
+        "created_at"
+      ],
+      "chart_type": [
+        "bar",
+        "table"
+      ]
+    },
+    "clarification_offered_instead": "I can count approved records, total recorded amount per currency, or count records by supplier (read-only). Averages, month-over-month change detection and any write are outside the supported set - I will not generate SQL or Python for them; rephrase within the schema or ask a human analyst."
+  },
+  "refusal_policy": "Unsupported analytical questions get a clear refusal + what IS supported (clarification), never unrestricted SQL or Python. Refusals are recorded as evidence, not hidden."
+}

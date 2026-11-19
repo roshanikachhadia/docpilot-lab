@@ -133,15 +133,26 @@ class Day04StateTests(Day04TestBase):
 # ===========================================================================
 class Day04RoutingTests(Day04TestBase):
 
-    def test_routes_map_is_exactly_three_business_statuses(self):
+    def test_routes_map_is_exactly_the_four_business_statuses(self):
+        # D09-T05 contract evolution (documented in
+        # evidence/day09/fix_hypothesis.txt): the workflow's review gate
+        # added needs_review as a fourth business status, routed to the
+        # existing finish node (human packet, approved=False). The Day 4
+        # three-status assertion is EXTENDED, not weakened: it still pins
+        # the exact map, and every original mapping assertion below is
+        # unchanged. Before Day 9 the graph could never route a document
+        # to a human reviewer for suspicious text / above-threshold
+        # amounts, which the evaluation contract requires.
         self.assertEqual(graph.ROUTES, {
             "blocked": "finish",
             "needs_info": "request_info",
             "proposed": "proposal",
+            "needs_review": "finish",
         })
         self.assertEqual(route_after_decide("blocked"), "finish")
         self.assertEqual(route_after_decide("needs_info"), "request_info")
         self.assertEqual(route_after_decide("proposed"), "proposal")
+        self.assertEqual(route_after_decide("needs_review"), "finish")
 
     def test_route_after_decide_rejects_unknown_including_approved(self):
         for bad in ("approved", "proposal", "new", "", None):

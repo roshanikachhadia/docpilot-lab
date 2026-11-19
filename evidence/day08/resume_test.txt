@@ -1,0 +1,58 @@
+==============================================================================
+D08-T07 - RESUME A PAUSED RUN WITHOUT REPEATING SIDE EFFECTS
+generated_at_utc: 2026-11-18T10:00:49+00:00
+mode: local demonstration only; no payment, no external system, no production authentication
+==============================================================================
+
+checkpoint contract fields: run_id, document_id, current_state, proposal_id, proposal_hash, completed_read_steps, pending_action, policy_version, schema_version
+
+--- STATE BEFORE CLOSING (checkpoint on disk) ---
+{
+  "run_id": "run-t07-001",
+  "document_id": "day08-t07-resume",
+  "current_state": "awaiting_approval",
+  "proposal_id": "prop-day08-t07-resume",
+  "proposal_hash": "48e476a0773c3e80c933fbacd6e2667aac3f1089499b70aea730e5d0b3304367",
+  "completed_read_steps": [
+    "ingest",
+    "extract",
+    "validate",
+    "retrieve"
+  ],
+  "pending_action": "record_local_ledger",
+  "policy_version": 2,
+  "schema_version": 1
+}
+
+--- RESTART #1: load_checkpoint + resume_checks ---
+load_checkpoint: OK (schema_version=1)
+resume_checks.ok=True reasons=[]
+re-checked fields: ['document_version', 'policy_version', 'proposal_hash', 'expiry', 'emergency_stop', 'prior_execution_status', 'existing_approval']
+ledger rows before approval: 0
+
+approve + execute: status=executed ledger_id=1
+ledger rows after execution: 1
+
+--- RESTART #2: executed checkpoint ---
+current_state=executed
+resume_checks.ok=False reasons=['proposal already executed']
+execute attempt after restart: status=already_executed ledger_written=False
+ledger rows after restart: 1 (unchanged: True)
+displayed EXISTING ledger result: (1, 'prop-day08-t07-resume', 'Resume Fixture Co', '40.00', 'INR')
+
+--- INVALID CHECKPOINT TESTS (originals preserved) ---
+schema_version 999 -> UNSUPPORTED_SCHEMA_VERSION: checkpoint schema_version=999 is not supported (expected 1); original checkpoint left intact for diagnosis
+original preserved: True
+invalid proposal_hash -> INVALID_PROPOSAL_HASH: proposal_hash 'deadbeef'... is not a SHA-256 hex digest; original checkpoint left intact
+original preserved: True
+credential field in checkpoint -> FORBIDDEN_FIELD: <in-memory>: checkpoint carries forbidden field(s) ['api_key'] (credentials/clients are never persisted); original checkpoint left intact for diagnosis
+
+--- FRAMEWORK (LangGraph) PERSISTENCE STATUS ---
+langgraph.checkpoint.sqlite (SqliteSaver): not_run - module NOT INSTALLED in this environment (exact reason: ModuleNotFoundError from find_spec). The restart tests above therefore use approval.load_checkpoint (plain JSON checkpoint + strict validation).
+InMemorySaver interrupt/resume path: executed for real in review_contract.json (day4_graph_mapping.langgraph).
+run_id -> thread mapping: start_approval_run()['request_id'] is passed as config['configurable']['thread_id'] (same identity, one thread per run).
+framework persistence does NOT replace approval validation or database idempotency: restart #2 re-ran resume_checks AND execute_approved's already_executed gate.
+
+==============================================================================
+FINAL: ledger rows 1 -> 1 across two restarts; executed proposals never duplicate.
+==============================================================================

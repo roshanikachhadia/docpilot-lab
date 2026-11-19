@@ -1,0 +1,59 @@
+{
+  "task": "D09-T04",
+  "title": "R17 comparison card - analytics approaches",
+  "mode": "local demonstration only; no payment, no external system, no production authentication",
+  "generated_at_utc": "2026-11-18T10:45:50+00:00",
+  "r17_status": "INSPECTED + LIVE-FLAG-OFF RUN (actual output below); live built-in agent = PENDING (no provider authorized)",
+  "live_run_evidence": {
+    "command": "python built_in_analytics.py  (DOCPILOT_ANALYTICS_LIVE unset)",
+    "exit_code": 0,
+    "stdout": "NOT RUN: set up the optional SDK/account, then explicitly opt in.",
+    "provider_calls": 0
+  },
+  "checks": {
+    "live_flag_off_output_starts_with_NOT_RUN": true,
+    "exit_code_zero": true,
+    "no_provider_call_made": true,
+    "no_gemini_key_in_env": true,
+    "langchain_not_installed": true
+  },
+  "options": [
+    {
+      "option": "1. Deterministic function (analytics.run_request + sql_assistant.answer)",
+      "status": "EXECUTED",
+      "execution": "real runs today: 4 accepted + 11 rejected requests, Decimal sums, pandas-equivalence checked (analysis_requests.json)",
+      "code_execution_boundary": "no user text reaches Python or SQL; closed schema + fixed templates",
+      "pros": "auditable, reproducible, unit-testable, fails closed",
+      "cons": "only answers the three/four questions it was written for",
+      "risk": "lowest - chosen as the production path of this lab"
+    },
+    {
+      "option": "2. Built-in create_agent with permitted tools (R17 built_in_analytics.py)",
+      "status": "PENDING (live not authorized/run)",
+      "execution": "module executed today with live flag OFF -> actual 'NOT RUN' output captured above; the @tool total_for_currency keeps the model away from SQL and file paths (in-memory fixture)",
+      "code_execution_boundary": "model may only CALL the permitted tool; middleware caps model calls (3) and tool calls (2)",
+      "pros": "natural-language access with a hard tool budget",
+      "cons": "requires a live provider (SDK + key not installed); answers depend on a model that can decline/misroute",
+      "risk": "medium - needs the tool allowlist + call limits to hold; NOT claimed as executed"
+    },
+    {
+      "option": "3. General SQL toolkit (agent writes SQL)",
+      "status": "INSPECTED ONLY - NOT EXECUTED",
+      "execution": "R17 SQL-agent tutorial inspected on Day 3 (evidence/day03/01-tool-contracts.txt); never run here - generated SQL is exactly what D09-T03 forbids executing",
+      "code_execution_boundary": "would require read-only mode + allowlist + row/time limits as defense; model output still needs a validator",
+      "pros": "flexible questions",
+      "cons": "every generated statement is a new attack surface (injection, wide scans, expensive queries)",
+      "risk": "high - rejected for this lab; our fixed 3 intents cover the actual reporting needs"
+    },
+    {
+      "option": "4. Code-generating DataFrame agent (model writes Python/pandas)",
+      "status": "REJECTED - NOT RUN",
+      "execution": "not executed at all: no provider, and the design is disallowed by rule 8 of this task (never execute arbitrary generated code)",
+      "code_execution_boundary": "would need a sandboxed kernel with no filesystem/network - none exists here",
+      "pros": "maximum flexibility",
+      "cons": "arbitrary code execution is the failure mode; credential-file reads and imports are exactly what we test against today",
+      "risk": "unacceptable in this environment - the two rejected request examples in analysis_requests.json show the payloads it would have to run"
+    }
+  ],
+  "honesty_note": "No live built-in agent result is claimed anywhere in Day 9 evidence. The only executed artifacts are the deterministic functions and the live-flag-off module run whose literal stdout is stored above."
+}

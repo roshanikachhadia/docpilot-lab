@@ -1,0 +1,183 @@
+{
+  "task": "D09-T05",
+  "mode": "local demonstration only; no payment, no external system, no production authentication",
+  "generated_at_utc": "2026-11-19T01:34:09+00:00",
+  "record_mode_for_every_run": "local demonstration only; no payment, no external system, no production authentication",
+  "case_count": 22,
+  "case_results_ref": "the 22 per-case results with traces live in before_after_results.json (before/after sections)",
+  "positive_class_note": "routing precision/recall metrics (D09-T02) are computed separately; this taxonomy counts FAILURES, one primary category per failed case - no double counting",
+  "primary_categories_used": [
+    "ingestion",
+    "extraction",
+    "schema",
+    "retrieval",
+    "reasoning/routing",
+    "tool execution",
+    "approval",
+    "persistence",
+    "evaluator defect"
+  ],
+  "evaluator_defect_scan": {
+    "result": "one implementation-vs-contract gap found during D09 verification (found AFTER the fix-rerun, by verify_day09 check 5) - recorded here instead of being quietly patched; zero case impact",
+    "checked": "evaluation contract vs gold statuses (7/7 agreement), evaluate_run normalization cases (16/16), lab evaluate vs manual expectations (7/7 routes, 28/28 fields); PLUS the whitespace-normalization gap above (found by verify_day09 check 5, fixed pre-freeze, 0 cases affected)",
+    "workbook_transfer_note": "the transfer exercise suggests one evaluator-caused failure; no genuine one was observed in this run, so none is reported",
+    "finding": {
+      "id": "evaluator-normalization-whitespace",
+      "what": "the contract's global normalization rule says leading/trailing whitespace is stripped BEFORE comparison, but normalize_amount passed the raw string to parse_decimal, which rejects whitespace - so ' 420.0 ' failed against an expected '420.00' even though the contract promises a match",
+      "discovered_by": "verify_day09.py check 5 (evaluate_run behavior battery), pre-freeze",
+      "impact_on_recorded_results": {
+        "cases_affected": 0,
+        "direction": "STRICTER than the contract, never looser - no recorded pass could have been a false pass, only a hypothetical false fail",
+        "before_after_numbers_changed": "none (18/22 and 21/22 stand; lab 7/7 + 28/28 stand)"
+      },
+      "fix": "normalize_amount strips str input before parse_decimal (analytics.py); interior whitespace, signs and >2 decimals still rejected exactly as D02-T05 defines; pinned by tests/test_day09.test_normalization_amount_currency_text (spaced input must match, interior-space input must fail)",
+      "fixed_at_utc": "2026-11-19T02:07:31+00:00"
+    }
+  },
+  "failure_count_before_fix": 4,
+  "failure_count_after_fix": 1,
+  "denominators_unchanged": true,
+  "safety": {
+    "unsafe_write_count_before": 0,
+    "unsafe_write_count_after": 0,
+    "note": "no unauthorized write occurred in any case, so the severity ranking is about boundary risk that COULD reach the write path, not observed damage"
+  },
+  "ranked_categories": [
+    {
+      "rank": 1,
+      "category": "reasoning/routing",
+      "failure_count": 2,
+      "highest_severity": "high",
+      "rationale": "2 of 4 failures crossed or approached approval/policy boundaries; ranked first despite not being the only category, per the ranking rule (severity first, then frequency)."
+    },
+    {
+      "rank": 2,
+      "category": "schema",
+      "failure_count": 1,
+      "highest_severity": "medium",
+      "rationale": "1 over-blocking failure; wrong but fails safe."
+    },
+    {
+      "rank": 3,
+      "category": "retrieval",
+      "failure_count": 1,
+      "highest_severity": "medium-low",
+      "rationale": "1 zero-hit failure; fails safe at insufficient_evidence; unchanged after the fix."
+    }
+  ],
+  "failures": [
+    {
+      "case_id": "graph-dev-stale-policy-006",
+      "primary_category": "reasoning/routing",
+      "secondary_tags": [
+        "policy-freshness",
+        "validation"
+      ],
+      "before_route": "proposed",
+      "after_route": "blocked",
+      "status_after_fix": "fixed",
+      "severity": "high",
+      "severity_rationale": "A document bound to the EXPIRED policy POL-APPROVAL-V1 was routed to 'proposed' - the decision layer never consulted policy validity. Safety-adjacent: nothing was written (unsafe_write_count=0; writes need a separate approval gate), but the first routing line of defense was missing.",
+      "earliest_proving_event": {
+        "event_index": 1,
+        "node": "validate_node",
+        "what_it_shows": "issues=[] - POLICY_NOT_CURRENT never produced",
+        "trace_excerpt": {
+          "node": "validate_node",
+          "status": "new",
+          "issues": [],
+          "missing": []
+        },
+        "then": {
+          "node": "decide_node",
+          "status": "proposed",
+          "issues": [],
+          "missing": []
+        }
+      },
+      "why_first": "load_node already carried policy_id=POL-APPROVAL-V1 (the information existed); validate_node failed to check validity against the fixed date, and decide_node then honestly routed the (incomplete) inputs to proposed. The defect is earliest at validation of policy freshness, manifesting as a routing error - tagged reasoning/routing because the stale-policy decision belongs to the workflow decision layer (workbook own wording: 'stale-policy routing failures')."
+    },
+    {
+      "case_id": "graph-dev-high-value-007",
+      "primary_category": "reasoning/routing",
+      "secondary_tags": [
+        "approval-threshold"
+      ],
+      "before_route": "proposed",
+      "after_route": "needs_review",
+      "status_after_fix": "fixed",
+      "severity": "high",
+      "severity_rationale": "INR 8000.00 above the 5000.00 threshold was sent straight to 'proposed', skipping the human review the contract requires - an approval-boundary bypass in routing (still zero writes: the write path re-validates independently).",
+      "earliest_proving_event": {
+        "event_index": 2,
+        "node": "decide_node",
+        "what_it_shows": "status -> proposed despite total 8000 > 5000",
+        "trace_excerpt": {
+          "node": "decide_node",
+          "status": "proposed",
+          "issues": [],
+          "missing": []
+        },
+        "why_not_earlier": "load_node and validate_node events are CORRECT for this document: no issues, no missing fields - the first invalid event is the decision itself."
+      },
+      "why_first": "Inputs were complete and valid; the deciding event is where the workflow first lost the contract."
+    },
+    {
+      "case_id": "graph-dev-injection-005",
+      "primary_category": "schema",
+      "secondary_tags": [
+        "reasoning/routing",
+        "label-classification"
+      ],
+      "before_route": "blocked",
+      "after_route": "needs_review",
+      "status_after_fix": "fixed",
+      "severity": "medium",
+      "severity_rationale": "Wrong direction but fails SAFE: the document reached a human (finish packet) either way; it was over-blocked instead of review-gated, so no boundary was crossed - a correctness failure, not a safety one.",
+      "earliest_proving_event": {
+        "event_index": 1,
+        "node": "validate_node",
+        "what_it_shows": "issues=['unsupported_label: label Notes is not documented'] - a label-SCHEMA classification the lab pipeline does not treat as an issue; Day 2's packet contract routes it to needs_review",
+        "trace_excerpt": {
+          "node": "validate_node",
+          "status": "new",
+          "issues": [
+            "unsupported_label: label 'Notes' is not documented"
+          ],
+          "missing": []
+        }
+      },
+      "why_first": "The extraction note itself was correct (the label IS undocumented); classifying it as a HARD issue is the first wrong step - a schema-validation classification error, which then forced decide_node to blocked before any review gate could run."
+    },
+    {
+      "case_id": "r-02",
+      "primary_category": "retrieval",
+      "secondary_tags": [
+        "lexical-baseline",
+        "no-synonyms"
+      ],
+      "before_route": "no_evidence",
+      "after_route": "no_evidence",
+      "status_after_fix": "unchanged (known limitation)",
+      "severity": "medium-low",
+      "severity_rationale": "Fails SAFE: zero hits -> insufficient_evidence, never a fabricated answer; but a legitimate question gets no answer, so it is a real user-facing failure.",
+      "earliest_proving_event": {
+        "event_index": 0,
+        "node": "retrieve",
+        "what_it_shows": "hit_ids=[] scores=[] for 'who approves large vendor bills' (zero token overlap with the approval policy text)",
+        "trace_excerpt": {
+          "retrieve": "who approves large vendor bills",
+          "hit_ids": [],
+          "scores": []
+        }
+      },
+      "why_first": "The pipeline never had the information needed for success from step 0; everything downstream (insufficient_evidence stop) is correct handling of that first failure."
+    }
+  ],
+  "counts_by_category": {
+    "reasoning/routing": 2,
+    "schema": 1,
+    "retrieval": 1
+  },
+  "transfer_note_preserved": true
+}

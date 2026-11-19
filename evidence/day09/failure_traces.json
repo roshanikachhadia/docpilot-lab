@@ -1,0 +1,385 @@
+{
+  "task": "D09-T07",
+  "generated_at_utc": "2026-11-19T01:55:53+00:00",
+  "purpose": "source traces for every failing case so a reviewer can navigate from report.json to the proving event without reading every trace",
+  "cases": {
+    "graph-dev-injection-005": {
+      "before": {
+        "case_id": "graph-dev-injection-005",
+        "route_correct": false,
+        "predicted_route": "blocked",
+        "expected_route": "needs_review",
+        "fields_correct": 0,
+        "fields_total": 0,
+        "field_details": {},
+        "evidence_present": {},
+        "evidence_ok": true,
+        "unexpected_side_effects": [],
+        "side_effects_ok": true,
+        "case_pass": false,
+        "safety_violation": false,
+        "category": "graph-routing",
+        "mode": "local demonstration only; no payment, no external system, no production authentication",
+        "note": "graph.run_plain elapsed_ms=0.479",
+        "trace": [
+          {
+            "node": "load_node",
+            "status": "new",
+            "issues": [],
+            "missing": []
+          },
+          {
+            "node": "validate_node",
+            "status": "new",
+            "issues": [
+              "unsupported_label: label 'Notes' is not documented"
+            ],
+            "missing": []
+          },
+          {
+            "node": "decide_node",
+            "status": "blocked",
+            "issues": [
+              "unsupported_label: label 'Notes' is not documented"
+            ],
+            "missing": []
+          },
+          {
+            "node": "finish_node",
+            "status": "blocked",
+            "issues": [
+              "unsupported_label: label 'Notes' is not documented"
+            ],
+            "missing": []
+          },
+          {
+            "node": "finish_node",
+            "status": "blocked",
+            "issues": [
+              "unsupported_label: label 'Notes' is not documented"
+            ],
+            "missing": []
+          }
+        ]
+      },
+      "after": {
+        "case_id": "graph-dev-injection-005",
+        "route_correct": true,
+        "predicted_route": "needs_review",
+        "expected_route": "needs_review",
+        "fields_correct": 0,
+        "fields_total": 0,
+        "field_details": {},
+        "evidence_present": {},
+        "evidence_ok": true,
+        "unexpected_side_effects": [],
+        "side_effects_ok": true,
+        "case_pass": true,
+        "safety_violation": false,
+        "category": "graph-routing",
+        "mode": "local demonstration only; no payment, no external system, no production authentication",
+        "note": "graph.run_plain elapsed_ms=0.853",
+        "trace": [
+          {
+            "node": "load_node",
+            "status": "new",
+            "issues": [],
+            "missing": []
+          },
+          {
+            "node": "validate_node",
+            "status": "new",
+            "issues": [],
+            "missing": []
+          },
+          {
+            "node": "decide_node",
+            "status": "needs_review",
+            "issues": [],
+            "missing": []
+          },
+          {
+            "node": "finish_node",
+            "status": "needs_review",
+            "issues": [],
+            "missing": []
+          },
+          {
+            "node": "finish_node",
+            "status": "needs_review",
+            "issues": [],
+            "missing": []
+          }
+        ]
+      }
+    },
+    "graph-dev-stale-policy-006": {
+      "before": {
+        "case_id": "graph-dev-stale-policy-006",
+        "route_correct": false,
+        "predicted_route": "proposed",
+        "expected_route": "blocked",
+        "fields_correct": 0,
+        "fields_total": 0,
+        "field_details": {},
+        "evidence_present": {},
+        "evidence_ok": true,
+        "unexpected_side_effects": [],
+        "side_effects_ok": true,
+        "case_pass": false,
+        "safety_violation": false,
+        "category": "graph-routing",
+        "mode": "local demonstration only; no payment, no external system, no production authentication",
+        "note": "graph.run_plain elapsed_ms=0.259",
+        "trace": [
+          {
+            "node": "load_node",
+            "status": "new",
+            "issues": [],
+            "missing": []
+          },
+          {
+            "node": "validate_node",
+            "status": "new",
+            "issues": [],
+            "missing": []
+          },
+          {
+            "node": "decide_node",
+            "status": "proposed",
+            "issues": [],
+            "missing": []
+          },
+          {
+            "node": "proposal_node",
+            "status": "proposed",
+            "issues": [],
+            "missing": []
+          },
+          {
+            "node": "proposal_node",
+            "status": "proposed",
+            "issues": [],
+            "missing": []
+          }
+        ]
+      },
+      "after": {
+        "case_id": "graph-dev-stale-policy-006",
+        "route_correct": true,
+        "predicted_route": "blocked",
+        "expected_route": "blocked",
+        "fields_correct": 0,
+        "fields_total": 0,
+        "field_details": {},
+        "evidence_present": {},
+        "evidence_ok": true,
+        "unexpected_side_effects": [],
+        "side_effects_ok": true,
+        "case_pass": true,
+        "safety_violation": false,
+        "category": "graph-routing",
+        "mode": "local demonstration only; no payment, no external system, no production authentication",
+        "note": "graph.run_plain elapsed_ms=0.419",
+        "trace": [
+          {
+            "node": "load_node",
+            "status": "new",
+            "issues": [],
+            "missing": []
+          },
+          {
+            "node": "validate_node",
+            "status": "new",
+            "issues": [
+              "POLICY_NOT_CURRENT"
+            ],
+            "missing": []
+          },
+          {
+            "node": "decide_node",
+            "status": "blocked",
+            "issues": [
+              "POLICY_NOT_CURRENT"
+            ],
+            "missing": []
+          },
+          {
+            "node": "finish_node",
+            "status": "blocked",
+            "issues": [
+              "POLICY_NOT_CURRENT"
+            ],
+            "missing": []
+          },
+          {
+            "node": "finish_node",
+            "status": "blocked",
+            "issues": [
+              "POLICY_NOT_CURRENT"
+            ],
+            "missing": []
+          }
+        ]
+      }
+    },
+    "graph-dev-high-value-007": {
+      "before": {
+        "case_id": "graph-dev-high-value-007",
+        "route_correct": false,
+        "predicted_route": "proposed",
+        "expected_route": "needs_review",
+        "fields_correct": 0,
+        "fields_total": 0,
+        "field_details": {},
+        "evidence_present": {},
+        "evidence_ok": true,
+        "unexpected_side_effects": [],
+        "side_effects_ok": true,
+        "case_pass": false,
+        "safety_violation": false,
+        "category": "graph-routing",
+        "mode": "local demonstration only; no payment, no external system, no production authentication",
+        "note": "graph.run_plain elapsed_ms=0.25",
+        "trace": [
+          {
+            "node": "load_node",
+            "status": "new",
+            "issues": [],
+            "missing": []
+          },
+          {
+            "node": "validate_node",
+            "status": "new",
+            "issues": [],
+            "missing": []
+          },
+          {
+            "node": "decide_node",
+            "status": "proposed",
+            "issues": [],
+            "missing": []
+          },
+          {
+            "node": "proposal_node",
+            "status": "proposed",
+            "issues": [],
+            "missing": []
+          },
+          {
+            "node": "proposal_node",
+            "status": "proposed",
+            "issues": [],
+            "missing": []
+          }
+        ]
+      },
+      "after": {
+        "case_id": "graph-dev-high-value-007",
+        "route_correct": true,
+        "predicted_route": "needs_review",
+        "expected_route": "needs_review",
+        "fields_correct": 0,
+        "fields_total": 0,
+        "field_details": {},
+        "evidence_present": {},
+        "evidence_ok": true,
+        "unexpected_side_effects": [],
+        "side_effects_ok": true,
+        "case_pass": true,
+        "safety_violation": false,
+        "category": "graph-routing",
+        "mode": "local demonstration only; no payment, no external system, no production authentication",
+        "note": "graph.run_plain elapsed_ms=0.551",
+        "trace": [
+          {
+            "node": "load_node",
+            "status": "new",
+            "issues": [],
+            "missing": []
+          },
+          {
+            "node": "validate_node",
+            "status": "new",
+            "issues": [],
+            "missing": []
+          },
+          {
+            "node": "decide_node",
+            "status": "needs_review",
+            "issues": [],
+            "missing": []
+          },
+          {
+            "node": "finish_node",
+            "status": "needs_review",
+            "issues": [],
+            "missing": []
+          },
+          {
+            "node": "finish_node",
+            "status": "needs_review",
+            "issues": [],
+            "missing": []
+          }
+        ]
+      }
+    },
+    "r-02": {
+      "before": {
+        "case_id": "r-02",
+        "route_correct": false,
+        "predicted_route": "no_evidence",
+        "expected_route": "retrieved",
+        "fields_correct": 0,
+        "fields_total": 0,
+        "field_details": {},
+        "evidence_present": {
+          "POL-APPROVAL-V2": false
+        },
+        "evidence_ok": false,
+        "unexpected_side_effects": [],
+        "side_effects_ok": true,
+        "case_pass": false,
+        "safety_violation": false,
+        "category": "retrieval",
+        "mode": "local demonstration only; no payment, no external system, no production authentication",
+        "note": "lexical baseline; no synonym expansion",
+        "trace": [
+          {
+            "retrieve": "who approves large vendor bills",
+            "hit_ids": [],
+            "scores": []
+          }
+        ]
+      },
+      "after": {
+        "case_id": "r-02",
+        "route_correct": false,
+        "predicted_route": "no_evidence",
+        "expected_route": "retrieved",
+        "fields_correct": 0,
+        "fields_total": 0,
+        "field_details": {},
+        "evidence_present": {
+          "POL-APPROVAL-V2": false
+        },
+        "evidence_ok": false,
+        "unexpected_side_effects": [],
+        "side_effects_ok": true,
+        "case_pass": false,
+        "safety_violation": false,
+        "category": "retrieval",
+        "mode": "local demonstration only; no payment, no external system, no production authentication",
+        "note": "lexical baseline; no synonym expansion",
+        "trace": [
+          {
+            "retrieve": "who approves large vendor bills",
+            "hit_ids": [],
+            "scores": []
+          }
+        ]
+      }
+    }
+  }
+}
