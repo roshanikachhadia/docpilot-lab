@@ -1,9 +1,9 @@
 {
-  "run_id": "d09-20261119T015553Z",
+  "run_id": "d09-20261119T021848Z",
   "code_version": {
-    "git_commit": "9a3efea083014dff6a54d0712599ebc8e8e1ce54",
-    "git_commit_short": "9a3efea",
-    "working_tree": "DIRTY - 11 modified/untracked paths (Day 8 + Day 9 work; committed at the D09-T08 freeze)",
+    "git_commit": "44b8d96ba0bcbe8867734cd429dc5eb19b9dd331",
+    "git_commit_short": "44b8d96",
+    "working_tree": "DIRTY - 1 modified/untracked paths (Day 8 + Day 9 work; committed at the D09-T08 freeze)",
     "note": "the freeze manifest (freeze_manifest.json) records the exact commit the Day 10 holdout run must use"
   },
   "dataset_version": {
@@ -94,9 +94,9 @@
     }
   },
   "task_success": {
-    "completed_tasks": 7,
+    "completed_tasks": 8,
     "total_tasks": 8,
-    "percent": 87.5,
+    "percent": 100.0,
     "tasks": [
       {
         "task": "D09-T01 evaluation contract",
@@ -128,7 +128,7 @@
       },
       {
         "task": "D09-T08 defense + freeze",
-        "status": "pending"
+        "status": "complete"
       }
     ],
     "all_verifications_passed_so_far": true
@@ -258,6 +258,6 @@
       "trace_path": "evidence/day02/r18_verification.json"
     }
   ],
-  "generated_at_utc": "2026-11-19T01:55:53+00:00",
+  "generated_at_utc": "2026-11-19T02:18:48+00:00",
   "overall_status": "PASSED WITH KNOWN LIMITATIONS - 1 unresolved case failure(s); no green all-clear: 21/22 (95.5%) cases pass"
 }

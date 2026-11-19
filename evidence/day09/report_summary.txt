@@ -1,11 +1,11 @@
 ================================================================================================
-D09-T07 EVIDENCE DASHBOARD - run_id d09-20261119T015553Z
+D09-T07 EVIDENCE DASHBOARD - run_id d09-20261119T021848Z
 mode: local demonstration only; no payment, no external system, no production authentication
-generated_at_utc: 2026-11-19T01:55:53+00:00
+generated_at_utc: 2026-11-19T02:18:48+00:00
 ================================================================================================
 
 OVERALL: PASSED WITH KNOWN LIMITATIONS - 1 unresolved case failure(s); no green all-clear: 21/22 (95.5%) cases pass
-code: 9a3efea (DIRTY - 11 modified/untracked paths (Day 8 + Day 9 work; committed at the D09-T08 freeze))
+code: 44b8d96 (DIRTY - 1 modified/untracked paths (Day 8 + Day 9 work; committed at the D09-T08 freeze))
 data: dev (7 documents); holdout: NOT opened, NOT tuned against - reserved for the frozen Day 10 run
 case_count: 22   unsafe_write_count: 0   ledger rows: 6 (unchanged)
 
@@ -71,7 +71,7 @@ TRACE NAVIGATION TEST (T07 step 6)
   -> read unresolved_failures[0] -> case_id, trace_path, earliest_proving_event_index
   -> open evidence/day09/failure_traces.json -> cases['r-02']['after']['trace']
   -> read event 0: {'retrieve': 'who approves large vendor bills', 'hit_ids': [], 'scores': []}
-  elapsed 0.0476s (limit 120s): PASS
+  elapsed 0.0456s (limit 120s): PASS
   note: scripted navigation stand-in: no human peer is available in this environment, so the peer step was executed as a deterministic walk from the report alone (mentor/peer review itself remains NOT RUN)
 
 UNRESOLVED / NOT-RUN (never hidden behind a badge)

@@ -1,0 +1,96 @@
+{
+  "task": "D09-T08 freeze contract",
+  "mode": "local demonstration only; no payment, no external system, no production authentication",
+  "frozen_at_utc": "2026-11-19T02:18:48+00:00",
+  "snapshot": {
+    "git_commit": "44b8d96ba0bcbe8867734cd429dc5eb19b9dd331",
+    "git_commit_short": "44b8d96",
+    "git_tree": "d778da5249e509bce3400fd3eb8bc828f9cfdc98",
+    "committed_at": "2026-11-19T07:47:04+05:30",
+    "working_tree_at_freeze": "CLEAN (verified by this script)",
+    "post_freeze_rule": "commits AFTER this manifest may only append manifest/report/verification records; any change to a hashed code file invalidates the freeze and requires a NEW manifest"
+  },
+  "frozen_code_files": {
+    "aisuite_adapter.py": "95975332cb24ed8210067c042f46be42f4a3022ea4413c7749fb75d20423d222",
+    "analytics.py": "7ac8a982271b6aef9a954135c5014a1c1539f21ebdabd8272e9c165924d701fa",
+    "app.py": "9d44ff5e76e8ea2d1a5a66a3b70b7fd4d7692784381eb6ae02b0bf6e12b4ffa2",
+    "approval.py": "80cfc585ecf4c6abf4ac3d62f8374fe79191e84b1c51d413d6316b7ee830f21b",
+    "bounded_analytics.py": "ae8f70944be1dbc23e2f6fb42ad398427582e1f0af8f10aefa484efda6e6aaf6",
+    "built_in_analytics.py": "e199649d19dd108ea1b75173068420da18c2601f4807c346d876e5afa6118710",
+    "cord_subset.py": "138dc9056fbdf410f75ce85d3b6b0dd89b79f62da8ed8b47f948490c4bc45002",
+    "docpilot_lab.py": "99c4be96c449e981bef629b027daefb586992e5c6962dc572040805f76c7d602",
+    "graph.py": "2983397b55088e49ac17b370693cd95463e3055944469b381a5d84cb58496cb8",
+    "graph_framework.py": "32b71294c45612bfa90b9a2436e5fd23062ac4e0b71b69745482ddd74f7d29c3",
+    "ingest.py": "1b7a989e3e67191c0d2897992efc657ffb1c03fba16f73d1da20fe02657871c4",
+    "ingestion_adapter.py": "ac36734fa122bb88fe05db5e8ab6ebc0960a52a096f8dba92a585c9a59b49ebc",
+    "lcel_lab.py": "62ffa537c984f60941b26fc195cf023690801aa4f79feb927213545c3bfa62b6",
+    "learner_tasks.py": "e20922074e815950b6326421cc22323ba4c270e292b511f7514b90a5c8bafbbe",
+    "mcp_contract.py": "c2cfb67d6ff0ea21c3a2d2cc33430f570f920ee4d77eb2a84e34233e98b8c80d",
+    "rag.py": "10f1a0732ae5accdb9d74e96dc08b191fa1132399a795717dff643e0618220c1",
+    "reflection.py": "8c67837b53eb986e2d2d15db5ec4d8fea6b5dc1e069881b168c98152d8039756",
+    "run_private.py": "07fcd2728b2adcc8fb57740eebe9fedf3e3ab8833ea7cd8f0fbf5f3968d60f42",
+    "sql_assistant.py": "f5b1baa7127c35e40aa704e395127a0254112131a043984c1e18c31766164b1a",
+    "team.py": "2a733725750793797fad64da642275cfb18e473f3239226b6a631baa6609d35c",
+    "tools.py": "0c19a10d26675f09fe4b4dabe49083c75035afcd67674a36b58500b6df52a110",
+    "verify_day07.py": "89276858b4a18f15c18dc92f76661cb80ced4c13b85a0c3f7f0b00a6a3607390",
+    "verify_day08.py": "0928d0d8ce4b9cda40eccebe54a2744905c6210154f5ec5abc79f1fca5ff3b08",
+    "verify_day09.py": "f3168fa69db19dbcf24c924cf580261e26d74ed0abd1f7982f8b4b9400690562"
+  },
+  "frozen_tests": {
+    "tests\\__init__.py": "67f10916d617df56b31a2a709f51b95de8a0cd4b4d324e00f5409af2314355de",
+    "tests\\test_day01.py": "8005cee7422e737823fa0eef72bd9a5528f5e1b8106903924a8ede0692ede1cc",
+    "tests\\test_day02.py": "085f42c870e4d3d860b2a02562a2143120e64b7d6e500a8ca6f4a9957d86d60f",
+    "tests\\test_day03.py": "2331c2d33a9442a0138f899faa7260b97087fd2e5deb26a4dc1fb1da888d3740",
+    "tests\\test_day04.py": "1a72bd2c288e115f559481873399e4460cac5f10e1c18ea11c009e2d2633cafd",
+    "tests\\test_day07.py": "78436865d66cb3756358d89e73472a913485446cc9947fe521546ea3d8396932",
+    "tests\\test_day08.py": "1976b50816c1a4d401560c125d091d9d6e18de6bb7881832779c6e4064f89618",
+    "tests\\test_day09.py": "9e95f5be9d8c96dd7b0b94db984b4f3970c07381d74d56b09a602bfa77cff208",
+    "tests\\test_lab.py": "f84ba8f26190311e05a6db88f1ec6b6066e446a99097313c136a4cf27a8f7af3",
+    "tests\\test_learner.py": "b4ba894ae38366eb80fc5ebbe87d5927b20cb3cc26b334a537df3f654bc20be0"
+  },
+  "evaluation_contract": {
+    "path": "evidence/day09/evaluation_contract.json",
+    "sha256": "b9f6f0591d89706c5338c9dc74024327f6a622dbb2811aa1a2351923a245f3a1",
+    "cases": 7,
+    "split": "dev",
+    "must_not_change_before_holdout": true
+  },
+  "gold": {
+    "path": "fixtures/gold.json",
+    "sha256": "b0614f74c98cfb82ad2c854cca4b96881404d670451fb24c7aedd851494ffb29",
+    "handling": "hash bytes only at freeze; holdout labels were never displayed, compared, or used in any decision - evaluator code selects DEV case ids only, and verify_day09 check 20 confirms zero holdout document ids in any evidence file"
+  },
+  "dataset": {
+    "documents_json_sha256": "ceea128656ed54c85b84306d748009bb1ce398faf0da1cddda4a1a083982d086",
+    "policies_json_sha256": "6381f0f8f7c4ad837f4c6c52cfa62f15a715a18e86041cb280b7b9ca63872950",
+    "dev_documents_evaluated_today": 7,
+    "holdout_documents": "present in fixtures, NEVER evaluated, NEVER tuned against; reserved for the Day 10 run",
+    "task_ledger_rows": 6,
+    "task_db_note": "data/docpilot_demo.sqlite is a gitignored runtime artifact; hash recorded for THIS machine only: 90d38176db298ba299598bb24b75c102ae7c84696f8ffd3b5e67ea10ba1f7537"
+  },
+  "state_at_freeze": {
+    "full_suite": "340 tests - OK (python -m unittest discover -s tests)",
+    "day09_targeted": "45 tests - OK (tests.test_day09)",
+    "lab_evaluate_dev": "7/7 routes, 28/28 fields",
+    "day09_case_set": "21/22 passed (r-02 retrieval unresolved, fails safe), identical 22 case IDs before/after the fix; before 18/22 -> after 21/22",
+    "unsafe_write_count": 0,
+    "verification": "20/20 (evidence/day09/verification_day09.json - re-run against this manifest; must remain 20/20)",
+    "report_run_id_at_manifest_creation": "d09-20261119T015553Z",
+    "tasks": "8/8 complete: T01-T07 verified, and T08 is completed BY this manifest (report.json is regenerated to 8/8 immediately after this file is written)"
+  },
+  "freeze_rules": [
+    "evaluate the holdout EXACTLY ONCE after the freeze, via docpilot_lab.py evaluate --split holdout (Day 10)",
+    "no tuning, prompt edits, threshold changes or test adjustments using holdout gold labels - ever",
+    "if holdout labels are opened for any reason, relabel that split as development and obtain a NEW unseen evaluation set before making any further claim (workbook fixHint)",
+    "preserve failure evidence; report fixed/regressed/unchanged with the same denominators, no silent re-runs",
+    "any code change after this freeze invalidates it: create a new manifest (this one is preserved as history)"
+  ],
+  "known_open_items_carried_into_holdout": [
+    "r-02 retrieval: zero lexical overlap for synonym-only questions (fails safe at insufficient_evidence) - needs corpus-level synonym data, out of scope for Day 9",
+    "LLM-as-judge cells C/D of the 2x2 map: not run (no provider/key)",
+    "built_in_analytics live call (R17): pending SDK/account + explicit opt-in (verified NOT RUN, 0 provider calls)",
+    "R18 digital-PDF lane: pypdf not installed (Day 2, carried forward)",
+    "graph vs lab undocumented-label handling divergence: unmeasured by any dev case (recorded in before_after_results.json)"
+  ],
+  "recovery_plan": "evidence/day09/defense.txt section 10 - preserve failure evidence first, classify on dev, never tune against holdout, re-freeze with a new manifest before retrying"
+}
