@@ -1,0 +1,297 @@
+{
+  "task": "D10-T01 freeze the release candidate",
+  "project_name": "DocPilot Lab - agentic AI practice project (offline, fictional data)",
+  "mode": "local demonstration only; no payment, no external system, no production authentication",
+  "generated_at_utc": "2026-11-19T02:51:25+00:00",
+  "status_vocabulary": {
+    "capabilities": [
+      "Implemented",
+      "Partially implemented",
+      "Not implemented"
+    ],
+    "framework_demos": {
+      "installed": "package importable in this environment, not demonstrated",
+      "mock-tested": "exercised locally with deterministic/scripted inputs; no external service or model call",
+      "live-tested": "a real listening endpoint or external service was actually reached and answered",
+      "not-run": "never executed in this project (reason recorded)"
+    }
+  },
+  "current_candidate": {
+    "candidate_id": "rc-1.2",
+    "release_date": "2026-11-19",
+    "code_snapshot": {
+      "git_commit": "0cb288758f56e81fbab4cd5ed8fd30d4c8cb5557",
+      "git_commit_short": "0cb2887",
+      "git_tree": "a419ca760ab328a4ef0b76415aed855d9ff07409",
+      "working_tree": "CLEAN (asserted by this script)",
+      "note": "Day 9 freeze commit 0cb2887 + Day 10 T01 evidence only; no code file changed for rc-1.0"
+    },
+    "python": {
+      "version": "3.12.10",
+      "interpreter": "C:\\docpilot-lab\\.venv\\Scripts\\python.exe",
+      "intended_baseline": "3.11 or 3.12 (README); 3.12.10 is what actually ran here"
+    },
+    "dependencies": {
+      "baseline": "the supplied reference (docpilot_lab.py + tests/test_lab.py) runs on the Python standard library alone - no package install required",
+      "installed_in_venv": {
+        "framework_graph": {
+          "langgraph": "1.2.22",
+          "langchain-core": "1.8.1"
+        },
+        "schema_and_data": {
+          "pydantic": "2.14.3",
+          "pandas": "3.1.1",
+          "numpy": "2.5.5"
+        },
+        "local_api": {
+          "fastapi": "0.165.0",
+          "uvicorn": "0.54.0",
+          "starlette": "1.10.0",
+          "httpx": "0.28.1"
+        },
+        "http_client": {
+          "requests": "2.34.2",
+          "httpx": "0.28.1"
+        },
+        "open_data_lane_optional": {
+          "datasets": "5.2.0",
+          "pillow": "13.0.0"
+        }
+      },
+      "not_installed": [
+        "aisuite",
+        "autogen-agentchat",
+        "autogen-ext",
+        "docker",
+        "langchain-google-genai",
+        "matplotlib",
+        "openai",
+        "pypdf",
+        "pytest"
+      ],
+      "recorded_by": "importlib.metadata at manifest generation - actual installed versions, never invented pins"
+    },
+    "datasets": {
+      "fixture_dataset_id": "DocPilot synthetic teaching fixtures v1",
+      "license": "CC0-1.0: synthetic teaching text, no real people or transactions",
+      "fixture_as_of": "2026-11-11",
+      "splits": {
+        "dev": 7,
+        "holdout": 4
+      },
+      "files_sha256": {
+        "fixtures/documents.json": "ceea128656ed54c85b84306d748009bb1ce398faf0da1cddda4a1a083982d086",
+        "fixtures/policies.json": "6381f0f8f7c4ad837f4c6c52cfa62f15a715a18e86041cb280b7b9ca63872950",
+        "fixtures/gold.json": "b0614f74c98cfb82ad2c854cca4b96881404d670451fb24c7aedd851494ffb29"
+      },
+      "gold_handling": "evaluator-only; hash bytes recorded, labels never passed to prompts/retrieval/tools/memory",
+      "fresh_holdout_cases": "D10-T05 adds >=10 independently authored synthetic held-out cases AFTER this freeze (not present at rc-1.0)"
+    },
+    "policy_version": {
+      "primary": "POL-APPROVAL-V2 (version 2, valid 2026-01-01..2026-12-31, approval_threshold INR 5000.00, currency INR)",
+      "also_present": [
+        "POL-APPROVAL-V1 (expired - blocked path)",
+        "POL-EVIDENCE-V1",
+        "POL-PRIVACY-V1"
+      ],
+      "source": "fixtures/policies.json"
+    },
+    "prompt_and_config_versions": {
+      "app.EXTRACTION_PROMPT (D02-T06 four-section extraction prompt)": "d2470a9c757326b12c6ed29151ac5f49283f91bef857c160163a381fd79ba30b",
+      "evidence/day09/evaluation_contract.json (frozen D09 rubric)": "b9f6f0591d89706c5338c9dc74024327f6a622dbb2811aa1a2351923a245f3a1",
+      "sql_assistant.UNSUPPORTED_CONCEPT_PATTERNS (D09-T08 guard)": "761df5f12fbe295811139b3b9712dafae14a09dc24425d68fdfd0d99dac41025"
+    },
+    "execution_modes": [
+      "offline deterministic demo (default): python docpilot_lab.py demo / selftest / evaluate --split dev - no network, no key",
+      "local HTTP API (D10-T02, rc-1.1): uvicorn bound to 127.0.0.1 only - no auth, no TLS, demonstration only",
+      "explicit local approval write: python docpilot_lab.py approve ... --expected-hash <hash> (task-local SQLite only)",
+      "opt-in live provider lanes: REMAIN OFF (no key/package; DOCPILOT_ANALYTICS_LIVE / DOCPILOT_LIVE unset)"
+    ],
+    "capabilities": [
+      {
+        "capability": "Extract and validate",
+        "status": "Implemented",
+        "evidence_paths": [
+          "evidence/day02/02-extraction.txt",
+          "evidence/day02/03-schema.txt",
+          "tests/test_day02.py",
+          "ingest.py",
+          "app.py"
+        ],
+        "verification": "tests.test_day02 green in the 340-test suite (python -m unittest discover -s tests)",
+        "limits": "fictional labelled plain text only; the digital-PDF lane (pypdf) and OCR are NOT run - see framework demonstrations"
+      },
+      {
+        "capability": "Retrieve evidence",
+        "status": "Implemented",
+        "evidence_paths": [
+          "evidence/day05/02-retrieval.txt",
+          "evidence/day05/04-citations.txt",
+          "evidence/day05/07-retrieval-eval.txt",
+          "rag.py",
+          "docpilot_lab.py:retrieve"
+        ],
+        "verification": "retrieval tests green; unsupported query returns hits: [] (never invented evidence)",
+        "limits": "deterministic token-overlap retrieval with citations; no embeddings/semantic search (documented baseline)"
+      },
+      {
+        "capability": "Bounded workflow",
+        "status": "Implemented",
+        "evidence_paths": [
+          "evidence/day04/02-plain-graph.txt",
+          "evidence/day04/05-budgets.txt",
+          "graph.py",
+          "graph_framework.py",
+          "tests/test_day04.py"
+        ],
+        "verification": "tests.test_day04 34/34 green; step and time budgets enforced (D04-T05)",
+        "limits": "in-process graph; step/time budgets bound a run but are not a distributed execution guarantee"
+      },
+      {
+        "capability": "Review proposal",
+        "status": "Implemented",
+        "evidence_paths": [
+          "evidence/day08/review_contract.json",
+          "evidence/day08/review_flows_transcript.txt",
+          "approval.py",
+          "tests/test_day08.py"
+        ],
+        "verification": "three decisions, hash binding, stale/expiry rejections tested in tests.test_day08",
+        "limits": "reviewer_id is a demonstration label, NOT authenticated identity (stated in every review record)"
+      },
+      {
+        "capability": "Local approved ledger write",
+        "status": "Implemented",
+        "evidence_paths": [
+          "evidence/day08/idempotency_test.txt",
+          "evidence/day08/database_schema.txt",
+          "approval.py:execute_approved",
+          "tests/test_day08.py"
+        ],
+        "verification": "execute_approved gates 0-8, one-row idempotency, rollback probe and DUPLICATE_CONFLICT all tested",
+        "limits": "one task-local SQLite file; no payment, no external system, no multi-user concurrency design"
+      },
+      {
+        "capability": "Audit",
+        "status": "Implemented",
+        "evidence_paths": [
+          "evidence/day08/audit_review.txt",
+          "evidence/day08/audit_sample.jsonl",
+          "approval.py:append_event"
+        ],
+        "verification": "audit schema, redaction, failed-write-blocks-action tested in tests.test_day08",
+        "limits": "task-local JSONL is NOT tamper-proof (stated limitation); no hash chaining yet"
+      },
+      {
+        "capability": "Evaluation",
+        "status": "Partially implemented",
+        "evidence_paths": [
+          "evidence/day09/evaluation_contract.json",
+          "evidence/day09/report.json",
+          "evidence/day09/verification_day09.json",
+          "analytics.py",
+          "verify_day09.py"
+        ],
+        "verification": "dev split evaluated 7/7 routes + 28/28 fields; 20/20 Day 9 verification checks green",
+        "limits": "code evaluators only: LLM-as-judge cells C/D of the 2x2 map are NOT run (no provider/key); held-out evaluation runs in D10-T05 against this frozen candidate"
+      }
+    ],
+    "framework_demonstrations": [
+      {
+        "category": "LCEL",
+        "status": "mock-tested",
+        "evidence_paths": [
+          "evidence/day03/05-lcel.txt",
+          "lcel_lab.py"
+        ],
+        "note": "langchain-core installed; `python lcel_lab.py` exit 0 with captured output - deterministic RunnableLambda chain, no model call, no provider"
+      },
+      {
+        "category": "LangGraph",
+        "status": "mock-tested",
+        "evidence_paths": [
+          "evidence/day04/04-langgraph.txt",
+          "evidence/day04/07-react.txt",
+          "tests/test_day04.py",
+          "tests/test_day08.py"
+        ],
+        "note": "langgraph installed; compiled StateGraph, interrupt/checkpointer and plain-runner paths executed by tests - deterministic workflow, no model call"
+      },
+      {
+        "category": "AutoGen",
+        "status": "not-run",
+        "evidence_paths": [],
+        "note": "autogen-agentchat/autogen-ext NOT installed in this environment; workbook R08/R09 were documentation-checked only - no AutoGen code was executed here"
+      },
+      {
+        "category": "Provider bridge",
+        "status": "mock-tested",
+        "evidence_paths": [
+          "evidence/day07/adapter_trace.json",
+          "evidence/day07/environment_versions.txt",
+          "aisuite_adapter.py"
+        ],
+        "note": "fixture adapter ran in offline_simulation mode (D07-T06); aisuite/openai/langchain-google-genai are NOT installed, so every LIVE provider path (R10/R11/R17) is not-run - 0 provider calls ever made"
+      },
+      {
+        "category": "SQL/DataFrame",
+        "status": "mock-tested",
+        "evidence_paths": [
+          "evidence/day09/sql_cases.json",
+          "evidence/day09/analysis_requests.json",
+          "evidence/day09/sandbox_boundary.txt",
+          "sql_assistant.py",
+          "bounded_analytics.py"
+        ],
+        "note": "labelled mock-tested because no model or external service participates: REAL SQLite (read-only COPY, 17/17 cases) and REAL pandas 3.1.1 (4 accepted + 11 rejected replayed) executed locally; arbitrary SQL/Python generation is refused by design"
+      },
+      {
+        "category": "FastAPI",
+        "status": "not-run",
+        "evidence_paths": [],
+        "note": "fastapi/uvicorn installed during D10-T01 preparation, but no api.py existed yet at this candidate - the API demonstration is built and tested in D10-T02 (candidate rc-1.1)"
+      },
+      {
+        "category": "Container",
+        "status": "not-run",
+        "evidence_paths": [
+          "evidence/day10/container_status.txt"
+        ],
+        "note": "no container runtime (docker/podman) available on this machine; R15/R16 recipes reviewed, build NOT run - recorded in container_status.txt"
+      }
+    ],
+    "clean_test_copy": {
+      "path": "C:\\docpilot-lab-clean-test",
+      "method": "robocopy /E excluding .venv .venv-sdk .git __pycache__ workspace private_notes private_data",
+      "files_copied": 163,
+      "snapshot": "byte copy of rc-1.0 (this commit + this evidence)",
+      "original_working_dir_unchanged": true,
+      "purpose": "D10-T03 creates a FRESH venv here and runs the documented baseline commands without touching C:\\docpilot-lab"
+    },
+    "setup_prerequisites_and_predictable_failures": [
+      "Python 3.11/3.12 required; on Windows `python` may resolve to the Microsoft Store stub - use `py -3.11` or an explicit interpreter path (README)",
+      "a fresh venv must be created per machine (`.venv` is gitignored and not shipped); pip installs of optional framework packages need network access - offline machines still run the stdlib baseline",
+      "no container runtime installed here: R15/R16 build cannot run (container_status.txt)",
+      "matplotlib absent: chart rendering stays not-run (chart spec + reused D06 HTML only); pypdf absent: R18 digital-PDF lane not-run",
+      "no provider packages/keys: every live model lane is not-run by design (0 provider calls)",
+      "port 8000 may already be in use: pass --port to uvicorn (README)",
+      "`python docpilot_lab.py evaluate` (no --split) reveals holdout labels - use --split dev while developing (README caution)",
+      "data/docpilot_demo.sqlite and workspace/*.db are gitignored runtime artifacts; tests always use temporary directories"
+    ],
+    "candidate_note": "D10-T08 independent change: bounded queue capacity lowered from 5 to 3. This is a NEW candidate after rc-1.0; the Day 10 held-out evaluation score (14/14 status, 56/56 fields) remains attributed to rc-1.0 @ 0cb2887."
+  },
+  "history": [
+    {
+      "candidate_id": "rc-1.2",
+      "code_snapshot_commit": "0cb288758f56e81fbab4cd5ed8fd30d4c8cb5557",
+      "changed_files": [
+        "bounded_queue.py",
+        "tests/test_queue.py",
+        "evidence/day10/queue_simulation.json"
+      ],
+      "change": "D10-T08 independent change: bounded queue capacity 5 -> 3",
+      "evaluated_score": "held-out rc-1.0 @ 0cb2887: status 14/14 (1.0), fields 56/56 (1.0)",
+      "post_change_status": "rc-1.2 (this candidate); no code change to the frozen Day 9 core snapshot"
+    }
+  ]
+}

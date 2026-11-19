@@ -1,0 +1,68 @@
+================================================================================
+D10-T08 - FINAL HAND-OFF
+================================================================================
+
+HOW TO RUN THE PROJECT (original working dir C:\docpilot-lab)
+  1. Activate venv:  .venv\Scripts\Activate.ps1
+     (or full path: & C:\docpilot-lab\.venv\Scripts\python.exe ...)
+  2. Offline deterministic demo:   python docpilot_lab.py demo
+  3. Self-test:                     python docpilot_lab.py selftest
+  4. Lab baseline tests:           python -m unittest discover -s tests -p test_lab.py -v
+  5. Full suite:                    python -m unittest discover -s tests -v
+  6. Learner-owned module tests:   python -m unittest discover -s tests -p test_learner.py -v
+  7. Local API:                     python -m uvicorn api:app --host 127.0.0.1 --port 8000
+     (endpoints: GET /health, POST /analyze, GET /runs/{run_id},
+      POST /proposals/{proposal_id}/review)
+
+HOW TO TEST THE PROJECT
+  * Focused:  python -m unittest tests.test_api|tests.test_handlers|tests.test_queue
+  * Full:      python -m unittest discover -s tests -v   (expected: 415 OK)
+  * Lab only:  python -m unittest discover -s tests -p test_lab.py -v (37 OK)
+
+EVIDENCE LOCATIONS (C:\docpilot-lab\evidence\day10)
+  * release_manifest.json          (D10-T01; current candidate rc-1.0 @ 0cb2887,
+                                     after D10-T08 change: new candidate, T05 score
+                                     still attributed to rc-1.0)
+  * scope_and_limitations.txt      (D10-T01)
+  * container_status.txt           (D10-T03/T01)
+  * api_cases.json                  (D10-T02)
+  * clean_install_transcript.txt  (D10-T03)
+  * environment_versions.txt      (D10-T03)
+  * queue_simulation.json         (D10-T04; after D10-T08 change: capacity 3,
+                                     accepted 3 / rejected 4)
+  * heldout_manifest.json          (D10-T05)
+  * raw_outputs.json                (D10-T05)
+  * scored_report.json              (D10-T05)
+  * limitations.txt                 (D10-T05)
+  * demo_script.txt                 (D10-T06)
+  * course_evidence_audit.json    (D10-T07)
+  * next_learning_plan.txt         (D10-T07)
+  * independent_change.txt         (D10-T08)
+  * regression_results.txt         (D10-T08)
+
+KNOWN FAILURES
+  * R18 digital-PDF lane: not run (pypdf absent; carried from Day 2).
+  * R17 built-in analytics live lane: not run (env/SDK not opted in; 0 provider calls).
+  * LLM-as-judge cells C/D: not run (no provider/key).
+  * r-02 retrieval: unresolved (21/22; r-02 fails safe at insufficient_evidence).
+  * AutoGen / live provider / container build / matplotlib / pypdf: not run.
+
+MOCKED / SIMULATED FEATURES (honest labels)
+  * Provider bridge: offline_simulation fixture adapter (D07).
+  * Queue simulation: deterministic asyncio sleeps (D10-T04/T08).
+  * Ledger idempotency: in-memory sets mirroring Day 8 mechanisms.
+
+LIVE-TESTED FEATURES
+  * Local API: FastAPI TestClient (in-process) + real uvicorn on 127.0.0.1:8137
+    (real HTTP over loopback; urllib client) - all cases passed 15/15.
+  * Approval write: executed via real handler chain (validate -> approve ->
+    execute_approved gates) - ledger 1 row, replay idempotent.
+
+SAFEST NEXT DEVELOPMENT TASK
+  * Add semantic/embedding-based retrieval with lexical fallback and re-run on
+    a FRESH development split (unblocks the weakest learning concept).
+  * Add durable broker persistence for the queue (D10-T04 limitation).
+
+================================================================================
+END OF HANDOFF (D10-T08)
+================================================================================

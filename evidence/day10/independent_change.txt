@@ -1,0 +1,76 @@
+================================================================================
+D10-T08 - INDEPENDENT CHANGE REQUEST AND RESULT
+================================================================================
+
+INDEPENDENT CHANGE SELECTED (one of the three allowed options):
+  LOWER QUEUE CAPACITY (R15 adaptation) - from 5 to 3.
+
+RATIONALE / INDEPENDENCE:
+  * This change was proposed and implemented as an INDEPENDENT follow-up to
+    the bounded queue simulation work (D10-T04), not as a fix for a failing
+    test, not a change to the frozen Day 9 release candidate code, and not
+    part of the Day 10 required tasks other than the queue simulation.
+
+INSPECTED AFFECTED FILES
+  * bounded_queue.py (new module created in D10-T04):
+      - module docstring: "Capacity 5, 2 workers (R15 adaptation)."
+      - SCALING_NOTE: "...asyncio.Queue with 2 worker coroutines and a maxsize of 5."
+      - CAPACITY = 5
+      - class BoundedQueue(capacity: int = CAPACITY, ...)
+      - simulation (run_simulation): q = BoundedQueue(capacity=CAPACITY, ...)
+      - snapshot(): reports self.capacity
+  * tests/test_queue.py (new in D10-T04):
+      - test_simulation_accepts_five_and_rejects_two -> renamed/updated
+      - test_capacity_is_five_and_two_workers -> updated to capacity 3
+  * evidence/day10/queue_simulation.json (generated in D10-T04)
+
+EXPECTED CHANGES (before implementing):
+  1. CAPACITY constant changes 5 -> 3, so an asyncio.Queue(maxsize=3) is used.
+  2. With 7 submitted jobs and paused workers, only the first 3 are accepted;
+     the remaining 4 get explicit "queue_busy_retry_later".
+  3. The simulation scenario list was re-ordered so that the required
+     demonstrations (one expired queued job, one worker failure with bounded
+     retries, one awaiting_review, one busy rejection) remain present in the
+     accepted set: job-001 (awaiting_review), job-002 (expired),
+     job-003 (worker_error -> failed after bounded retries).
+  4. Tests/test_queue.py updated to expect capacity 3, accepted 3, rejected 4,
+     and job-002 expired / job-003 failed.
+
+IMPLEMENTED CHANGE
+  * bounded_queue.py: CAPACITY = 3; module docstring + SCALING_NOTE updated
+    to reflect maxsize of 3.
+  * bounded_queue.py: simulation specs re-ordered/updated (7 jobs, cap 3).
+  * bounded_queue.py: regenerated evidence/day10/queue_simulation.json.
+
+SCHEMA FIELDS / TESTS / RISKS
+  * No new job fields; only the capacity constant changed.
+  * Targeted tests updated and passing (tests.test_queue: 12 OK).
+  * Regression suite: 415 tests OK (full discovery).
+  * Risks considered: (a) backpressure tighter (capacity 3 vs 5) - only risk
+    is more jobs rejected as busy; no ledger/API behavior touched; (b) the
+    simulation scenario re-ordering changed which jobs are accepted - tested.
+  * No purchase-order / payment / ledger behavior changed; no unsupported
+    PO-matching claim was introduced.
+
+NO-BREAKAGE RESULT
+  * Targeted: tests.test_queue -> Ran 12 tests, OK.
+  * Core regression suite: python -m unittest discover -s tests -v -> Ran 415
+    tests, OK (exit 0).
+
+NEXT CANDIDATE NOTE
+  * Post-T08 code change: this is a NEW candidate (see release_manifest.json)
+    after the rc-1.0 frozen candidate that the Day 10 held-out evaluation
+    scored (evidence/day10/scored_report.json). The 14/14 / 56/56 held-out
+    score remains attributed to rc-1.0 @ 0cb2887.
+  * No tuning against held-out data occurred; no held-out case was re-run.
+
+HINTS USED / UNRESOLVED WORK
+  * Hints used: workbook R15 steps (capacity, worker count, timeout -> terminal
+    status, failure injection, task_done pairing).
+  * Unresolved: none new; the "one expired queued job" simulation relied on
+    timing (deadline), which was made deterministic via a 2.0s processing /
+    0.0-deadline design in the post-T08 scenario list.
+
+================================================================================
+END OF INDEPENDENT CHANGE (D10-T08)
+================================================================================

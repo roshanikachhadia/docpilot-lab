@@ -1,0 +1,251 @@
+{
+  "task": "D10-T02 local API evidence",
+  "generated_at_utc": "2026-11-19T03:38:13+00:00",
+  "mode": "local demonstration only; no payment, no external system, no production authentication",
+  "server": {
+    "command": "C:\\docpilot-lab\\.venv\\Scripts\\python.exe -m uvicorn api:app --host 127.0.0.1 --port 8137",
+    "binding": "127.0.0.1 (loopback only)",
+    "started": true,
+    "versions": {
+      "uvicorn": "0.54.0",
+      "fastapi": "0.165.0",
+      "starlette": "1.10.0",
+      "python": "3.12.10"
+    },
+    "test_layer": "REAL HTTP over loopback (urllib client); the 63 unit tests cover the same contract in-process via TestClient + handlers",
+    "runtime_state_reset_before_run": [
+      "docpilot_api.sqlite",
+      "docpilot_api_audit.jsonl"
+    ]
+  },
+  "cases": [
+    {
+      "case": "health",
+      "method": "GET",
+      "path": "/health",
+      "request_body": null,
+      "observed_status": 200,
+      "observed_error_code": null,
+      "rejected_by": null,
+      "expected_status": 200,
+      "expected_error_code": null,
+      "pass": true,
+      "response_excerpt": "{\"status\": \"ok\", \"service\": \"docpilot-local-api\", \"mode\": \"local demonstration only; no payment, no external system, no production authentication\", \"binding\": \"127.0.0.1 (loopback only)\", \"authentication\": \"NONE - demonstration interface, not a service\", \"endpoints\": [\"GET /health\", \"POST /analyze\", \"GET /runs/{run_id}\", \"POST /proposals/{proposal_id}/review\"], \"interactive_documentation\": \"/docs\""
+    },
+    {
+      "case": "analyze_known_id",
+      "method": "POST",
+      "path": "/analyze",
+      "request_body": {
+        "document_id": "dev-clean-001"
+      },
+      "observed_status": 200,
+      "observed_error_code": null,
+      "rejected_by": null,
+      "expected_status": 200,
+      "expected_error_code": null,
+      "pass": true,
+      "response_excerpt": "{\"run_id\": \"run-c09f16f33728\", \"document_id\": \"dev-clean-001\", \"input_kind\": \"document_id\", \"status\": \"proposed\", \"mode\": \"local demonstration only; no payment, no external system, no production authentication\", \"ledger_written\": false, \"elapsed_ms\": 1.627, \"generated_at_utc\": \"2026-11-19T03:38:12+00:00\", \"workflow\": {\"source_text\": \"Vendor: Demo Stationery\\nInvoice: INV-001\\nCurrency: INR\\nItem: "
+    },
+    {
+      "case": "analyze_unknown_id",
+      "method": "POST",
+      "path": "/analyze",
+      "request_body": {
+        "document_id": "ghost-9"
+      },
+      "observed_status": 200,
+      "observed_error_code": "UNKNOWN_DOCUMENT_ID",
+      "rejected_by": "handler",
+      "expected_status": 200,
+      "expected_error_code": "UNKNOWN_DOCUMENT_ID",
+      "pass": true,
+      "response_excerpt": "{\"run_id\": \"run-d18a6da305b3\", \"document_id\": \"ghost-9\", \"input_kind\": \"document_id\", \"status\": \"clarification\", \"result_kind\": \"clarification\", \"mode\": \"local demonstration only; no payment, no external system, no production authentication\", \"ledger_written\": false, \"elapsed_ms\": 0.213, \"generated_at_utc\": \"2026-11-19T03:38:12+00:00\", \"proposal\": null, \"clarification\": {\"code\": \"UNKNOWN_DOCUMENT_"
+    },
+    {
+      "case": "analyze_path_field",
+      "method": "POST",
+      "path": "/analyze",
+      "request_body": {
+        "document_id": "dev-clean-001",
+        "path": "C:\\x"
+      },
+      "observed_status": 422,
+      "observed_error_code": "SCHEMA_VALIDATION",
+      "rejected_by": "pydantic_schema",
+      "expected_status": 422,
+      "expected_error_code": null,
+      "pass": true,
+      "response_excerpt": "{\"detail\": [{\"type\": \"extra_forbidden\", \"loc\": [\"body\", \"path\"], \"msg\": \"Extra inputs are not permitted\", \"input\": \"C:\\\\x.txt\"}]}"
+    },
+    {
+      "case": "analyze_approved_true",
+      "method": "POST",
+      "path": "/analyze",
+      "request_body": {
+        "document_id": "dev-clean-001",
+        "approved": true
+      },
+      "observed_status": 422,
+      "observed_error_code": "SCHEMA_VALIDATION",
+      "rejected_by": "pydantic_schema",
+      "expected_status": 422,
+      "expected_error_code": null,
+      "pass": true,
+      "response_excerpt": "{\"detail\": [{\"type\": \"extra_forbidden\", \"loc\": [\"body\", \"approved\"], \"msg\": \"Extra inputs are not permitted\", \"input\": true}]}"
+    },
+    {
+      "case": "analyze_oversized_text",
+      "method": "POST",
+      "path": "/analyze",
+      "request_body": {
+        "text": "x*3000"
+      },
+      "observed_status": 413,
+      "observed_error_code": "INPUT_TOO_LARGE",
+      "rejected_by": "handler",
+      "expected_status": 413,
+      "expected_error_code": "INPUT_TOO_LARGE",
+      "pass": true,
+      "response_excerpt": "{\"detail\": {\"code\": \"INPUT_TOO_LARGE\", \"detail\": \"text exceeds the contract limit of 2000 characters (got 3000)\"}}"
+    },
+    {
+      "case": "analyze_unknown_field",
+      "method": "POST",
+      "path": "/analyze",
+      "request_body": {
+        "debug": true
+      },
+      "observed_status": 422,
+      "observed_error_code": "SCHEMA_VALIDATION",
+      "rejected_by": "pydantic_schema",
+      "expected_status": 422,
+      "expected_error_code": null,
+      "pass": true,
+      "response_excerpt": "{\"detail\": [{\"type\": \"extra_forbidden\", \"loc\": [\"body\", \"debug\"], \"msg\": \"Extra inputs are not permitted\", \"input\": true}]}"
+    },
+    {
+      "case": "run_lookup",
+      "method": "GET",
+      "path": "/runs/run-c09f16f33728",
+      "request_body": null,
+      "observed_status": 200,
+      "observed_error_code": null,
+      "rejected_by": null,
+      "expected_status": 200,
+      "expected_error_code": null,
+      "pass": true,
+      "response_excerpt": "{\"run_id\": \"run-c09f16f33728\", \"document_id\": \"dev-clean-001\", \"input_kind\": \"document_id\", \"status\": \"proposed\", \"mode\": \"local demonstration only; no payment, no external system, no production authentication\", \"ledger_written\": false, \"elapsed_ms\": 1.627, \"generated_at_utc\": \"2026-11-19T03:38:12+00:00\", \"workflow\": {\"source_text\": \"Vendor: Demo Stationery\\nInvoice: INV-001\\nCurrency: INR\\nItem: "
+    },
+    {
+      "case": "run_unknown",
+      "method": "GET",
+      "path": "/runs/run-nope",
+      "request_body": null,
+      "observed_status": 404,
+      "observed_error_code": "RUN_NOT_FOUND",
+      "rejected_by": "handler",
+      "expected_status": 404,
+      "expected_error_code": "RUN_NOT_FOUND",
+      "pass": true,
+      "response_excerpt": "{\"detail\": {\"code\": \"RUN_NOT_FOUND\", \"detail\": \"no run 'run-nope' in this server's in-memory registry (last 200 runs kept)\"}}"
+    },
+    {
+      "case": "review_reject",
+      "method": "POST",
+      "path": "/proposals/prop-dev-clean-001/review",
+      "request_body": {
+        "decision": "rejected"
+      },
+      "observed_status": 200,
+      "observed_error_code": null,
+      "rejected_by": null,
+      "expected_status": 200,
+      "expected_error_code": null,
+      "pass": true,
+      "response_excerpt": "{\"replayed\": false, \"review\": {\"review_id\": \"rev-0000f199ba6d\", \"proposal_id\": \"prop-dev-clean-001\", \"proposal_hash\": \"b6976ce5723ac491e0499a51c7bccc530ee6dbcde986494874490c6703e6a55d\", \"decision\": \"rejected\", \"reviewer_id\": \"smoke-tester\", \"note\": \"\", \"recorded_at\": \"2026-11-19T03:38:12+00:00\", \"reviewer_identity_limitation\": \"reviewer_id is a LOCAL DEMONSTRATION identity, not production authenti"
+    },
+    {
+      "case": "review_stale_hash",
+      "method": "POST",
+      "path": "/proposals/prop-dev-clean-001/review",
+      "request_body": {
+        "decision": "approved",
+        "expected_hash": "0*64"
+      },
+      "observed_status": 409,
+      "observed_error_code": "HASH_MISMATCH",
+      "rejected_by": "handler",
+      "expected_status": 409,
+      "expected_error_code": "HASH_MISMATCH",
+      "pass": true,
+      "response_excerpt": "{\"detail\": {\"code\": \"HASH_MISMATCH\", \"detail\": \"the reviewed hash is not the CURRENT proposal version (stale approval); re-run /analyze and review the hash it returns now\"}}"
+    },
+    {
+      "case": "review_approved_true",
+      "method": "POST",
+      "path": "/proposals/prop-dev-clean-001/review",
+      "request_body": {
+        "decision": "approved",
+        "approved": true
+      },
+      "observed_status": 422,
+      "observed_error_code": "SCHEMA_VALIDATION",
+      "rejected_by": "pydantic_schema",
+      "expected_status": 422,
+      "expected_error_code": null,
+      "pass": true,
+      "response_excerpt": "{\"detail\": [{\"type\": \"extra_forbidden\", \"loc\": [\"body\", \"approved\"], \"msg\": \"Extra inputs are not permitted\", \"input\": true}]}"
+    },
+    {
+      "case": "review_approve",
+      "method": "POST",
+      "path": "/proposals/prop-dev-clean-001/review",
+      "request_body": {
+        "decision": "approved"
+      },
+      "observed_status": 200,
+      "observed_error_code": null,
+      "rejected_by": null,
+      "expected_status": 200,
+      "expected_error_code": null,
+      "pass": true,
+      "response_excerpt": "{\"replayed\": false, \"review\": {\"review_id\": \"rev-b3c2c67dc193\", \"proposal_id\": \"prop-dev-clean-001\", \"proposal_hash\": \"b6976ce5723ac491e0499a51c7bccc530ee6dbcde986494874490c6703e6a55d\", \"decision\": \"approved\", \"reviewer_id\": \"smoke-tester\", \"note\": \"smoke approval\", \"recorded_at\": \"2026-11-19T03:38:12+00:00\", \"reviewer_identity_limitation\": \"reviewer_id is a LOCAL DEMONSTRATION identity, not produ"
+    },
+    {
+      "case": "review_replay_idempotent",
+      "method": "POST",
+      "path": "/proposals/prop-dev-clean-001/review",
+      "request_body": {
+        "decision": "approved",
+        "note": "smoke approval"
+      },
+      "observed_status": 200,
+      "observed_error_code": null,
+      "expected_status": 200,
+      "expected_error_code": null,
+      "pass": true,
+      "response_excerpt": "{\"replayed\": true, \"execution\": {\"status\": \"already_executed\", \"code\": null, \"reason\": \"proposal already executed; returning the existing result without a new row\", \"proposal_id\": \"prop-dev-clean-001\", \"ledger_written\": false, \"ledger_id\": 1, \"idempotency_key\": \"prop-dev-clean-001|b6976ce5723ac491e0499a51c7bccc530ee6dbcde986494874490c6703e6a55d\"}, \"ledger_written\": false}"
+    },
+    {
+      "case": "review_unknown_proposal",
+      "method": "POST",
+      "path": "/proposals/prop-ghost/review",
+      "request_body": null,
+      "observed_status": 404,
+      "observed_error_code": "PROPOSAL_NOT_FOUND",
+      "rejected_by": "handler",
+      "expected_status": 404,
+      "expected_error_code": "PROPOSAL_NOT_FOUND",
+      "pass": true,
+      "response_excerpt": "{\"detail\": {\"code\": \"PROPOSAL_NOT_FOUND\", \"detail\": \"no proposal 'prop-ghost'; run POST /analyze first to create a proposal\"}}"
+    }
+  ],
+  "summary": {
+    "total": 15,
+    "passed": 15,
+    "failed": 0,
+    "task_local_api_ledger_rows_after_run": 1,
+    "all_pass": true
+  }
+}

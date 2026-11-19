@@ -1,0 +1,47 @@
+{
+  "task": "D10-T05 frozen held-out evaluation",
+  "generated_at_utc": "2026-11-19T09:30:00+00:00",
+  "mode": "local demonstration only; no payment, no external system, no production authentication",
+  "candidate_confirmation": {
+    "code_snapshot_commit": "0cb288758f56e81fbab4cd5ed8fd30d4c8cb5557",
+    "day9_code_snapshot": "44b8d96ba0bcbe8867734cd429dc5eb19b9dd331",
+    "contract_sha256": "b9f6f059 (from evidence/day09/freeze_manifest.json)",
+    "gold_sha256_bytes": "b0614f74c98cfb82ad2c854cca4b96881404d670451fb24c7aedd851494ffb29",
+    "fixture_as_of": "2026-11-11",
+    "policy_version": "POL-APPROVAL-V2 (version 2, valid 2026-01-01..2026-12-31)",
+    "execution_mode": "offline deterministic; no model calls; no network"
+  },
+  "gold_handling": {
+    "rule": "gold labels are read ONLY by the evaluator (docpilot_lab.evaluate / the scoring script). They are never passed to prompts, retrieval, tools or memory.",
+    "kit_holdout_unblinded": "yes - via the single mandated `evaluate --split holdout` run below; those 4 cases are now considered development data per the freeze rule.",
+    "fresh_cases_gold_location": "fixtures/holdout_day10_gold.json (evaluator-only; not imported by the workflow)"
+  },
+  "datasets": {
+    "kit_holdout_4_cases": {
+      "source": "fixtures/documents.json split=holdout (holdout-clean-101 .. holdout-zero-104)",
+      "count": 4,
+      "run": "python docpilot_lab.py evaluate --split holdout (run exactly once)",
+      "result": "status 4/4 (1.0), fields 16/16 (1.0)",
+      "raw_output_file": "C:/Users/kachh/AppData/Local/Temp/opencode/kit_holdout_output.json"
+    },
+    "fresh_held_out": {
+      "document_file": "fixtures/holdout_day10.json",
+      "gold_file": "fixtures/holdout_day10_gold.json",
+      "count": 14,
+      "split_name": "holdout_day10",
+      "authoring_rule": "expected values derived from the documented contract, never from running the code",
+      "run_once": true,
+      "raw_outputs_file": "evidence/day10/raw_outputs.json",
+      "scored_report_file": "evidence/day10/scored_report.json"
+    }
+  },
+  "cord_open_data_lane": {
+    "status": "NOT RUN",
+    "reason": "synthetic-data-only policy (standing rule 9) and no genuine download/annotation/execution completed; recipe R01 reviewed only",
+    "license_check": "not performed (no download)",
+    "dev_receipts_inspected": 0,
+    "evaluated_receipts": 0,
+    "honest_label": "not-run, not fabricated"
+  },
+  "evaluation_claims": "evidence-based only; see scored_report.json and limitations.txt"
+}

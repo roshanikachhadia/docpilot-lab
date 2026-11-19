@@ -1,0 +1,296 @@
+{
+  "capacity": 3,
+  "worker_count": 2,
+  "max_retries": 2,
+  "processing_timeout_seconds": 0.25,
+  "submissions": [
+    {
+      "job_id": "job-001",
+      "accepted": true,
+      "reason": "accepted",
+      "status": "queued",
+      "retry_after": null
+    },
+    {
+      "job_id": "job-002",
+      "accepted": true,
+      "reason": "accepted",
+      "status": "queued",
+      "retry_after": null
+    },
+    {
+      "job_id": "job-003",
+      "accepted": true,
+      "reason": "accepted",
+      "status": "queued",
+      "retry_after": null
+    },
+    {
+      "job_id": "job-004",
+      "accepted": false,
+      "reason": "queue_busy_retry_later",
+      "retry_after": "retry after a worker frees a slot (capacity=3)"
+    },
+    {
+      "job_id": "job-005",
+      "accepted": false,
+      "reason": "queue_busy_retry_later",
+      "retry_after": "retry after a worker frees a slot (capacity=3)"
+    },
+    {
+      "job_id": "job-006",
+      "accepted": false,
+      "reason": "queue_busy_retry_later",
+      "retry_after": "retry after a worker frees a slot (capacity=3)"
+    },
+    {
+      "job_id": "job-007",
+      "accepted": false,
+      "reason": "queue_busy_retry_later",
+      "retry_after": "retry after a worker frees a slot (capacity=3)"
+    },
+    {
+      "job_id": "job-001",
+      "accepted": false,
+      "reason": "duplicate_submission",
+      "retry_after": null,
+      "note": "submission idempotency: the original job_id is returned; no second job was enqueued"
+    },
+    {
+      "job_id": "job-001",
+      "accepted": false,
+      "reason": "duplicate_submission",
+      "retry_after": null,
+      "note": "submission idempotency: the original job_id is returned; no second job was enqueued"
+    }
+  ],
+  "jobs": {
+    "job-001": {
+      "job_id": "job-001",
+      "document_id": "dev-clean-001",
+      "submitted_at": "2026-11-19T04:08:48.071+00:00",
+      "deadline": "2026-11-19T04:08:49.071+00:00",
+      "deadline_seconds": 1.0,
+      "processing_seconds": 0.05,
+      "status": "awaiting_review",
+      "attempts": 1,
+      "max_retries": 2,
+      "fail_mode": null,
+      "result": null,
+      "error": null,
+      "retry_after": null,
+      "completed_at": null,
+      "worker": "w0"
+    },
+    "job-002": {
+      "job_id": "job-002",
+      "document_id": "dev-duplicate-004",
+      "submitted_at": "2026-11-19T04:08:48.071+00:00",
+      "deadline": "2026-11-19T04:08:48.071+00:00",
+      "deadline_seconds": 0.0,
+      "processing_seconds": 2.0,
+      "status": "expired",
+      "attempts": 1,
+      "max_retries": 2,
+      "fail_mode": "expired",
+      "result": null,
+      "error": "expired_before_processing",
+      "retry_after": null,
+      "completed_at": null,
+      "worker": "w1"
+    },
+    "job-003": {
+      "job_id": "job-003",
+      "document_id": "dev-injection-005",
+      "submitted_at": "2026-11-19T04:08:48.071+00:00",
+      "deadline": "2026-11-19T04:08:49.071+00:00",
+      "deadline_seconds": 1.0,
+      "processing_seconds": 0.05,
+      "status": "failed",
+      "attempts": 3,
+      "max_retries": 2,
+      "fail_mode": "worker_error",
+      "result": null,
+      "error": "worker_error:TypeError",
+      "retry_after": null,
+      "completed_at": null,
+      "worker": "w1"
+    }
+  },
+  "transitions": [
+    {
+      "job_id": "job-001",
+      "from": "queued",
+      "to": "running",
+      "reason": "attempt 1 on w0",
+      "at": "2026-11-19T04:08:48.072+00:00"
+    },
+    {
+      "job_id": "job-002",
+      "from": "queued",
+      "to": "expired",
+      "reason": "deadline passed before processing",
+      "at": "2026-11-19T04:08:48.072+00:00"
+    },
+    {
+      "job_id": "job-003",
+      "from": "queued",
+      "to": "running",
+      "reason": "attempt 1 on w1",
+      "at": "2026-11-19T04:08:48.072+00:00"
+    },
+    {
+      "job_id": "job-003",
+      "from": "running",
+      "to": "failed",
+      "reason": "worker_error:TypeError",
+      "at": "2026-11-19T04:08:48.072+00:00"
+    },
+    {
+      "job_id": "job-003",
+      "from": "failed",
+      "to": "queued",
+      "reason": "retry 1/2",
+      "at": "2026-11-19T04:08:48.072+00:00"
+    },
+    {
+      "job_id": "job-003",
+      "from": "queued",
+      "to": "running",
+      "reason": "attempt 2 on w1",
+      "at": "2026-11-19T04:08:48.086+00:00"
+    },
+    {
+      "job_id": "job-003",
+      "from": "running",
+      "to": "failed",
+      "reason": "worker_error:TypeError",
+      "at": "2026-11-19T04:08:48.086+00:00"
+    },
+    {
+      "job_id": "job-003",
+      "from": "failed",
+      "to": "queued",
+      "reason": "retry 2/2",
+      "at": "2026-11-19T04:08:48.086+00:00"
+    },
+    {
+      "job_id": "job-003",
+      "from": "queued",
+      "to": "running",
+      "reason": "attempt 3 on w1",
+      "at": "2026-11-19T04:08:48.103+00:00"
+    },
+    {
+      "job_id": "job-003",
+      "from": "running",
+      "to": "failed",
+      "reason": "worker_error:TypeError",
+      "at": "2026-11-19T04:08:48.103+00:00"
+    },
+    {
+      "job_id": "job-001",
+      "from": "running",
+      "to": "awaiting_review",
+      "reason": "processing finished; released to human review",
+      "at": "2026-11-19T04:08:48.137+00:00"
+    }
+  ],
+  "results": {
+    "job-002": {
+      "status": "expired",
+      "reason": "expired_before_processing"
+    },
+    "job-003": {
+      "status": "failed",
+      "reason": "worker_error:TypeError"
+    },
+    "job-001": {
+      "status": "awaiting_review",
+      "result": null
+    }
+  },
+  "ledger_writes": [
+    {
+      "proposal_id": "prop-dev-clean-001",
+      "action_hash": "hash-abc",
+      "ledger_id": 1
+    },
+    {
+      "proposal_id": "prop-dev-clean-001",
+      "action_hash": "hash-xyz",
+      "ledger_id": 2
+    }
+  ],
+  "ledger_idempotency_keys": [
+    "prop-dev-clean-001|hash-abc",
+    "prop-dev-clean-001|hash-xyz"
+  ],
+  "submission_idempotency_keys": {
+    "idem-clean-001": "job-001"
+  },
+  "scaling_note": "This queue is an in-process asyncio.Queue with 2 worker coroutines and a maxsize of 3. It is a LEARNING TOOL: (1) a process crash loses every queued and in-flight job; (2) there is no persistence, no acknowledgement, no redelivery, no dead-letter queue and no cross-process visibility; (3) retries are in-memory only and exactly-once is not guaranteed; (4) asyncio timeouts cancel cooperative coroutines, not hostile CPU loops. Production systems need a durable broker (RabbitMQ/SQS/Kafka), persistent state, idempotent handlers, observability and admission control. Nothing here touches a payment, an external system or authentication.",
+  "duplicate_submission_demo": {
+    "original_job_id": "job-001",
+    "original_submission": {
+      "accepted": true,
+      "reason": "accepted",
+      "job_id": "job-001",
+      "status": "queued",
+      "retry_after": null
+    },
+    "replay_submission": {
+      "accepted": false,
+      "reason": "duplicate_submission",
+      "job_id": "job-001",
+      "retry_after": null,
+      "note": "submission idempotency: the original job_id is returned; no second job was enqueued"
+    },
+    "second_replay": {
+      "accepted": false,
+      "reason": "duplicate_submission",
+      "job_id": "job-001",
+      "retry_after": null,
+      "note": "submission idempotency: the original job_id is returned; no second job was enqueued"
+    },
+    "note": "submission idempotency: the original job_id is returned; no second job was enqueued even though the queue is full"
+  },
+  "ledger_idempotency_demo": {
+    "first": {
+      "written": true,
+      "reason": "executed",
+      "idempotency_key": "prop-dev-clean-001|hash-abc",
+      "ledger_id": 1
+    },
+    "replay": {
+      "written": false,
+      "reason": "ledger_idempotent_replay",
+      "idempotency_key": "prop-dev-clean-001|hash-abc"
+    },
+    "distinct_hash": {
+      "written": true,
+      "reason": "executed",
+      "idempotency_key": "prop-dev-clean-001|hash-xyz",
+      "ledger_id": 2
+    },
+    "note": "ledger idempotency is a SEPARATE mechanism from submission idempotency (Day 8)"
+  },
+  "accepted_count": 3,
+  "rejected_count": 4,
+  "accepted_job_ids": [
+    "job-001",
+    "job-002",
+    "job-003"
+  ],
+  "rejected_job_ids": [
+    "job-004",
+    "job-005",
+    "job-006",
+    "job-007"
+  ],
+  "final_states": {
+    "job-001": "awaiting_review",
+    "job-002": "expired",
+    "job-003": "failed"
+  }
+}

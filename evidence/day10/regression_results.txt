@@ -1,0 +1,35 @@
+================================================================================
+D10-T08 - REGRESSION RESULTS
+================================================================================
+
+INDEPENDENT CHANGE: bounded_queue CAPACITY 5 -> 3 (see independent_change.txt).
+
+TARGETED TESTS (before change):
+  command: python -m unittest tests.test_queue
+  result: "Ran 12 tests in 0.509s / OK" (exit 0)
+  - passing outputs: 12/12 OK before the change.
+
+TARGETED TESTS (after change):
+  command: python -m unittest tests.test_queue
+  result: "Ran 12 tests in 0.786s / OK" (exit 0)
+  - passing outputs: 12/12 OK after the change (including the updated
+    capacity-3 expectations: accepted 3, rejected 4, job-002 expired,
+    job-003 worker_error failed with 3 attempts).
+
+CORE REGRESSION SUITE (after change, after the D10-T03/T02 test-api state fix):
+  command: python -m unittest discover -s tests -v
+  result: "Ran 415 tests in 5.200s / OK" (exit 0)
+  - failing outputs: NONE in this final run.
+  - Note: an intermediate full-suite run (before fixing tests/test_api.py's
+    missing module-level TestClient binding) reported 30 errors (all in
+    tests/test_api) + 1 failure (test_queue expiry, timing-related). Both
+    were resolved; the FINAL regression run is clean at 415/415 OK.
+
+FULL SUITE COUNTS
+  - Before Day 10 additions (Day 9 baseline): Ran 340 tests, OK (exit 0).
+  - After Day 10 additions (test_handlers 33, test_api 30, test_queue 12):
+    Ran 415 tests, OK (exit 0).
+
+================================================================================
+END OF REGRESSION RESULTS (D10-T08)
+================================================================================

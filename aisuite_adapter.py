@@ -3,7 +3,7 @@ import os
 def summarize(messages: list[dict[str, str]]) -> dict:
     if os.environ.get("DOCPILOT_AISUITE_LIVE") != "1":
         return {"mode": "mock", "text": "Receipt needs review.", "usage": None}
-    import aisuite as ai
+    import aisuite as ai  # type: ignore
     client = ai.Client()
     response = client.chat.completions.create(
         model=os.environ["DOCPILOT_AISUITE_MODEL"],

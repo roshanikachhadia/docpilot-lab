@@ -6,4 +6,5 @@ __pycache__/
 *.db
 *.db-wal
 *.db-shm
+data/docpilot_api_audit.jsonl
 private_data/

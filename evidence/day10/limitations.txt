@@ -1,0 +1,46 @@
+================================================================================
+D10-T05 - HELD-OUT EVALUATION LIMITATIONS
+================================================================================
+
+1.  Tiny synthetic deterministic fixtures only. Scores (14/14 status,
+    56/56 fields, 4/4 kit holdout) measure deterministic mechanics, NOT
+    LLM/OCR/extraction quality on real documents.
+
+2.  The fresh 14 cases were authored post-freeze from the documented
+    contract (extract/validate/process_document rules). They were run
+    EXACTLY ONCE and scored from the preserved raw_outputs.json. No
+    re-tuning against them was performed while claiming they stayed
+    untouched.
+
+3.  The kit's 4 holdout cases (holdout-clean-101 .. holdout-zero-104)
+    were evaluated exactly once via `docpilot_lab.py evaluate --split
+    holdout` (4/4 status, 16/16 fields). Per the freeze rule they are now
+    considered development data.
+
+4.  CORD open-data lane (recipe R01): NOT RUN. No download, no
+    annotation, no execution completed (synthetic-data-only policy). No
+    receipt performance claim is made. Even if run, receipt performance
+    would NOT establish invoice, Indian GST, or purchase-order matching
+    performance - those need a separately stated synthetic task.
+
+5.  No gold labels were passed to prompts, retrieval, tools or memory.
+    Gold lives in fixtures/holdout_day10_gold.json and is read only by
+    the scoring script.
+
+6.  Resource measurements (elapsed_ms, ~0.2-0.9 ms/case) are for the
+    deterministic Python path only; they include no model, network or I/O
+    latency and must not be quoted as production latency.
+
+7.  Evidence support (provenance) is structural: every extracted field
+    carries source line provenance. It is not a semantic grounding score.
+
+8.  Known open failures carried in (r-02 retrieval, LLM-as-judge cells
+    C/D not run, R17/R18 not run) are unchanged by this evaluation.
+
+9.  The candidate is rc-1.0 @ 0cb2887 (Day 9 code snapshot 44b8d96).
+    Any later code change (T08) gets a NEW candidate and the Day 10
+    score stays attributed to rc-1.0.
+
+================================================================================
+END
+================================================================================

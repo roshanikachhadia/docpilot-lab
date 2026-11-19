@@ -1,0 +1,92 @@
+================================================================================
+D10-T03 evidence - CONTAINER STATUS
+Generated: 2026-11-19 | Mode: local demonstration only (no payment, no
+external system, no production authentication)
+Verdict: CONTAINER RECIPE REVIEWED - BUILD NOT RUN (no runtime available)
+================================================================================
+
+1. RUNTIME PROBE (actual commands and actual output on this machine)
+--------------------------------------------------------------------------------
+  PowerShell:  Get-Command docker, podman, nerdctl, ctr
+  Result:      docker    : not found
+               podman    : not found
+               nerdctl   : not found
+               ctr       : not found
+
+  PowerShell:  Test-Path "$env:ProgramFiles\Docker"   -> False
+               Get-Service com.docker.service         -> not present
+               wsl -e sh -lc "command -v docker"
+  Result:      "The Windows Subsystem for Linux is not installed." (exit 1)
+               (wsl.exe stub exists; no distro, no WSL2 kernel)
+
+  Conclusion:  NO container runtime of any kind is available. Installing
+               Docker Desktop was NOT attempted: the workbook recipe R16
+               says "Install/enable Docker only through its normal official
+               setup; skip this extension if unavailable" and "Do not bypass
+               organizational restrictions." A container image build,
+               `docker run`, non-root USER check, log inspection and stop
+               therefore DID NOT HAPPEN - this file does not describe a
+               tested container deployment.
+
+2. WHAT WAS REVIEWED (recipe inspection, documentation-level)
+--------------------------------------------------------------------------------
+  * R15 "Container/queue" (workbook, day 10): bounded asyncio queue,
+    capacity + two workers, timeout -> terminal status, failure injection
+    (malformed job must fail with worker_error while the queue still
+    finishes), every get pairs with task_done. Reviewed; its ideas are
+    implemented in this project's queue simulation (D10-T04,
+    evidence/day10/queue_simulation.json) - that is an IN-PROCESS learning
+    simulation, not a broker and not a container.
+  * R16 "Local container for the API": Dockerfile
+        FROM python:3.12-slim / WORKDIR /app / COPY requirements-api.txt
+        RUN pip install --no-cache-dir -r requirements-api.txt
+        COPY api.py / USER 10001:10001
+        CMD uvicorn api:app --host 0.0.0.0 --port 8000
+    run with
+        docker run --rm --name docpilot-local-demo --read-only
+        --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges
+        --memory 512m --cpus 1 --pids-limit 100
+        -p 127.0.0.1:8000:8000 docpilot-local-demo
+    Reviewed line by line. Safety properties it WOULD add if run: read-only
+    root fs, all capabilities dropped, no-new-privileges, memory/CPU/pid
+    limits, non-root UID 10001, host port published only on 127.0.0.1, no
+    API keys and no host directories mounted.
+
+3. WHAT THE REVIEW FOUND (stated before any future build)
+--------------------------------------------------------------------------------
+  * The recipe's CMD binds 0.0.0.0 INSIDE the container and relies on
+    `-p 127.0.0.1:8000:8000` for host exposure; that mapping is what keeps
+    it local. Without the -p flag the port is unreachable from the host;
+    publishing 0.0.0.0:8000 on the host would be a real exposure - do not.
+  * requirements-api.txt must contain the versions that ACTUALLY passed the
+    API smoke test (fastapi 0.165.0, uvicorn 0.54.0, starlette 1.10.0,
+    httpx 0.28.1 - recorded in evidence/day10/environment_versions.txt),
+    never invented pins.
+  * The image would COPY only api.py + requirements; the full project
+    (fixtures, approval, graph, data/) is NOT in that image, so the R16
+    container as written could only serve what api.py imports - a real
+    build must copy the whole project or the import will fail. This is
+    recorded as a RECIPE DEFECT found during review, not silently fixed.
+  * Containers do NOT make arbitrary generated-code execution safe; they
+    reduce blast radius only. This project never executes generated code
+    anyway (scope_and_limitations.txt section 1).
+
+4. STATUS RECORDED
+--------------------------------------------------------------------------------
+  container_runtime_available : false
+  recipe_reviewed             : true (R15 + R16, above)
+  build_run                   : false
+  run/log/stop                : false
+  non_root_user_verified      : false (not applicable - nothing was built)
+  api_keys_in_image           : none (no image exists)
+  ports_exposed               : none (no container exists; the local API
+                                itself binds 127.0.0.1 only - D10-T02)
+  honest_label                : "recipe reviewed; build not run"
+
+  NEXT STEP IF A RUNTIME BECOMES AVAILABLE: create requirements-api.txt from
+  the recorded versions, fix the missing project COPY noted in section 3,
+  build, run with the R16 hardened flags, curl /health on
+  127.0.0.1:8000, `docker logs`, then `docker stop`. Until then no
+  container claim appears anywhere in this project's evidence.
+
+================================================================================

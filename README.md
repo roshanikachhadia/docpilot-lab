@@ -138,6 +138,87 @@ The code revalidates the record and policy at the write boundary, binds the revi
 - No general accounting/tax advice. Amounts and thresholds are invented to test software behavior.
 - No claim that `4/4` tiny heldout synthetic cases prove real-world quality. Measure OCR, extraction, retrieval, grounded answers, actions, latency and costs on independent representative cases before making such claims.
 
+## Day 10 Setup and Execution Guide (Windows PowerShell)
+
+### 1. Prerequisites
+- Windows 10/11 with Windows PowerShell 5.1 or PowerShell Core 7+
+- Python 3.11 or 3.12 (verified runtime: `Python 3.12.10`)
+- Standard system tools (no Docker required; container recipe reviewed without build)
+
+### 2. Virtual Environment Creation
+From Windows PowerShell in the project directory:
+```powershell
+# Create an isolated virtual environment
+py -3.12 -m venv .venv
+
+# Activate the virtual environment
+.venv\Scripts\Activate.ps1
+```
+
+### 3. Dependency Installation
+Dependencies are strictly separated into baseline and optional framework groups:
+
+- **Baseline:** The core student reference (`docpilot_lab.py` and `tests/test_lab.py`) runs on the **Python Standard Library alone**. Zero third-party packages required.
+- **Optional Framework Dependencies (Actual Installed Versions):**
+  ```powershell
+  # Local API & Validation
+  pip install fastapi==0.165.0 uvicorn==0.54.0 starlette==1.10.0 httpx==0.28.1 pydantic==2.14.3
+  
+  # Graph & LCEL Workflow
+  pip install langgraph==1.2.22 langchain-core==1.8.1
+  
+  # Read-Only SQL & Bounded Analytics
+  pip install pandas==3.1.1 numpy==2.5.5
+  
+  # Open-Data (CORD) Evaluation Lane (Optional)
+  pip install datasets==5.2.0 pillow==13.0.0
+  ```
+- **Uninstalled Lanes (Honest Not-Run Status):**
+  `autogen-agentchat`, `aisuite`, `openai`, `langchain-google-genai`, `matplotlib`, `pypdf`, `docker`.
+
+### 4. Fixture Setup & Local Data Storage Locations
+- Fixtures: `fixtures/documents.json`, `fixtures/policies.json`, `fixtures/gold.json`
+- SQLite demo databases: `data/docpilot_demo.sqlite`, `workspace/*.db` (gitignored runtime state)
+- Local API database: `data/docpilot_api.sqlite`
+- Local API audit trail: `data/docpilot_api_audit.jsonl`
+- Verification evidence: `evidence/day01/` through `evidence/day10/`
+
+### 5. Execution Modes & Commands
+1. **Offline Deterministic Demo & Baseline Verification:**
+   ```powershell
+   & .venv\Scripts\python.exe docpilot_lab.py demo
+   & .venv\Scripts\python.exe docpilot_lab.py selftest
+   & .venv\Scripts\python.exe -m unittest discover -s tests -p test_lab.py -v
+   ```
+2. **Student Module & Regression Suites:**
+   ```powershell
+   & .venv\Scripts\python.exe -m unittest discover -s tests -p test_learner.py -v
+   & .venv\Scripts\python.exe -m unittest tests/test_day09.py -v
+   & .venv\Scripts\python.exe -m unittest tests/test_handlers.py -v
+   ```
+3. **Local API Service (D10-T02):**
+   ```powershell
+   # Start the local API (binds 127.0.0.1 only, demonstration mode)
+   & .venv\Scripts\python.exe -m uvicorn api:app --host 127.0.0.1 --port 8000
+   ```
+4. **Explicit Approved Ledger Action:**
+   ```powershell
+   & .venv\Scripts\python.exe docpilot_lab.py approve dev-clean-001 --decision approve --reviewer demo-reviewer --expected-hash <proposal_hash> --database workspace/demo.db
+   ```
+5. **Bounded Queue Simulation (D10-T04, capacity lowered by D10-T08 independent change):**
+   ```powershell
+   & .venv\Scripts\python.exe bounded_queue.py
+   & .venv\Scripts\python.exe -m unittest tests.test_queue -v
+   ```
+   Capacity is currently **3 jobs** with **2 workers** (D10-T08 independent change lowered it from the original learning value of 5). Submitting more than the capacity while workers are paused yields an explicit `queue_busy_retry_later` for the excess; no accepted job is dropped.
+6. **API Handler + HTTP Contract Tests (D10-T02):**
+   ```powershell
+   & .venv\Scripts\python.exe -m unittest tests.test_handlers -v
+   & .venv\Scripts\python.exe -m unittest tests.test_api -v
+   ```
+
+---
+
 ## File map
 
 - `docpilot_lab.py`: inspectable fixed reference pipeline, CLI and safety mechanics.

@@ -1,0 +1,50 @@
+================================================================================
+D10-T03 evidence - ENVIRONMENT VERSIONS (actual installed versions)
+Generated: 2026-11-19 | Mode: local demonstration only
+================================================================================
+
+PYTHON (original working venv)
+  interpreter : C:\docpilot-lab\.venv\Scripts\python.exe
+  version     : 3.12.10
+  platform    : win32
+
+PYTHON (clean-test venv)
+  interpreter : C:\docpilot-lab-clean-test\.venv\Scripts\python.exe
+  version     : 3.12.10 (same; fresh venv, stdlib baseline only)
+
+BASELINE (stdlib only - no install needed)
+  docpilot_lab.py + tests/test_lab.py run on the Python standard library alone.
+
+OPTIONAL FRAMEWORK DEPENDENCIES (actually installed in original venv)
+  fastapi              0.165.0
+  uvicorn              0.54.0
+  starlette            1.10.0
+  httpx                0.28.1
+  pydantic             2.14.3
+  langgraph            1.2.22
+  langchain-core       1.8.1
+  pandas               3.1.1
+  numpy                2.5.5
+  requests             2.34.2
+  datasets             (installed - open-data lane deps)
+  Pillow               (installed - open-data lane deps)
+
+NOT INSTALLED (those lanes are honestly "not-run")
+  autogen-agentchat, autogen-ext, aisuite, openai, langchain-google-genai,
+  matplotlib, pypdf, docker/podman, pytest, sse-starlette
+
+CLEAN-INSTALL VERIFICATION RESULT
+  python docpilot_lab.py demo        -> 7 dev proposals, writes_performed 0  (PASS)
+  python docpilot_lab.py selftest   -> Ran 37 tests ... OK                  (PASS)
+  python -m unittest discover -s tests -p test_lab.py -v
+                                    -> Ran 37 tests in ... OK             (PASS)
+  python -m unittest discover -s tests -p test_learner.py -v
+                                    -> Ran 8 tests in ... OK              (PASS)
+  (no learner TODO failures: all 8 learner exercises currently implemented)
+
+CONTAINER STATUS
+  See evidence/day10/container_status.txt (recipe reviewed, build NOT run).
+
+================================================================================
+END
+================================================================================

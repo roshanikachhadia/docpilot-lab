@@ -1,0 +1,132 @@
+================================================================================
+D10-T01 - SCOPE AND LIMITATIONS of the DocPilot Lab release candidate rc-1.0
+Generated: 2026-11-19 (UTC timestamps in release_manifest.json)
+Mode: local demonstration only; no payment, no external system, no production
+      authentication
+Snapshot: git 0cb2887 (working tree clean at capture)
+================================================================================
+
+1. EXPLICIT NON-GOALS (this project deliberately does NOT do these)
+--------------------------------------------------------------------------------
+  * NO REAL PAYMENTS. Nothing in this repository can move money. There is no
+    payment provider integration, no banking API, no card data, no settlement
+    logic. The "ledger" is one task-local SQLite file of fictional rows; the
+    word "amount" is a two-decimal string in a teaching fixture.
+  * NO PRODUCTION AUTHENTICATION. reviewer_id, --reviewer labels and API
+    reviewer_id fields are DEMONSTRATION labels typed by whoever calls the
+    function. There is no login, no session, no RBAC, no tenant isolation, no
+    non-repudiation. Anyone able to run the local code can type any reviewer
+    name. This limitation is printed inside every review record
+    (approval.DEMO_REVIEWER_LIMITATION).
+  * NO LEGAL/TAX COMPLIANCE GUARANTEE. Amounts, thresholds, tax lines,
+    approval limits and policy dates are FICTIONAL values chosen to test
+    software behavior. Nothing here is accounting advice, GST guidance,
+    invoice-matching validation, or a compliance control. Do not cite it as
+    any of those.
+  * NO UNRESTRICTED GENERATED-CODE EXECUTION. No model output is ever
+    eval()'ed, exec()'d, imported, or run as a shell command. SQL is limited
+    to fixed parameterized templates over a read-only COPY of the demo
+    database; DataFrame analytics accept a closed schema of operations
+    (count/sum, known columns, bar/table) and reject anything else with an
+    error code. There is no Python REPL tool, no arbitrary-SQL endpoint, and
+    no filesystem-path input anywhere in the API or CLI.
+  * RECEIPT DATA DOES NOT PROVIDE INVOICE PURCHASE-ORDER GROUND TRUTH. The
+    CORD open-data lane (recipe R01) is Indonesian receipt imagery. Even if
+    it were downloaded and annotated, receipt performance would NOT
+    establish invoice, Indian GST, or purchase-order matching performance.
+    Those labels would need a separately stated synthetic task. In this
+    candidate the open-data lane is MARKED NOT RUN (see D10-T05).
+
+2. WHAT THIS CANDIDATE ACTUALLY IS
+--------------------------------------------------------------------------------
+  * A deterministic, inspectable document-and-policy workflow over FICTIONAL
+    text fixtures (7 dev + 4 holdout documents, CC0 synthetic), with:
+    extraction and validation, token-overlap evidence retrieval, a bounded
+    graph workflow, a human review proposal gate, an idempotent local
+    approved-ledger write, an audit trail, and code-based evaluation.
+  * Capability statuses and their evidence paths are in
+    evidence/day10/release_manifest.json (6 Implemented, 1 Partially
+    implemented - evaluation lacks an LLM-judge lane).
+  * Every percentage in this project is reported with its counts and its
+    denominator (Day 9 rule). Nothing is "green" while a known failure is
+    open (Day 9 report refuses a green badge; r-02 remains open).
+
+3. FRAMEWORK DEMONSTRATIONS - WHAT WAS AND WAS NOT EXECUTED
+--------------------------------------------------------------------------------
+  Executed locally (deterministic, no model): LCEL chain (lcel_lab.py),
+  LangGraph (compiled graph, interrupt/checkpointer tests), SQL/DataFrame
+  (real SQLite read-only copy + real pandas), fixture provider adapter.
+  NOT EXECUTED: AutoGen (package not installed), any LIVE provider call
+  (no packages/keys - aisuite, openai, langchain-google-genai absent; 0
+  provider calls ever made), container build (no container runtime),
+  chart image rendering (matplotlib absent), digital-PDF lane (pypdf
+  absent). Each is status "not-run" with a reason in the manifest - none is
+  described as working.
+
+4. SECURITY AND OPERATIONAL BOUNDARIES (honest list)
+--------------------------------------------------------------------------------
+  * The local API binds 127.0.0.1 only, has NO authentication, NO TLS, NO
+    rate limiting, and NO proxy-level body-size limit (request bodies are
+    bounded by schema field limits only). It is a learning interface.
+  * The audit JSONL is an ordinary file: anyone with write access to the
+    project directory can edit or delete it. It is not a tamper-proof audit
+    service and does not hash-chain (documented limitation, Day 8).
+  * The SQLite ledger has no multi-writer concurrency design; the queue
+    simulation (D10-T04) is in-process, not a durable broker.
+  * A plain SHA-256 proposal hash binds an approval to one payload version;
+    it is NOT a digital signature.
+  * The experiment clock is fixed at 2026-11-11 for reproducibility; real
+    wall-clock policy validity is an extra production requirement not
+    implemented here.
+
+5. KNOWN OPEN FAILURES CARRIED INTO DAY 10
+--------------------------------------------------------------------------------
+  * r-02 (retrieval): "who approves large vendor bills" has zero lexical
+    overlap with the corpus -> 0 hits -> stops safe at insufficient_evidence.
+    Unresolved; needs corpus-level synonym data (Day 9 report, 21/22).
+  * LLM-as-judge cells C/D of the evaluation map: not run (no provider).
+  * built_in_analytics live lane (R17): pending SDK/account + explicit
+    opt-in; verified NOT RUN with 0 provider calls.
+  * R18 digital-PDF lane: pypdf not installed (carried from Day 2).
+  * Graph-vs-lab undocumented-label divergence: unmeasured by any dev case
+    (recorded in evidence/day09/before_after_results.json).
+
+6. SETUP PREREQUISITES AND PREDICTABLE ENVIRONMENT FAILURES
+   (verified on this machine; each item says what actually happens)
+--------------------------------------------------------------------------------
+  * Python 3.11 or 3.12 (README baseline). This machine: 3.12.10 at
+    C:\docpilot-lab\.venv\Scripts\python.exe. On Windows, bare `python` can
+    resolve to the Microsoft Store stub -> use `py -3.11` or the venv path.
+  * The .venv directory is gitignored and NOT shipped: a new machine must
+    run `python -m venv .venv` then install optional groups (README). Offline
+    machines: pip installs fail; the stdlib baseline (demo/selftest/test_lab)
+    still runs - framework lanes then report not-run, never fake success.
+  * Optional groups actually installed here: langgraph 1.2.22,
+    langchain-core 1.8.1, pydantic 2.14.3, pandas 3.1.1, numpy 2.5.5,
+    fastapi 0.165.0, uvicorn 0.54.0, starlette 1.10.0, httpx 0.28.1,
+    requests 2.34.2, datasets/Pillow present (open-data deps) - versions
+    recorded live by importlib.metadata in release_manifest.json.
+  * NOT installed (so those lanes are not-run): autogen-*, aisuite, openai,
+    langchain-google-genai, matplotlib, pypdf, docker/podman, pytest.
+  * Container runtime absent -> R15/R16 recipe reviewed, `docker build` NOT
+    run (evidence/day10/container_status.txt). Containers alone would not
+    make arbitrary code execution safe.
+  * Port conflicts: 127.0.0.1:8000 may be busy -> pass --port to uvicorn.
+  * Holdout caution: `python docpilot_lab.py evaluate` without --split
+    reveals holdout labels; development uses --split dev. The Day 10
+    held-out run happens ONCE against a frozen snapshot (D10-T05).
+  * Runtime artifacts (data/*.sqlite, workspace/*.db) are gitignored and
+    recreated on demand; the clean-test copy includes data/ because the SQL
+    tests copy the demo database from there.
+
+7. CLEAN-TEST COPY
+--------------------------------------------------------------------------------
+  C:\docpilot-lab-clean-test - byte copy of rc-1.0 (163 files; excludes
+  .venv, .git, __pycache__, workspace, private_notes, private_data). The
+  ORIGINAL working directory C:\docpilot-lab was not modified by creating
+  this copy (git status clean before and after). D10-T03 creates a FRESH
+  venv inside the copy and runs the documented baseline commands there.
+
+================================================================================
+END OF SCOPE AND LIMITATIONS (rc-1.0)
+================================================================================

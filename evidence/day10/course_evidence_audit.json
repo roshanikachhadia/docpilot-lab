@@ -1,0 +1,184 @@
+{
+  "task": "D10-T07 course-to-evidence mastery audit",
+  "generated_at_utc": "2026-11-19T09:45:00+00:00",
+  "mode": "local demonstration only; no payment, no external system, no production authentication",
+  "source_of_truth_for_status": "project evidence dirs evidence/day01..day10 + actual code/tests (no private course videos or graded content are claimed)",
+  "areas": [
+    {
+      "area": "Agent patterns and evaluation",
+      "topics": [
+        {
+          "topic": "Agentic versus single-prompt workflows",
+          "related_project_task": "D01-T03, D01-T04",
+          "evidence_path": "evidence/day01/03-product-brief.txt, evidence/day04/01-state.txt, evidence/day09/report.json",
+          "knowledge_check": "Teach-back: when is an agent justified vs a fixed pipeline vs a single prompt?",
+          "personal_status": "Can explain"
+        },
+        {
+          "topic": "Task decomposition and build order",
+          "related_project_task": "D01-T05, D07-T01",
+          "evidence_path": "evidence/day01/05-contracts.txt, evidence/day06/baseline_plan.txt",
+          "knowledge_check": "Teach-back: how were the steps split into small testable operations?",
+          "personal_status": "Can explain"
+        },
+        {
+          "topic": "Evaluation from the start / end-to-end evaluation",
+          "related_project_task": "D05-T07, D09-T08",
+          "evidence_path": "evidence/day05/07-retrieval-eval.txt, evidence/day09/evaluation_contract.json, evidence/day10/scored_report.json",
+          "knowledge_check": "Teach-back: how is status/field accuracy computed and reported?",
+          "personal_status": "Can execute with hints"
+        },
+        {
+          "topic": "Four design patterns: reflection, tools, planning and collaboration",
+          "related_project_task": "D06-T01..T02, D05-T08",
+          "evidence_path": "evidence/day06/reflection_runs.json, evidence/day05/08-agentic-rag.txt",
+          "knowledge_check": "Teach-back: which pattern was exercised, and what did it buy?",
+          "personal_status": "Can explain"
+        }
+      ]
+    },
+    {
+      "area": "Tool calling, LCEL, SQL, and DataFrame",
+      "topics": [
+        {
+          "topic": "LCEL chain composition and data flow",
+          "related_project_task": "D03-T05",
+          "evidence_path": "evidence/day03/05-lcel.txt, lcel_lab.py",
+          "knowledge_check": "Teach-back: RunnableLambda chain vs plain python chain; same output?",
+          "personal_status": "Can execute independently"
+        },
+        {
+          "topic": "SQL agent / language-to-query operations and safe execution",
+          "related_project_task": "D09-T07, D09-T08",
+          "evidence_path": "evidence/day09/sql_cases.json, evidence/day09/sql_assistant.py, evidence/day09/sandbox_boundary.txt",
+          "knowledge_check": "Teach-back: how are arbitrary SQL generations refused?",
+          "personal_status": "Can execute with hints"
+        },
+        {
+          "topic": "Built-in agents for tabular analysis / DataFrame",
+          "related_project_task": "D09-T06, D09-T08",
+          "evidence_path": "evidence/day09/analysis_requests.json, evidence/day09/bounded_analytics.py",
+          "knowledge_check": "Teach-back: which bounded ops were accepted vs rejected?",
+          "personal_status": "Can execute with hints"
+        },
+        {
+          "topic": "Functions as tools and tool contracts",
+          "related_project_task": "D03-T01..T04, D10-T02",
+          "evidence_path": "evidence/day03/01-tool-contracts.txt, evidence/day10/api_cases.json",
+          "knowledge_check": "Teach-back: how does the API map tool calls to handlers?",
+          "personal_status": "Can explain"
+        }
+      ]
+    },
+    {
+      "area": "LangGraph state, Reflection, Reflexion, ReAct, and RAG",
+      "topics": [
+        {
+          "topic": "LangGraph nodes, edges and shared state",
+          "related_project_task": "D04-T03",
+          "evidence_path": "evidence/day04/02-plain-graph.txt, graph.py",
+          "knowledge_check": "Teach-back: how does state isolation/merging work?",
+          "personal_status": "Can execute independently"
+        },
+        {
+          "topic": "Reflection and self-improving feedback",
+          "related_project_task": "D06-T01, D09-T08",
+          "evidence_path": "evidence/day06/reflection_runs.json, evidence/day09/before_after_results.json",
+          "knowledge_check": "Teach-back: what feedback signals were compared?",
+          "personal_status": "Can explain"
+        },
+        {
+          "topic": "ReAct and agent types",
+          "related_project_task": "D04-T07, D09-T08",
+          "evidence_path": "evidence/day04/07-react.txt, evidence/day09/paralell_comparison.json",
+          "knowledge_check": "Teach-back: ReAct loop shape (observe/act/think)?",
+          "personal_status": "Can execute with hints"
+        },
+        {
+          "topic": "Agentic RAG and source routing",
+          "related_project_task": "D05-T05, D05-T08",
+          "evidence_path": "evidence/day05/02-retrieval.txt, evidence/day05/08-agentic-rag.txt",
+          "knowledge_check": "Teach-back: when does retrieval stop?",
+          "personal_status": "Can execute with hints"
+        }
+      ]
+    },
+    {
+      "area": "Real-time observers, team protocols, AutoGen, provider bridge, security, and deployment",
+      "topics": [
+        {
+          "topic": "Observer agent and real-time monitoring",
+          "related_project_task": "D06-T01, D10-T02",
+          "evidence_path": "evidence/day06/baseline_plan.txt, evidence/day10/api_cases.json",
+          "knowledge_check": "Teach-back: what does an observer agent watch?",
+          "personal_status": "Can explain"
+        },
+        {
+          "topic": "Safeguards around irreversible execution / pre-execution safety",
+          "related_project_task": "D08-T01..T05, D10-T02",
+          "evidence_path": "approval.py, evidence/day08/review_contract.json, evidence/day10/api_cases.json",
+          "knowledge_check": "Teach-back: gates 0-8 and why approval is hash-bound?",
+          "personal_status": "Can execute independently"
+        },
+        {
+          "topic": "Jailbreak / prompt-injection defense",
+          "related_project_task": "D08-T04, D10-T06",
+          "evidence_path": "evidence/day08/injection_resistance.txt, evidence/day10/demo_script.txt",
+          "knowledge_check": "Teach-back: why do instructions in data never gain authority?",
+          "personal_status": "Can execute independently"
+        },
+        {
+          "topic": "Containers and API deployment",
+          "related_project_task": "D10-T03, D10-T04, D10-T08",
+          "evidence_path": "evidence/day10/container_status.txt, evidence/day10/environment_versions.txt",
+          "knowledge_check": "Teach-back: why is 127.0.0.1-only binding the minimum?",
+          "personal_status": "Can explain"
+        },
+        {
+          "topic": "AutoGen integration and handoffs",
+          "related_project_task": "D07-T06, D10-T05",
+          "evidence_path": "evidence/day07/adapter_trace.json, evidence/day07/unseen_handoff.json",
+          "knowledge_check": "Teach-back: what does a handoff need to be safe?",
+          "personal_status": "Not yet demonstrated"
+        },
+        {
+          "topic": "Provider bridge / live provider paths",
+          "related_project_task": "D07-T06, D10-T05",
+          "evidence_path": "evidence/day07/adapter_trace.json, evidence/day10/limitations.txt",
+          "knowledge_check": "Teach-back: what does a live provider bridge add and what can it not add?",
+          "personal_status": "Can explain"
+        }
+      ]
+    }
+  ],
+  "three_weakest_concepts": [
+    {
+      "concept": "Semantic / embedding-based retrieval (beyond token overlap)",
+      "plain_english": "Find relevant text chunks even when words don't overlap exactly.",
+      "minimal_practical_exercise": "Run lcel_lab/rag retrieval on paraphrased queries.",
+      "changed_condition": "Change a query to a paraphrase and re-score retrieval hits.",
+      "verdict": "unresolved"
+    },
+    {
+      "concept": "Exactly-once / durable distributed execution and retries",
+      "plain_english": "Guarantee a job runs once and survives a crash.",
+      "minimal_practical_exercise": "Bounded queue retries + ledger idempotency key demos.",
+      "changed_condition": "Change a job to fail twice and observe retry budget.",
+      "verdict": "understood"
+    },
+    {
+      "concept": "Provider abstraction (AISuite / LiteLLM bridge) under real load",
+      "plain_english": "Swap AI vendors through one adapter interface.",
+      "minimal_practical_exercise": "Run the fixture adapter in offline_simulation mode.",
+      "changed_condition": "Switch to a live provider (not possible here: no key/package).",
+      "verdict": "unresolved"
+    }
+  ],
+  "domain_transfers": [
+    {
+      "from": "document/policy workflow over invoices",
+      "to": "trading-system workflow",
+      "statement": "This is a document/policy workflow, NOT a trading system. No trading logic, risk engine, position or market data was built or validated."
+    }
+  ]
+}

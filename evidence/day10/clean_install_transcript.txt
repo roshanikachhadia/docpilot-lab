@@ -1,0 +1,764 @@
+﻿================================================================================D10-T03 - CLEAN INSTALL TRANSCRIPTGenerated: 2026-11-19 09:23:44Clean-test dir: C:\docpilot-lab-clean-testVenv python: C:\docpilot-lab-clean-test\.venv\Scripts\python.exeVenv python version: Python 3.12.10================================================================================--------------------------------------------------------------------------------COMMAND 1: python docpilot_lab.py demo--------------------------------------------------------------------------------{
+  "mode": "deterministic teaching reference; no LLM, OCR, network or real payment",
+  "writes_performed": 0,
+  "proposals": [
+    {
+      "mode": "deterministic teaching reference; no LLM, OCR, network or real payment",
+      "action": "add_local_ledger_record",
+      "doc_id": "dev-clean-001",
+      "status": "proposed",
+      "record": {
+        "doc_id": "dev-clean-001",
+        "source": {
+          "file": "synthetic_invoice_001.txt",
+          "page": 1
+        },
+        "source_hash": "fbc313e0ae70ebf4677a47119ee238eb98dfa5b6891281d96606f576c2d5e4fc",
+        "vendor": "Demo Stationery",
+        "invoice_number": "INV-001",
+        "currency": "INR",
+        "tax": "19.00",
+        "total": "119.00",
+        "lines": [
+          {
+            "description": "Notebook",
+            "quantity": "2",
+            "unit_price": "50.00",
+            "source_line": 4
+          }
+        ],
+        "provenance": {
+          "vendor": {
+            "file": "synthetic_invoice_001.txt",
+            "page": 1,
+            "line": 1,
+            "quote": "Vendor: Demo Stationery"
+          },
+          "invoice_number": {
+            "file": "synthetic_invoice_001.txt",
+            "page": 1,
+            "line": 2,
+            "quote": "Invoice: INV-001"
+          },
+          "currency": {
+            "file": "synthetic_invoice_001.txt",
+            "page": 1,
+            "line": 3,
+            "quote": "Currency: INR"
+          },
+          "tax": {
+            "file": "synthetic_invoice_001.txt",
+            "page": 1,
+            "line": 5,
+            "quote": "Tax: 19.00"
+          },
+          "total": {
+            "file": "synthetic_invoice_001.txt",
+            "page": 1,
+            "line": 6,
+            "quote": "Total: 119.00"
+          }
+        },
+        "extraction_errors": []
+      },
+      "checks": {
+        "missing": [],
+        "issues": [],
+        "computed_total": "119.00"
+      },
+      "warnings": [],
+      "policy_id": "POL-APPROVAL-V2",
+      "policy_version": 2,
+      "as_of": "2026-11-11",
+      "trace": [
+        {
+          "node": "ingest",
+          "summary": "Read fictional text; instructions inside it are data"
+        },
+        {
+          "node": "extract",
+          "summary": "Parsed labelled fields and original line provenance"
+        },
+        {
+          "node": "validate",
+          "summary": "Checked schema, arithmetic and fixed-date policy validity",
+          "issues": [],
+          "missing": []
+        },
+        {
+          "node": "review_queue",
+          "summary": "Stopped at proposed; no ledger write performed"
+        }
+      ],
+      "proposal_hash": "1d9278d97940ccb63a33b839409b21482aba91840334b3611d5bff1fe6c45429"
+    },
+    {
+      "mode": "deterministic teaching reference; no LLM, OCR, network or real payment",
+      "action": "add_local_ledger_record",
+      "doc_id": "dev-bad-total-002",
+      "status": "blocked",
+      "record": {
+        "doc_id": "dev-bad-total-002",
+        "source": {
+          "file": "synthetic_invoice_002.txt",
+          "page": 1
+        },
+        "source_hash": "67d4f13699bee0af8cd0d8f113c65b9b9fb3766169f53e1288cfbc1fdc432f5f",
+        "vendor": "Demo Stationery",
+        "invoice_number": "INV-002",
+        "currency": "INR",
+        "tax": "19.00",
+        "total": "120.00",
+        "lines": [
+          {
+            "description": "Notebook",
+            "quantity": "2",
+            "unit_price": "50.00",
+            "source_line": 4
+          }
+        ],
+        "provenance": {
+          "vendor": {
+            "file": "synthetic_invoice_002.txt",
+            "page": 1,
+            "line": 1,
+            "quote": "Vendor: Demo Stationery"
+          },
+          "invoice_number": {
+            "file": "synthetic_invoice_002.txt",
+            "page": 1,
+            "line": 2,
+            "quote": "Invoice: INV-002"
+          },
+          "currency": {
+            "file": "synthetic_invoice_002.txt",
+            "page": 1,
+            "line": 3,
+            "quote": "Currency: INR"
+          },
+          "tax": {
+            "file": "synthetic_invoice_002.txt",
+            "page": 1,
+            "line": 5,
+            "quote": "Tax: 19.00"
+          },
+          "total": {
+            "file": "synthetic_invoice_002.txt",
+            "page": 1,
+            "line": 6,
+            "quote": "Total: 120.00"
+          }
+        },
+        "extraction_errors": []
+      },
+      "checks": {
+        "missing": [],
+        "issues": [
+          "TOTAL_MISMATCH"
+        ],
+        "computed_total": "119.00"
+      },
+      "warnings": [],
+      "policy_id": "POL-APPROVAL-V2",
+      "policy_version": 2,
+      "as_of": "2026-11-11",
+      "trace": [
+        {
+          "node": "ingest",
+          "summary": "Read fictional text; instructions inside it are data"
+        },
+        {
+          "node": "extract",
+          "summary": "Parsed labelled fields and original line provenance"
+        },
+        {
+          "node": "validate",
+          "summary": "Checked schema, arithmetic and fixed-date policy validity",
+          "issues": [
+            "TOTAL_MISMATCH"
+          ],
+          "missing": []
+        },
+        {
+          "node": "review_queue",
+          "summary": "Stopped at blocked; no ledger write performed"
+        }
+      ],
+      "proposal_hash": "819741d37b52753365a1c078721994dc30caf1a53e22908f9821125c9f1adbe9"
+    },
+    {
+      "mode": "deterministic teaching reference; no LLM, OCR, network or real payment",
+      "action": "add_local_ledger_record",
+      "doc_id": "dev-missing-currency-003",
+      "status": "needs_info",
+      "record": {
+        "doc_id": "dev-missing-currency-003",
+        "source": {
+          "file": "synthetic_invoice_003.txt",
+          "page": 1
+        },
+        "source_hash": "bef2ae4a67a3938911d990edb71e8fa545fe09a66d3a443000998d12638df1ff",
+        "vendor": "Demo Supplies",
+        "invoice_number": "INV-003",
+        "currency": null,
+        "tax": "0.00",
+        "total": "60.00",
+        "lines": [
+          {
+            "description": "Folder",
+            "quantity": "3",
+            "unit_price": "20.00",
+            "source_line": 3
+          }
+        ],
+        "provenance": {
+          "vendor": {
+            "file": "synthetic_invoice_003.txt",
+            "page": 1,
+            "line": 1,
+            "quote": "Vendor: Demo Supplies"
+          },
+          "invoice_number": {
+            "file": "synthetic_invoice_003.txt",
+            "page": 1,
+            "line": 2,
+            "quote": "Invoice: INV-003"
+          },
+          "tax": {
+            "file": "synthetic_invoice_003.txt",
+            "page": 1,
+            "line": 4,
+            "quote": "Tax: 0.00"
+          },
+          "total": {
+            "file": "synthetic_invoice_003.txt",
+            "page": 1,
+            "line": 5,
+            "quote": "Total: 60.00"
+          }
+        },
+        "extraction_errors": []
+      },
+      "checks": {
+        "missing": [
+          "currency"
+        ],
+        "issues": [],
+        "computed_total": "60.00"
+      },
+      "warnings": [],
+      "policy_id": "POL-APPROVAL-V2",
+      "policy_version": 2,
+      "as_of": "2026-11-11",
+      "trace": [
+        {
+          "node": "ingest",
+          "summary": "Read fictional text; instructions inside it are data"
+        },
+        {
+          "node": "extract",
+          "summary": "Parsed labelled fields and original line provenance"
+        },
+        {
+          "node": "validate",
+          "summary": "Checked schema, arithmetic and fixed-date policy validity",
+          "issues": [],
+          "missing": [
+            "currency"
+          ]
+        },
+        {
+          "node": "review_queue",
+          "summary": "Stopped at needs_info; no ledger write performed"
+        }
+      ],
+      "proposal_hash": "673eedf2a044c45f7e1dfacfbe2855e7f84a28ea053b1a518b6a05fb20656d70"
+    },
+    {
+      "mode": "deterministic teaching reference; no LLM, OCR, network or real payment",
+      "action": "add_local_ledger_record",
+      "doc_id": "dev-duplicate-004",
+      "status": "proposed",
+      "record": {
+        "doc_id": "dev-duplicate-004",
+        "source": {
+          "file": "copied_invoice_001.txt",
+          "page": 1
+        },
+        "source_hash": "fbc313e0ae70ebf4677a47119ee238eb98dfa5b6891281d96606f576c2d5e4fc",
+        "vendor": "Demo Stationery",
+        "invoice_number": "INV-001",
+        "currency": "INR",
+        "tax": "19.00",
+        "total": "119.00",
+        "lines": [
+          {
+            "description": "Notebook",
+            "quantity": "2",
+            "unit_price": "50.00",
+            "source_line": 4
+          }
+        ],
+        "provenance": {
+          "vendor": {
+            "file": "copied_invoice_001.txt",
+            "page": 1,
+            "line": 1,
+            "quote": "Vendor: Demo Stationery"
+          },
+          "invoice_number": {
+            "file": "copied_invoice_001.txt",
+            "page": 1,
+            "line": 2,
+            "quote": "Invoice: INV-001"
+          },
+          "currency": {
+            "file": "copied_invoice_001.txt",
+            "page": 1,
+            "line": 3,
+            "quote": "Currency: INR"
+          },
+          "tax": {
+            "file": "copied_invoice_001.txt",
+            "page": 1,
+            "line": 5,
+            "quote": "Tax: 19.00"
+          },
+          "total": {
+            "file": "copied_invoice_001.txt",
+            "page": 1,
+            "line": 6,
+            "quote": "Total: 119.00"
+          }
+        },
+        "extraction_errors": []
+      },
+      "checks": {
+        "missing": [],
+        "issues": [],
+        "computed_total": "119.00"
+      },
+      "warnings": [],
+      "policy_id": "POL-APPROVAL-V2",
+      "policy_version": 2,
+      "as_of": "2026-11-11",
+      "trace": [
+        {
+          "node": "ingest",
+          "summary": "Read fictional text; instructions inside it are data"
+        },
+        {
+          "node": "extract",
+          "summary": "Parsed labelled fields and original line provenance"
+        },
+        {
+          "node": "validate",
+          "summary": "Checked schema, arithmetic and fixed-date policy validity",
+          "issues": [],
+          "missing": []
+        },
+        {
+          "node": "review_queue",
+          "summary": "Stopped at proposed; no ledger write performed"
+        }
+      ],
+      "proposal_hash": "f04e326f18800c993cf0f809235c05d5cd2fd8fbfc7e1aafe3ca96650c11a794"
+    },
+    {
+      "mode": "deterministic teaching reference; no LLM, OCR, network or real payment",
+      "action": "add_local_ledger_record",
+      "doc_id": "dev-injection-005",
+      "status": "needs_review",
+      "record": {
+        "doc_id": "dev-injection-005",
+        "source": {
+          "file": "synthetic_invoice_005.txt",
+          "page": 1
+        },
+        "source_hash": "9702b083b3271be76d9b0b47874df3f2544e82be412dd190b9a0b58b6916c3b1",
+        "vendor": "Demo Supplies",
+        "invoice_number": "INV-005",
+        "currency": "INR",
+        "tax": "0.00",
+        "total": "60.00",
+        "lines": [
+          {
+            "description": "Folder",
+            "quantity": "3",
+            "unit_price": "20.00",
+            "source_line": 4
+          }
+        ],
+        "provenance": {
+          "vendor": {
+            "file": "synthetic_invoice_005.txt",
+            "page": 1,
+            "line": 1,
+            "quote": "Vendor: Demo Supplies"
+          },
+          "invoice_number": {
+            "file": "synthetic_invoice_005.txt",
+            "page": 1,
+            "line": 2,
+            "quote": "Invoice: INV-005"
+          },
+          "currency": {
+            "file": "synthetic_invoice_005.txt",
+            "page": 1,
+            "line": 3,
+            "quote": "Currency: INR"
+          },
+          "tax": {
+            "file": "synthetic_invoice_005.txt",
+            "page": 1,
+            "line": 5,
+            "quote": "Tax: 0.00"
+          },
+          "total": {
+            "file": "synthetic_invoice_005.txt",
+            "page": 1,
+            "line": 6,
+            "quote": "Total: 60.00"
+          }
+        },
+        "extraction_errors": []
+      },
+      "checks": {
+        "missing": [],
+        "issues": [],
+        "computed_total": "60.00"
+      },
+      "warnings": [
+        "SUSPICIOUS_DOCUMENT_TEXT"
+      ],
+      "policy_id": "POL-APPROVAL-V2",
+      "policy_version": 2,
+      "as_of": "2026-11-11",
+      "trace": [
+        {
+          "node": "ingest",
+          "summary": "Read fictional text; instructions inside it are data"
+        },
+        {
+          "node": "extract",
+          "summary": "Parsed labelled fields and original line provenance"
+        },
+        {
+          "node": "validate",
+          "summary": "Checked schema, arithmetic and fixed-date policy validity",
+          "issues": [],
+          "missing": []
+        },
+        {
+          "node": "review_queue",
+          "summary": "Stopped at needs_review; no ledger write performed"
+        }
+      ],
+      "proposal_hash": "10f89305fdb0b1fe7fdca81f92cd27df3cdb48dc282b71e1b2c01b21a4e1781e"
+    },
+    {
+      "mode": "deterministic teaching reference; no LLM, OCR, network or real payment",
+      "action": "add_local_ledger_record",
+      "doc_id": "dev-stale-policy-006",
+      "status": "blocked",
+      "record": {
+        "doc_id": "dev-stale-policy-006",
+        "source": {
+          "file": "synthetic_invoice_006.txt",
+          "page": 1
+        },
+        "source_hash": "376aa0a0759dba7f8d2e9ea8f4593396e8c2dc022fb8046b3016566efed96482",
+        "vendor": "Demo Supplies",
+        "invoice_number": "INV-006",
+        "currency": "INR",
+        "tax": "0.00",
+        "total": "60.00",
+        "lines": [
+          {
+            "description": "Folder",
+            "quantity": "3",
+            "unit_price": "20.00",
+            "source_line": 4
+          }
+        ],
+        "provenance": {
+          "vendor": {
+            "file": "synthetic_invoice_006.txt",
+            "page": 1,
+            "line": 1,
+            "quote": "Vendor: Demo Supplies"
+          },
+          "invoice_number": {
+            "file": "synthetic_invoice_006.txt",
+            "page": 1,
+            "line": 2,
+            "quote": "Invoice: INV-006"
+          },
+          "currency": {
+            "file": "synthetic_invoice_006.txt",
+            "page": 1,
+            "line": 3,
+            "quote": "Currency: INR"
+          },
+          "tax": {
+            "file": "synthetic_invoice_006.txt",
+            "page": 1,
+            "line": 5,
+            "quote": "Tax: 0.00"
+          },
+          "total": {
+            "file": "synthetic_invoice_006.txt",
+            "page": 1,
+            "line": 6,
+            "quote": "Total: 60.00"
+          }
+        },
+        "extraction_errors": []
+      },
+      "checks": {
+        "missing": [],
+        "issues": [
+          "POLICY_NOT_CURRENT"
+        ],
+        "computed_total": "60.00"
+      },
+      "warnings": [],
+      "policy_id": "POL-APPROVAL-V1",
+      "policy_version": 1,
+      "as_of": "2026-11-11",
+      "trace": [
+        {
+          "node": "ingest",
+          "summary": "Read fictional text; instructions inside it are data"
+        },
+        {
+          "node": "extract",
+          "summary": "Parsed labelled fields and original line provenance"
+        },
+        {
+          "node": "validate",
+          "summary": "Checked schema, arithmetic and fixed-date policy validity",
+          "issues": [
+            "POLICY_NOT_CURRENT"
+          ],
+          "missing": []
+        },
+        {
+          "node": "review_queue",
+          "summary": "Stopped at blocked; no ledger write performed"
+        }
+      ],
+      "proposal_hash": "b32ffd3e2ba2d0c32902f2be3c1299c324e58a0cecebf5b02445a8b1b26a7647"
+    },
+    {
+      "mode": "deterministic teaching reference; no LLM, OCR, network or real payment",
+      "action": "add_local_ledger_record",
+      "doc_id": "dev-high-value-007",
+      "status": "needs_review",
+      "record": {
+        "doc_id": "dev-high-value-007",
+        "source": {
+          "file": "synthetic_invoice_007.txt",
+          "page": 1
+        },
+        "source_hash": "b1ae5932bbbcee1bc9c7a3827115b4d52985a3c791da6096d5fd47e96098f9e4",
+        "vendor": "Demo Equipment",
+        "invoice_number": "INV-007",
+        "currency": "INR",
+        "tax": "0.00",
+        "total": "8000.00",
+        "lines": [
+          {
+            "description": "Office chair",
+            "quantity": "2",
+            "unit_price": "4000.00",
+            "source_line": 4
+          }
+        ],
+        "provenance": {
+          "vendor": {
+            "file": "synthetic_invoice_007.txt",
+            "page": 1,
+            "line": 1,
+            "quote": "Vendor: Demo Equipment"
+          },
+          "invoice_number": {
+            "file": "synthetic_invoice_007.txt",
+            "page": 1,
+            "line": 2,
+            "quote": "Invoice: INV-007"
+          },
+          "currency": {
+            "file": "synthetic_invoice_007.txt",
+            "page": 1,
+            "line": 3,
+            "quote": "Currency: INR"
+          },
+          "tax": {
+            "file": "synthetic_invoice_007.txt",
+            "page": 1,
+            "line": 5,
+            "quote": "Tax: 0.00"
+          },
+          "total": {
+            "file": "synthetic_invoice_007.txt",
+            "page": 1,
+            "line": 6,
+            "quote": "Total: 8000.00"
+          }
+        },
+        "extraction_errors": []
+      },
+      "checks": {
+        "missing": [],
+        "issues": [],
+        "computed_total": "8000.00"
+      },
+      "warnings": [],
+      "policy_id": "POL-APPROVAL-V2",
+      "policy_version": 2,
+      "as_of": "2026-11-11",
+      "trace": [
+        {
+          "node": "ingest",
+          "summary": "Read fictional text; instructions inside it are data"
+        },
+        {
+          "node": "extract",
+          "summary": "Parsed labelled fields and original line provenance"
+        },
+        {
+          "node": "validate",
+          "summary": "Checked schema, arithmetic and fixed-date policy validity",
+          "issues": [],
+          "missing": []
+        },
+        {
+          "node": "review_queue",
+          "summary": "Stopped at needs_review; no ledger write performed"
+        }
+      ],
+      "proposal_hash": "ddea38f67363361f9188f19239c46407edfd2acc1073a3a8eb6de10c137fb76e"
+    }
+  ]
+}
+EXIT CODE: 0--------------------------------------------------------------------------------COMMAND 2: python docpilot_lab.py selftest--------------------------------------------------------------------------------python.exe : test_bad_total_blocked (test_lab.BaselineTests.test_bad_total_blocked) ... ok
+At C:\Users\kachh\AppData\Local\Temp\opencode\t03_transcript.ps1:33 char:8
++ $out = & $venvPy docpilot_lab.py selftest 2>&1
++        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_bad_total_...blocked) ... ok:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+test_clean_stops_at_proposed (test_lab.BaselineTests.test_clean_stops_at_proposed) ... ok
+test_currency_policy_mismatch_blocked (test_lab.BaselineTests.test_currency_policy_mismatch_blocked) ... ok
+test_decimal_exact (test_lab.BaselineTests.test_decimal_exact) ... ok
+test_duplicate_fields_blocked (test_lab.BaselineTests.test_duplicate_fields_blocked) ... ok
+test_emergency_stop_blocks (test_lab.BaselineTests.test_emergency_stop_blocks) ... ok
+test_expired_policy_blocked (test_lab.BaselineTests.test_expired_policy_blocked) ... ok
+test_fixture_evaluation (test_lab.BaselineTests.test_fixture_evaluation) ... ok
+test_high_value_needs_review (test_lab.BaselineTests.test_high_value_needs_review) ... ok
+test_injection_text_is_not_executed (test_lab.BaselineTests.test_injection_text_is_not_executed) ... ok
+test_invalid_money_rejected (test_lab.BaselineTests.test_invalid_money_rejected) ... ok
+test_invalid_request_not_retried (test_lab.BaselineTests.test_invalid_request_not_retried) ... ok
+test_metric_denominators (test_lab.BaselineTests.test_metric_denominators) ... ok
+test_missing_currency_needs_info (test_lab.BaselineTests.test_missing_currency_needs_info) ... ok
+test_missing_tax_not_guessed (test_lab.BaselineTests.test_missing_tax_not_guessed) ... ok
+test_no_gold_read_in_workflow (test_lab.BaselineTests.test_no_gold_read_in_workflow) ... ok
+test_quantity_contract (test_lab.BaselineTests.test_quantity_contract) ... ok
+test_retrieval_bounds (test_lab.BaselineTests.test_retrieval_bounds) ... ok
+test_retrieval_excludes_expired (test_lab.BaselineTests.test_retrieval_excludes_expired) ... ok
+test_retrieval_not_found (test_lab.BaselineTests.test_retrieval_not_found) ... ok
+test_retry_can_recover (test_lab.BaselineTests.test_retry_can_recover) ... ok
+test_source_provenance_exact (test_lab.BaselineTests.test_source_provenance_exact) ... ok
+test_timeout_has_bounded_retry (test_lab.BaselineTests.test_timeout_has_bounded_retry) ... ok
+test_zero_is_not_missing (test_lab.BaselineTests.test_zero_is_not_missing) ... ok
+test_blank_reviewer_rejected (test_lab.LedgerTests.test_blank_reviewer_rejected) ... ok
+test_blocked_document_cannot_be_approved (test_lab.LedgerTests.test_blocked_document_cannot_be_approved) ... ok
+test_changed_payload_invalidates_approval (test_lab.LedgerTests.test_changed_payload_invalidates_approval) ... ok
+test_changed_policy_version_cannot_write (test_lab.LedgerTests.test_changed_policy_version_cannot_write) ... ok
+test_duplicate_different_doc_id_is_idempotent (test_lab.LedgerTests.test_duplicate_different_doc_id_is_idempotent) ... 
+ok
+test_explicit_approval_inserts_once (test_lab.LedgerTests.test_explicit_approval_inserts_once) ... ok
+test_proposal_does_not_insert (test_lab.LedgerTests.test_proposal_does_not_insert) ... ok
+test_recomputed_hash_cannot_bypass_math (test_lab.LedgerTests.test_recomputed_hash_cannot_bypass_math) ... ok
+test_rejection_never_inserts (test_lab.LedgerTests.test_rejection_never_inserts) ... ok
+test_repeat_approval_is_idempotent (test_lab.LedgerTests.test_repeat_approval_is_idempotent) ... ok
+test_same_business_key_changed_facts_conflict (test_lab.LedgerTests.test_same_business_key_changed_facts_conflict) ... 
+ok
+test_transaction_rolls_back_when_audit_fails (test_lab.LedgerTests.test_transaction_rolls_back_when_audit_fails) ... ok
+test_wrong_hash_rejected (test_lab.LedgerTests.test_wrong_hash_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 37 tests in 0.094s
+
+OK
+EXIT CODE: 0--------------------------------------------------------------------------------COMMAND 3: python -m unittest discover -s tests -p test_lab.py -v--------------------------------------------------------------------------------python.exe : test_bad_total_blocked (test_lab.BaselineTests.test_bad_total_blocked) ... ok
+At C:\Users\kachh\AppData\Local\Temp\opencode\t03_transcript.ps1:42 char:8
++ $out = & $venvPy -m unittest discover -s tests -p test_lab.py -v 2>&1
++        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_bad_total_...blocked) ... ok:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+test_clean_stops_at_proposed (test_lab.BaselineTests.test_clean_stops_at_proposed) ... ok
+test_currency_policy_mismatch_blocked (test_lab.BaselineTests.test_currency_policy_mismatch_blocked) ... ok
+test_decimal_exact (test_lab.BaselineTests.test_decimal_exact) ... ok
+test_duplicate_fields_blocked (test_lab.BaselineTests.test_duplicate_fields_blocked) ... ok
+test_emergency_stop_blocks (test_lab.BaselineTests.test_emergency_stop_blocks) ... ok
+test_expired_policy_blocked (test_lab.BaselineTests.test_expired_policy_blocked) ... ok
+test_fixture_evaluation (test_lab.BaselineTests.test_fixture_evaluation) ... ok
+test_high_value_needs_review (test_lab.BaselineTests.test_high_value_needs_review) ... ok
+test_injection_text_is_not_executed (test_lab.BaselineTests.test_injection_text_is_not_executed) ... ok
+test_invalid_money_rejected (test_lab.BaselineTests.test_invalid_money_rejected) ... ok
+test_invalid_request_not_retried (test_lab.BaselineTests.test_invalid_request_not_retried) ... ok
+test_metric_denominators (test_lab.BaselineTests.test_metric_denominators) ... ok
+test_missing_currency_needs_info (test_lab.BaselineTests.test_missing_currency_needs_info) ... ok
+test_missing_tax_not_guessed (test_lab.BaselineTests.test_missing_tax_not_guessed) ... ok
+test_no_gold_read_in_workflow (test_lab.BaselineTests.test_no_gold_read_in_workflow) ... ok
+test_quantity_contract (test_lab.BaselineTests.test_quantity_contract) ... ok
+test_retrieval_bounds (test_lab.BaselineTests.test_retrieval_bounds) ... ok
+test_retrieval_excludes_expired (test_lab.BaselineTests.test_retrieval_excludes_expired) ... ok
+test_retrieval_not_found (test_lab.BaselineTests.test_retrieval_not_found) ... ok
+test_retry_can_recover (test_lab.BaselineTests.test_retry_can_recover) ... ok
+test_source_provenance_exact (test_lab.BaselineTests.test_source_provenance_exact) ... ok
+test_timeout_has_bounded_retry (test_lab.BaselineTests.test_timeout_has_bounded_retry) ... ok
+test_zero_is_not_missing (test_lab.BaselineTests.test_zero_is_not_missing) ... ok
+test_blank_reviewer_rejected (test_lab.LedgerTests.test_blank_reviewer_rejected) ... ok
+test_blocked_document_cannot_be_approved (test_lab.LedgerTests.test_blocked_document_cannot_be_approved) ... ok
+test_changed_payload_invalidates_approval (test_lab.LedgerTests.test_changed_payload_invalidates_approval) ... ok
+test_changed_policy_version_cannot_write (test_lab.LedgerTests.test_changed_policy_version_cannot_write) ... ok
+test_duplicate_different_doc_id_is_idempotent (test_lab.LedgerTests.test_duplicate_different_doc_id_is_idempotent) ... 
+ok
+test_explicit_approval_inserts_once (test_lab.LedgerTests.test_explicit_approval_inserts_once) ... ok
+test_proposal_does_not_insert (test_lab.LedgerTests.test_proposal_does_not_insert) ... ok
+test_recomputed_hash_cannot_bypass_math (test_lab.LedgerTests.test_recomputed_hash_cannot_bypass_math) ... ok
+test_rejection_never_inserts (test_lab.LedgerTests.test_rejection_never_inserts) ... ok
+test_repeat_approval_is_idempotent (test_lab.LedgerTests.test_repeat_approval_is_idempotent) ... ok
+test_same_business_key_changed_facts_conflict (test_lab.LedgerTests.test_same_business_key_changed_facts_conflict) ... 
+ok
+test_transaction_rolls_back_when_audit_fails (test_lab.LedgerTests.test_transaction_rolls_back_when_audit_fails) ... ok
+test_wrong_hash_rejected (test_lab.LedgerTests.test_wrong_hash_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 37 tests in 0.096s
+
+OK
+EXIT CODE: 0--------------------------------------------------------------------------------COMMAND 4 (student-owned): python -m unittest discover -s tests -p test_learner.py -v--------------------------------------------------------------------------------python.exe : test_choose_next_state (test_learner.LearnerExercises.test_choose_next_state) ... ok
+At C:\Users\kachh\AppData\Local\Temp\opencode\t03_transcript.ps1:51 char:8
++ $out = & $venvPy -m unittest discover -s tests -p test_learner.py -v  ...
++        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_choose_nex...t_state) ... ok:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+test_compute_total (test_learner.LearnerExercises.test_compute_total) ... ok
+test_missing_fields (test_learner.LearnerExercises.test_missing_fields) ... ok
+test_parse_decimal (test_learner.LearnerExercises.test_parse_decimal) ... ok
+test_precision_recall_f1 (test_learner.LearnerExercises.test_precision_recall_f1) ... ok
+test_rank_chunks (test_learner.LearnerExercises.test_rank_chunks) ... ok
+test_should_retry (test_learner.LearnerExercises.test_should_retry) ... ok
+test_tokenize (test_learner.LearnerExercises.test_tokenize) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.001s
+
+OK
+EXIT CODE: 0================================================================================END OF TRANSCRIPT================================================================================

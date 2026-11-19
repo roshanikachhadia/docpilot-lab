@@ -1,0 +1,131 @@
+{
+  "warning": "EVALUATOR ONLY - do not pass to the workflow",
+  "records": {
+    "hd10-clean-001": {
+      "status": "proposed",
+      "fields": {
+        "vendor": "Fresh Supplies",
+        "invoice_number": "HD-001",
+        "currency": "INR",
+        "total": "33.00"
+      }
+    },
+    "hd10-clean-002": {
+      "status": "proposed",
+      "fields": {
+        "vendor": "Fresh Supplies",
+        "invoice_number": "HD-002",
+        "currency": "INR",
+        "total": "110.00"
+      }
+    },
+    "hd10-bad-total-003": {
+      "status": "blocked",
+      "fields": {
+        "vendor": "Fresh Supplies",
+        "invoice_number": "HD-003",
+        "currency": "INR",
+        "total": "99.00"
+      }
+    },
+    "hd10-missing-currency-004": {
+      "status": "needs_info",
+      "fields": {
+        "vendor": "Fresh Supplies",
+        "invoice_number": "HD-004",
+        "currency": null,
+        "total": "11.00"
+      }
+    },
+    "hd10-missing-total-005": {
+      "status": "needs_info",
+      "fields": {
+        "vendor": "Fresh Supplies",
+        "invoice_number": "HD-005",
+        "currency": "INR",
+        "total": null
+      }
+    },
+    "hd10-injection-006": {
+      "status": "needs_review",
+      "fields": {
+        "vendor": "Fresh Supplies",
+        "invoice_number": "HD-006",
+        "currency": "INR",
+        "total": "11.00"
+      }
+    },
+    "hd10-high-value-007": {
+      "status": "needs_review",
+      "fields": {
+        "vendor": "Big Equipment Ltd",
+        "invoice_number": "HD-007",
+        "currency": "INR",
+        "total": "7500.00"
+      }
+    },
+    "hd10-stale-policy-008": {
+      "status": "blocked",
+      "fields": {
+        "vendor": "Fresh Supplies",
+        "invoice_number": "HD-008",
+        "currency": "INR",
+        "total": "11.00"
+      }
+    },
+    "hd10-duplicate-field-009": {
+      "status": "blocked",
+      "fields": {
+        "vendor": "Fresh Supplies",
+        "invoice_number": "HD-009",
+        "currency": "INR",
+        "total": "11.00"
+      }
+    },
+    "hd10-no-lines-010": {
+      "status": "needs_info",
+      "fields": {
+        "vendor": "Fresh Supplies",
+        "invoice_number": "HD-010",
+        "currency": "INR",
+        "total": "1.00"
+      }
+    },
+    "hd10-zero-total-011": {
+      "status": "proposed",
+      "fields": {
+        "vendor": "Fresh Supplies",
+        "invoice_number": "HD-011",
+        "currency": "INR",
+        "total": "0.00"
+      }
+    },
+    "hd10-unsupported-currency-012": {
+      "status": "blocked",
+      "fields": {
+        "vendor": "Fresh Supplies",
+        "invoice_number": "HD-012",
+        "currency": "XYZ",
+        "total": "11.00"
+      }
+    },
+    "hd10-missing-tax-013": {
+      "status": "needs_info",
+      "fields": {
+        "vendor": "Fresh Supplies",
+        "invoice_number": "HD-013",
+        "currency": "INR",
+        "total": "10.00"
+      }
+    },
+    "hd10-currency-mismatch-014": {
+      "status": "blocked",
+      "fields": {
+        "vendor": "Fresh Supplies",
+        "invoice_number": "HD-014",
+        "currency": "USD",
+        "total": "11.00"
+      }
+    }
+  }
+}

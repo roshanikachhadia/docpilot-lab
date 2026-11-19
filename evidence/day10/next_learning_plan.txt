@@ -1,0 +1,25 @@
+================================================================================
+D10-T07 - NEXT LEARNING PLAN
+================================================================================
+
+1. Semantic / embedding-based retrieval
+   - Next step: add deterministic (or model-based) embedding retrieval with
+     lexical fallback, and re-run retrieval evals on a FRESH split.
+   - Unblocks: honest claims about retrieval quality.
+
+2. Durable distributed execution
+   - Next step: durable broker + persistent idempotency store (SQLite-backed
+     job store) and re-verify exactly-once expectations.
+
+3. Provider abstraction under real load
+   - Next step: install a live provider SDK/key and run the adapter bridge in
+     LIVE mode, then re-run the provider bridge evidence.
+   - Currently blocked only by missing key/package.
+
+4. LLM-as-judge lane for evaluation
+   - Add a provider-gated judge and re-run evaluation on a FRESH split; keep
+     the deterministic code evaluators as the mandatory signal.
+
+================================================================================
+END OF NEXT LEARNING PLAN (D10-T07)
+================================================================================

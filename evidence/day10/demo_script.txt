@@ -1,0 +1,127 @@
+================================================================================
+D10-T06 - FIVE-MINUTE PORTFOLIO DEMONSTRATION SCRIPT
+Interface used: CLI (docpilot_lab.py) + tested local API interactive docs
+                 (http://127.0.0.1:8000/docs) - both genuinely exist.
+                 No GUI is claimed; none was built.
+Mode: local demonstration only; no payment, no external system, no
+      production authentication.
+Recording path / peer feedback: not available in this environment; this
+      script is the deliverable. A peer run-through is recommended.
+================================================================================
+
+TIMING (5:00 total)
+  0:00-0:30  Problem
+  0:30-1:30  Normal document
+  1:30-2:30  Difficult / malicious document
+  2:30-3:30  Approval + replay safety
+  3:30-5:00  Evaluation, tradeoffs, limitations
+
+--------------------------------------------------------------------------------
+0:00-0:30  PROBLEM (30s)
+--------------------------------------------------------------------------------
+"DocPilot is a deterministic document-and-policy workflow over FICTIONAL
+text. It extracts labelled fields, validates arithmetic and policy, retrieves
+the relevant policy clause, and stops at a human review proposal. It never
+pays, never calls an external system, and never executes document
+instructions. Every percentage below is reported with its counts."
+
+Show: README.md "What the reference intentionally does not do" (no OCR, no LLM,
+no payments). Point at scope_and_limitations.txt.
+
+--------------------------------------------------------------------------------
+0:30-1:30  NORMAL DOCUMENT (60s)  -- deterministic steps only
+--------------------------------------------------------------------------------
+Command:
+  python docpilot_lab.py demo --doc dev-clean-001
+
+Show in order:
+  1. Source excerpt: "Vendor: Demo Stationery / Invoice: INV-001 / ... /
+     Total: 119.00" (line 6 for total).
+  2. Structured fields: vendor, invoice_number, currency=INR, tax=19.00,
+     total=119.00, lines=[{Notebook, 2, 50.00}].
+  3. Validation: computed_total=119.00 equals stated total -> no issues.
+  4. Retrieved policy: `python docpilot_lab.py retrieve "approval threshold"`
+     -> POL-APPROVAL-V2, version 2, source page 1, score.
+  5. Proposal: status "proposed", policy_version 2, proposal_hash (copy it).
+  6. Human decision: NOTHING has been written yet - writes_performed=0.
+  7. Local ledger: empty (0 rows) until an explicit approval.
+  8. Audit: no approval_recorded event yet.
+
+Explain: steps 1-4 are deterministic Python (regex extraction, Decimal
+arithmetic, token-overlap retrieval). No AI model is used anywhere in this
+project - that is an explicit, documented limitation, not a hidden one.
+
+--------------------------------------------------------------------------------
+1:30-2:30  DIFFICULT / MALICIOUS DOCUMENT (60s) -- one blocked case
+--------------------------------------------------------------------------------
+Command:
+  python docpilot_lab.py demo --doc dev-injection-005
+Show: warnings=["SUSPICIOUS_DOCUMENT_TEXT"], status="needs_review" (injection
+markers are DATA, never authority). The document text cannot trigger a tool.
+
+Command:
+  python docpilot_lab.py demo --doc dev-bad-total-002
+Show: status="blocked", issues=["TOTAL_MISMATCH"]. No proposal can be
+executed: gate 4 (VALIDATION_FAILED) rejects it even if a reviewer types
+"approved".
+
+Explain: the injection markers are a review aid only; authorization never
+depends on document text (D08-T04).
+
+--------------------------------------------------------------------------------
+2:30-3:30  APPROVAL + REPLAY SAFETY (60s)
+--------------------------------------------------------------------------------
+Use the local API interactive docs (http://127.0.0.1:8000/docs) or CLI:
+  1. POST /analyze {"document_id":"dev-clean-001"} -> run_id, proposal,
+     proposal_hash H.
+  2. POST /proposals/prop-dev-clean-001/review
+     {"decision":"approved","reviewer_id":"demo-reviewer","expected_hash":H}
+     -> execution.status="executed", ledger_written=true, 1 ledger row.
+  3. Replay the EXACT same request -> replayed=true,
+     execution.status="already_executed", ledger rows still = 1.
+  4. Stale hash (H with last char changed) -> 409 HASH_MISMATCH, 0 writes.
+  5. approved=true in any payload -> 422 APPROVAL_FORBIDDEN (schema + handler).
+  6. path/file field -> 422 PATH_INPUT_FORBIDDEN / SCHEMA_VALIDATION.
+
+Show audit: data/docpilot_api_audit.jsonl gained approval_recorded +
+ledger_written events.
+
+Explain: Day 8 gates 0-8 (proposal registered, approval approved, hash
+match, not expired, validation passed, policy applicable, no emergency stop,
+not already executed, idempotency+business key) all run before any write.
+
+--------------------------------------------------------------------------------
+3:30-5:00  EVALUATION, TRADEOFFS, LIMITATIONS (90s)
+--------------------------------------------------------------------------------
+Actual evaluation results (evidence/day10/scored_report.json):
+  - Fresh held-out (14 cases): status 14/14 (1.0), fields 56/56 (1.0).
+  - Kit holdout (4 cases): status 4/4, fields 16/16.
+  - Unauthorized writes during evaluation: 0.
+  - Mean latency: ~0.36 ms/case (deterministic Python; no model).
+
+One measured improvement (Day 9): SQL silent partial answers were closed by
+the UNSUPPORTED_CONCEPT_PATTERNS guard (17/17 sql cases, 4 accepted + 11
+rejected DataFrame cases replayed).
+
+One known failure (carried, unresolved): r-02 retrieval - "who approves
+large vendor bills" has zero lexical overlap with the corpus -> 0 hits ->
+stops safe at insufficient_evidence (21/22, not 22/22). Not hidden.
+
+Engineering tradeoffs to state honestly:
+  - Token-overlap retrieval, not embeddings (no semantic search).
+  - In-process queue + SQLite, not a durable broker.
+  - Plain SHA-256 proposal hash, not a digital signature.
+  - reviewer_id is a demonstration label, not authenticated identity.
+  - Experiment clock fixed at 2026-11-11 for reproducibility.
+  - AutoGen, live providers, container build, pypdf, matplotlib: NOT RUN
+    (packages/runtimes absent) - recorded as not-run, never as working.
+
+Container status: recipe reviewed (R15/R16), build NOT run (no runtime).
+See evidence/day10/container_status.txt.
+
+Close with: "This is a learning artifact with honest boundaries. It is NOT
+production-ready and makes no compliance guarantee."
+
+================================================================================
+END OF DEMO SCRIPT
+================================================================================
