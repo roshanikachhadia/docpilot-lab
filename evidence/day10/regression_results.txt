@@ -2,34 +2,58 @@
 D10-T08 - REGRESSION RESULTS
 ================================================================================
 
-INDEPENDENT CHANGE: bounded_queue CAPACITY 5 -> 3 (see independent_change.txt).
+INDEPENDENT CHANGE (D10-T08): bounded_queue CAPACITY 5 -> 3.
+  * evidence/day10/independent_change.txt
+  * regression: tests.test_queue -> Ran 12 tests, OK (exit 0)
 
-TARGETED TESTS (before change):
-  command: python -m unittest tests.test_queue
-  result: "Ran 12 tests in 0.509s / OK" (exit 0)
-  - passing outputs: 12/12 OK before the change.
-
-TARGETED TESTS (after change):
+TARGETED TESTS (D10-T08 independent change):
   command: python -m unittest tests.test_queue
   result: "Ran 12 tests in 0.786s / OK" (exit 0)
-  - passing outputs: 12/12 OK after the change (including the updated
-    capacity-3 expectations: accepted 3, rejected 4, job-002 expired,
-    job-003 worker_error failed with 3 attempts).
+  - updated capacity-3 expectations: accepted 3, rejected 4, job-002 expired,
+    job-003 worker_error failed with bounded retries.
 
-CORE REGRESSION SUITE (after change, after the D10-T03/T02 test-api state fix):
-  command: python -m unittest discover -s tests -v
-  result: "Ran 415 tests in 5.200s / OK" (exit 0)
-  - failing outputs: NONE in this final run.
-  - Note: an intermediate full-suite run (before fixing tests/test_api.py's
-    missing module-level TestClient binding) reported 30 errors (all in
-    tests/test_api) + 1 failure (test_queue expiry, timing-related). Both
-    were resolved; the FINAL regression run is clean at 415/415 OK.
+D10 FOLLOW-UP FIX (same day, post-T08, in response to a live API defect):
+  * defect: POST /analyze on bounded text with a missing required field
+    (e.g. missing invoice number) used to fall through a blocking workflow
+    (missing + hard issue -> status blocked) into the proposal builder, where
+    lab.ledger_payload() evaluated record["invoice_number"].strip() on None
+    -> uncaught AttributeError: 'NoneType' object has no attribute 'strip'
+    -> unhandled -> HTTP 500 Internal Server Error.
+  * fix (api.py): analyze_request now returns the clean clarification
+    (result_kind=clarification, code=MISSING_REQUIRED_FIELDS) whenever the
+    workflow reported missing required fields - BEFORE any ledger
+    normalization / proposal build runs.
+  * hardening (approval.py): lab.ledger_payload failures (KeyError, TypeError,
+    ValueError, AttributeError) are mapped to the clean ApprovalError
+    INVALID_ACTION outcome (never a raw crash).
+  * regression test added (tests/test_api.py):
+    test_missing_invoice_number_returns_clean_clarification -> OK.
 
-FULL SUITE COUNTS
-  - Before Day 10 additions (Day 9 baseline): Ran 340 tests, OK (exit 0).
-  - After Day 10 additions (test_handlers 33, test_api 30, test_queue 12):
-    Ran 415 tests, OK (exit 0).
+FINAL REGRESSION RUNS (after the fix):
+  full suite:      python -m unittest discover -s tests -v
+                   -> "Ran 416 tests in 7.040s / OK" (exit 0)
+                   (Day 9 baseline before Day 10 additions: Ran 340 tests, OK)
+  api handlers:    python -m unittest tests.test_handlers -v
+                   -> "Ran 33 tests in 1.287s / OK" (exit 0)
+  api http:        python -m unittest tests.test_api -v
+                   -> "Ran 31 tests in 0.644s / OK" (exit 0)   [+1 new regression test]
+  queue:           python -m unittest tests.test_queue -v
+                   -> "Ran 12 tests in 0.786s / OK" (exit 0)
+  lab:             python -m unittest discover -s tests -p test_lab.py -v
+                   -> Ran 37 tests, OK
+  learner:         python -m unittest discover -s tests -p test_learner.py -v
+                   -> Ran 8 tests, OK
+  day09 focused:   python -m unittest tests/test_day09.py -v
+                   -> Ran 45 tests, OK (exit 0)
+
+REAL-HTTP SMOKE (after the fix, fresh uvicorn on 127.0.0.1:8138):
+  * missing invoice number + total mismatch -> POST /analyze -> 200,
+    result_kind=clarification, code=MISSING_REQUIRED_FIELDS, proposal=None,
+    ledger_written=false  (was: AttributeError -> 500 before the fix)
+  * plain missing invoice number -> POST /analyze -> 200, same clean
+    clarification
+  * GET /health -> 200 ok
 
 ================================================================================
-END OF REGRESSION RESULTS (D10-T08)
+END OF REGRESSION RESULTS (D10-T08 + same-day missing-field fix)
 ================================================================================

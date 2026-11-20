@@ -324,8 +324,15 @@ def analyze_request(state: ApiState, payload: Any) -> dict:
         "evidence_ids": evidence_ids,
     }
 
-    # --- needs_info (or an unnormalizable record) -> clarification -------
-    if status == "needs_info":
+    # --- needs_info / missing required fields -> clarification -----------
+    # A record that still has missing required fields can never become a
+    # reviewable proposal, so the clean clarification must be returned BEFORE
+    # the ledger normalization runs (lab.ledger_payload expects string fields;
+    # a None vendor/invoice_number used to raise an uncaught AttributeError ->
+    # unhandled 500 Internal Server Error). Hard issues do not erase missing
+    # data - the workflow lets issues take precedence over missing - so the
+    # missing check must not rely on the status string alone.
+    if status == "needs_info" or missing:
         questions = (
             [f"Missing required field {m!r}: supply it from the source "
              "document (never guessed)." for m in missing]

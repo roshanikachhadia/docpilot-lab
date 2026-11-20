@@ -124,6 +124,26 @@ class TestAnalyzeEndpoint(HttpTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["input_kind"], "bounded_text")
 
+    def test_missing_invoice_number_returns_clean_clarification(self):
+        # Regression: text with a MISSING required invoice number used to
+        # fall through a blocking workflow (missing + hard issue -> blocked)
+        # into the proposal builder, where lab.ledger_payload() hit
+        # record["invoice_number"].strip() on None -> uncaught
+        # AttributeError -> HTTP 500 Internal Server Error. The analyze
+        # handler must return a clean clarification instead.
+        text = ("Vendor: Http Co\nCurrency: INR\nTotal: 99.00\n"
+                "Item: Clip | 1 | 30.00\nTax: 0.00")   # no Invoice line
+        response = self.client.post("/analyze", json={"text": text})
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual(body["result_kind"], "clarification")
+        self.assertEqual(body["clarification"]["code"],
+                         "MISSING_REQUIRED_FIELDS")
+        self.assertIn("invoice_number", body["clarification"]["missing"])
+        self.assertIsNone(body["proposal"])
+        self.assertFalse(body["ledger_written"])
+        self.assertEqual(self.state.ledger_count(), 0)
+
     def test_malformed_json_body_is_422(self):
         response = self.client.post(
             "/analyze", content=b"{not json",

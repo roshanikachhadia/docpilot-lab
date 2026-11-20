@@ -153,7 +153,10 @@ def make_proposal(document_id: str, record: dict, evidence_ids: list,
                          else "failed")
     try:
         normalized = lab.ledger_payload(check_record)
-    except (KeyError, TypeError) as error:
+    except (KeyError, TypeError, ValueError, AttributeError) as error:
+        # A record the ledger contract cannot normalize (missing fields,
+        # malformed money, wrong shapes) becomes a clean INVALID_ACTION
+        # clarification outcome - never a raw crash into the API layer.
         raise ApprovalError(
             "INVALID_ACTION",
             f"record cannot be normalized for the ledger: {error}") from error
