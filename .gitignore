@@ -1,10 +1,6 @@
-.venv/
-.venv-sdk/
-.env
+﻿.venv/
 __pycache__/
-*.sqlite
+*.pyc
+.env
 *.db
-*.db-wal
-*.db-shm
-data/docpilot_api_audit.jsonl
-private_data/
+.pytest_cache/
